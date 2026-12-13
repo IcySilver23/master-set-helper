@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+
+export type Route =
+  | { name: "home" }
+  | { name: "sets" }
+  | { name: "set"; id: string }
+  | { name: "pokemon" }
+  | { name: "species"; dex: number }
+  | { name: "trainers" }
+  | { name: "trainer"; trainer: string }
+  | { name: "community" }
+  | { name: "list"; id: string }
+  | { name: "settings" };
+
+export function parseHash(hash: string): Route {
+  const clean = hash.replace(/^#\/?/, "");
+  const parts = clean.split("/").filter(Boolean).map(decodeURIComponent);
+  if (!parts.length) return { name: "home" };
+  switch (parts[0]) {
+    case "sets":
+      return parts[1] ? { name: "set", id: parts[1] } : { name: "sets" };
+    case "pokemon":
+      return parts[1] ? { name: "species", dex: Number(parts[1]) } : { name: "pokemon" };
+    case "trainers":
+      return parts[1] ? { name: "trainer", trainer: parts[1] } : { name: "trainers" };
+    case "lists":
+      return parts[1] ? { name: "list", id: parts[1] } : { name: "community" };
+    case "community":
+      return { name: "community" };
+    case "settings":
+      return { name: "settings" };
+    default:
+      return { name: "home" };
+  }
+}
+
+export function useRoute(): Route {
+  const [hash, setHash] = useState(() => window.location.hash || "#/");
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash || "#/");
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  return parseHash(hash);
+}
+
+export function navigate(path: string): void {
+  window.location.hash = path.startsWith("#") ? path : `#${path}`;
+}
+
+export const href = {
+  home: "#/",
+  sets: "#/sets",
+  set: (id: string) => `#/sets/${encodeURIComponent(id)}`,
+  pokemon: "#/pokemon",
+  species: (dex: number) => `#/pokemon/${dex}`,
+  trainers: "#/trainers",
+  trainer: (name: string) => `#/trainers/${encodeURIComponent(name)}`,
+  community: "#/community",
+  list: (id: string) => `#/lists/${encodeURIComponent(id)}`,
+  settings: "#/settings",
+};

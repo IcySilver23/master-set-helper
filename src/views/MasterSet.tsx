@@ -1,0 +1,599 @@
+import { useEffect, useMemo, useState } from "react";
+import { CardRow, CardSheet, Pocket } from "../components/Cards";
+import { CardPicker } from "../components/Picker";
+import { accentStyle, Bar, Chip, Empty, Icon, Ring, SearchField, Segmented, SetLogo } from "../components/ui";
+import { ACCENTS, computeStats, eraPromoCards, listCards, variantLabel } from "../lib/catalog";
+import {
+  makeId,
+  patchList,
+  patchListConfig,
+  setList,
+  wantMissing,
+} from "../lib/collection";
+import { download, num, pct } from "../lib/format";
+import { kindLabel, type ViewProps } from "../lib/props";
+import { href, navigate } from "../lib/router";
+import type { MasterList, ResolvedCard, Store } from "../lib/types";
+
+type Filter = "all" | "missing" | "owned" | "wanted" | "dupes";
+
+// A binder page holds nine pockets: three rows of three.
+const PAGE_SIZE = 9;
+
+function isOwnedAny(entry: ResolvedCard, store: Store): boolean {
+  const own = store.collection[entry.card.key] ?? {};
+  return entry.variants.some((variant) => (own[variant] ?? 0) > 0);
+}
+
+function isOwnedAll(entry: ResolvedCard, store: Store): boolean {
+  const own = store.collection[entry.card.key] ?? {};
+  return entry.variants.every((variant) => (own[variant] ?? 0) > 0);
+}
+
+function hasWanted(entry: ResolvedCard, store: Store): boolean {
+  const wants = store.wants[entry.card.key] ?? [];
+  return entry.variants.some((variant) => wants.includes(variant));
+}
+
+function hasDupe(entry: ResolvedCard, store: Store): boolean {
+  const own = store.collection[entry.card.key] ?? {};
+  return Object.values(own).some((qty) => qty > 1);
+}
+
+export function MasterSet({
+  catalog,
+  store,
+  actions,
+  updateStore,
+  list,
+  tracked,
+}: ViewProps & { list: MasterList; tracked: boolean }) {
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(150);
+  const [pageNo, setPageNo] = useState(0);
+  const [settings, setSettings] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+
+  const entries = useMemo(() => listCards(catalog, list, store), [catalog, list, store.overrides]);
+  const stats = useMemo(() => computeStats(entries, store), [entries, store]);
+
+  useEffect(() => {
+    setLimit(150);
+    setPageNo(0);
+  }, [filter, query, list.id]);
+
+  const promoCount = useMemo(
+    () => (list.kind === "set" && list.setId ? eraPromoCards(catalog, list.setId).length : 0),
+    [catalog, list.kind, list.setId],
+  );
+
+  const base = useMemo(() => entries.filter((entry) => !entry.isSecret), [entries]);
+  const baseOwned = useMemo(() => base.filter((entry) => isOwnedAny(entry, store)).length, [base, store]);
+
+  const counts = useMemo(
+    () => ({
+      all: entries.length,
+      missing: entries.filter((entry) => !isOwnedAll(entry, store)).length,
+      owned: entries.filter((entry) => isOwnedAll(entry, store)).length,
+      wanted: entries.filter((entry) => hasWanted(entry, store)).length,
+      dupes: entries.filter((entry) => hasDupe(entry, store)).length,
+    }),
+    [entries, store],
+  );
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list_ = entries.filter((entry) => {
+      if (q && !`${entry.card.name} ${entry.card.number} ${entry.set.name}`.toLowerCase().includes(q)) return false;
+      switch (filter) {
+        case "missing":
+          return !isOwnedAll(entry, store);
+        case "owned":
+          return isOwnedAll(entry, store);
+        case "wanted":
+          return hasWanted(entry, store);
+        case "dupes":
+          return hasDupe(entry, store);
+        default:
+          return true;
+      }
+    });
+    return list_;
+  }, [entries, filter, query, store]);
+
+  const pages = useMemo(() => {
+    const out: ResolvedCard[][] = [];
+    for (let i = 0; i < visible.length; i += PAGE_SIZE) out.push(visible.slice(i, i + PAGE_SIZE));
+    return out;
+  }, [visible]);
+  const pageCount = pages.length;
+  const pageIndex = Math.min(pageNo, Math.max(0, pageCount - 1));
+
+  const open = openKey ? entries.find((entry) => entry.renderKey === openKey) ?? null : null;
+  const set = list.kind === "set" && list.setId ? catalog.sets.find((entry) => entry.id === list.setId) : undefined;
+  const reverse = stats.variants.find((variant) => variant.kind === "reverse");
+  const value = pct(stats.ownedSlots, stats.slots);
+  const back =
+    list.kind === "set"
+      ? href.sets
+      : list.kind === "species"
+        ? href.pokemon
+        : list.kind === "trainer"
+          ? href.trainers
+          : href.community;
+
+  const toggleVariant = (key: string, variant: string) => actions.toggleOwned(key, variant);
+
+  const removeEntry = (entry: ResolvedCard) => {
+    if (!tracked) return;
+    if (list.kind === "custom") {
+      updateStore((state) =>
+        patchList(state, list.id, { keys: (list.keys ?? []).filter((key) => key !== entry.card.key) }),
+      );
+    } else {
+      updateStore((state) => patchList(state, list.id, { exclude: [...(list.exclude ?? []), entry.card.key] }));
+    }
+    setOpenKey(null);
+  };
+
+  const exportCsv = () => {
+    const header = ["Set", "Number", "Card", "Rarity", "Printing", "Owned", "Copies", "Wanted"];
+    const rows: string[][] = [header];
+    for (const entry of entries) {
+      const own = store.collection[entry.card.key] ?? {};
+      const wants = store.wants[entry.card.key] ?? [];
+      for (const variant of entry.variants) {
+        const qty = own[variant] ?? 0;
+        rows.push([
+          entry.set.name,
+          entry.card.number,
+          entry.card.name,
+          entry.card.rarity || "Promo",
+          variantLabel(variant),
+          qty > 0 ? "Yes" : "No",
+          String(qty),
+          wants.includes(variant) ? "Yes" : "No",
+        ]);
+      }
+    }
+    const csv = rows
+      .map((row) => row.map((cell) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(","))
+      .join("\n");
+    download(`${list.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-checklist.csv`, csv, "text/csv");
+  };
+
+  const variantKinds = useMemo(() => {
+    const kinds = new Set(["normal", "holofoil", "reverse", "firstEdition"]);
+    stats.variants.forEach((variant) => kinds.add(variant.kind));
+    return [...kinds];
+  }, [stats.variants]);
+
+  const track = () => {
+    const next: MasterList = {
+      ...list,
+      id: makeId(list.kind),
+      createdAt: Date.now(),
+      config: { ...list.config },
+    };
+    updateStore((state) => setList(state, next));
+  };
+
+  return (
+    <div className="page master" style={accentStyle(list.config.accent)}>
+      <div className="crumbs">
+        <a href={back} className="back">
+          <Icon name="left" size={15} /> Back
+        </a>
+        <span className="crumb-kind">{kindLabel(list.kind)}</span>
+        {tracked ? <Chip tone="good">Following</Chip> : <Chip>Preview</Chip>}
+      </div>
+
+      <header className="master-head">
+        <div className="master-title">
+          {set ? <SetLogo id={set.id} logo={set.logo} /> : null}
+          <div>
+            <h1>{list.title}</h1>
+            <p className="master-sub">
+              {list.subtitle ??
+                (set
+                  ? `${set.series} · ${set.printed} cards + ${set.total - set.printed} secret rares`
+                  : `${num(stats.cards)} cards`)}
+            </p>
+            <div className="master-tags">
+              {set ? <Chip>{set.released.slice(0, 4)}</Chip> : null}
+              {set?.code ? <Chip>{set.code}</Chip> : null}
+              <Chip>{num(stats.cards)} cards</Chip>
+              <Chip>{num(stats.slots)} printings</Chip>
+              {list.config.promos || list.config.split ? <Chip tone="accent">Grandmaster</Chip> : null}
+              {list.author ? <Chip tone="accent">by {list.author}</Chip> : null}
+            </div>
+            {list.description ? <p className="master-desc">{list.description}</p> : null}
+          </div>
+        </div>
+        <div className="master-progress">
+          <Ring value={value} size={104} stroke={8} sublabel="master" />
+          <div className="master-progress-foot">
+            <strong>
+              {num(stats.ownedSlots)} / {num(stats.slots)}
+            </strong>
+            <span>printings collected</span>
+          </div>
+        </div>
+      </header>
+
+      <div className="master-actions">
+        {!tracked ? (
+          <button type="button" className="btn primary" onClick={track}>
+            <Icon name="plus" size={15} /> Follow this master set
+          </button>
+        ) : null}
+        <button type="button" className="btn" onClick={() => updateStore((state) => wantMissing(state, entries))}>
+          <Icon name="star" size={15} /> Want all missing
+        </button>
+        <button type="button" className="btn" onClick={exportCsv}>
+          <Icon name="download" size={15} /> Checklist CSV
+        </button>
+        {list.kind === "custom" && tracked ? (
+          <button type="button" className="btn" onClick={() => setPicking(true)}>
+            <Icon name="plus" size={15} /> Add cards
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={`btn icon-only${settings ? " active" : ""}`}
+          onClick={() => setSettings((openState) => !openState)}
+          aria-label="Master set settings"
+        >
+          <Icon name="sliders" size={16} />
+        </button>
+      </div>
+
+      <div className="progress-grid">
+        <div className="progress-card panel">
+          <div className="progress-card-head">
+            <span>Master set</span>
+            <strong>{pct(stats.ownedSlots, stats.slots)}%</strong>
+          </div>
+          <Bar owned={stats.ownedSlots} total={stats.slots} />
+          <span className="progress-note">
+            {num(stats.ownedSlots)} of {num(stats.slots)} printings
+          </span>
+        </div>
+        <div className="progress-card panel">
+          <div className="progress-card-head">
+            <span>Base cards</span>
+            <strong>{pct(baseOwned, base.length)}%</strong>
+          </div>
+          <Bar owned={baseOwned} total={base.length} />
+          <span className="progress-note">
+            {num(baseOwned)} of {num(base.length)} cards
+          </span>
+        </div>
+        <div className="progress-card panel">
+          <div className="progress-card-head">
+            <span>Reverse holos</span>
+            <strong>{reverse ? pct(reverse.owned, reverse.total) : 0}%</strong>
+          </div>
+          <Bar owned={reverse?.owned ?? 0} total={reverse?.total ?? 0} />
+          <span className="progress-note">
+            {reverse ? `${num(reverse.owned)} of ${num(reverse.total)}` : "None in this list"}
+          </span>
+        </div>
+        <div className="progress-card panel">
+          <div className="progress-card-head">
+            <span>Secret rares</span>
+            <strong>{pct(stats.ownedSecrets, stats.secrets)}%</strong>
+          </div>
+          <Bar owned={stats.ownedSecrets} total={stats.secrets} />
+          <span className="progress-note">
+            {stats.secrets ? `${num(stats.ownedSecrets)} of ${num(stats.secrets)}` : "None in this list"}
+          </span>
+        </div>
+      </div>
+
+      {settings ? (
+        <div className="config panel">
+          <div className="config-head">
+            <h2>Customize this master set</h2>
+            {tracked ? (
+              <span className="muted">Saved to this browser</span>
+            ) : (
+              <span className="muted">Follow the set to save changes</span>
+            )}
+          </div>
+          <div className="config-grid">
+            <div className="config-group">
+              <h4>View</h4>
+              <Segmented
+                value={list.config.layout}
+                onChange={(layout) => tracked && updateStore((state) => patchListConfig(state, list.id, { layout }))}
+                options={[
+                  { value: "grid", label: "Binder" },
+                  { value: "list", label: "Checklist" },
+                ]}
+              />
+              <h4>Sort</h4>
+              <Segmented
+                value={list.config.sort}
+                onChange={(sort) => tracked && updateStore((state) => patchListConfig(state, list.id, { sort }))}
+                options={[
+                  { value: "number", label: "Number" },
+                  { value: "name", label: "Name" },
+                  { value: "rarity", label: "Rarity" },
+                ]}
+              />
+            </div>
+            <div className="config-group">
+              <h4>Accent</h4>
+              <div className="swatches">
+                {Object.entries(ACCENTS).map(([key, colors]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`swatch${list.config.accent === key ? " active" : ""}`}
+                    style={{ background: `linear-gradient(135deg, ${colors.a}, ${colors.b})` }}
+                    onClick={() => tracked && updateStore((state) => patchListConfig(state, list.id, { accent: key }))}
+                    title={colors.label}
+                    aria-label={colors.label}
+                  />
+                ))}
+              </div>
+              <h4>Printings counted</h4>
+              <div className="toggles">
+                {variantKinds.map((kind) => {
+                  const count = stats.variants.find((variant) => variant.kind === kind);
+                  const on = list.config.variants[kind] !== false;
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      className={`toggle-row${on ? " on" : ""}`}
+                      onClick={() => {
+                        if (!tracked) return;
+                        updateStore((state) =>
+                          patchListConfig(state, list.id, {
+                            variants: { ...list.config.variants, [kind]: !on },
+                          }),
+                        );
+                      }}
+                      disabled={!count && !on}
+                    >
+                      <span className={`switch${on ? " on" : ""}`} />
+                      <span>{variantLabel(kind)}</span>
+                      <em>{count ? num(count.total) : 0}</em>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="config-group">
+              <h4>Grandmaster</h4>
+              <p className="config-note">
+                A grandmaster set adds the promos of the same era and can count every printing on its own row.
+              </p>
+              {list.kind === "set" ? (
+                <button
+                  type="button"
+                  className={`toggle-row${list.config.promos ? " on" : ""}`}
+                  onClick={() =>
+                    tracked &&
+                    updateStore((state) =>
+                      patchListConfig(state, list.id, { promos: !list.config.promos }),
+                    )
+                  }
+                  disabled={!tracked || promoCount === 0}
+                >
+                  <span className={`switch${list.config.promos ? " on" : ""}`} />
+                  <span>Include era promos</span>
+                  <em>{num(promoCount)}</em>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={`toggle-row${list.config.split ? " on" : ""}`}
+                onClick={() =>
+                  tracked &&
+                  updateStore((state) => patchListConfig(state, list.id, { split: !list.config.split }))
+                }
+                disabled={!tracked}
+              >
+                <span className={`switch${list.config.split ? " on" : ""}`} />
+                <span>Split printings into rows</span>
+                <em>{num(stats.slots)}</em>
+              </button>
+            </div>
+
+            <div className="config-group">
+              <h4>This list</h4>
+              <p className="config-note">
+                {list.kind === "custom"
+                  ? "A custom list holds any cards you pick, from any set."
+                  : list.kind === "set"
+                    ? "Every card in the set, with its standard printings."
+                    : "Every matching card across the whole catalog."}
+              </p>
+              {tracked ? (
+                <button
+                  type="button"
+                  className="btn danger"
+                  onClick={() => {
+                    updateStore((state) => ({
+                      ...state,
+                      lists: state.lists.filter((entry) => entry.id !== list.id),
+                    }));
+                    navigate(back);
+                  }}
+                >
+                  <Icon name="trash" size={15} /> Stop following
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="toolbar sticky">
+        <Segmented
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "All", count: counts.all },
+            { value: "missing", label: "Missing", count: counts.missing },
+            { value: "owned", label: "Complete", count: counts.owned },
+            { value: "wanted", label: "Wanted", count: counts.wanted },
+            { value: "dupes", label: "Dupes", count: counts.dupes },
+          ]}
+        />
+        <SearchField value={query} onChange={setQuery} placeholder="Search this list" />
+        <div className="controls">
+          <div className="view-toggle">
+            <button
+              type="button"
+              className={list.config.layout === "grid" ? "active" : ""}
+              onClick={() => tracked && updateStore((state) => patchListConfig(state, list.id, { layout: "grid" }))}
+              aria-label="Binder view"
+            >
+              <Icon name="grid" size={16} />
+            </button>
+            <button
+              type="button"
+              className={list.config.layout === "list" ? "active" : ""}
+              onClick={() => tracked && updateStore((state) => patchListConfig(state, list.id, { layout: "list" }))}
+              aria-label="Checklist view"
+            >
+              <Icon name="list" size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {!visible.length ? (
+        <Empty icon={filter === "all" ? "search" : "check"} title={entries.length ? "Nothing here" : "This list is empty"}>
+          {entries.length
+            ? "No cards match this filter. Try All, or another search."
+            : list.kind === "custom"
+              ? "Add cards to start this master set."
+              : "No cards were found for this list."}
+        </Empty>
+      ) : list.config.layout === "grid" ? (
+        <>
+          {pageCount > 1 ? (
+            <div className="binder-nav">
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => setPageNo(pageIndex - 1)}
+                disabled={pageIndex === 0}
+              >
+                Back
+              </button>
+              <label className="binder-jump">
+                <span>Page</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={pageCount}
+                  value={pageIndex + 1}
+                  aria-label="Go to page"
+                  onChange={(event) => {
+                    const next = Number(event.target.value);
+                    if (!Number.isFinite(next)) return;
+                    setPageNo(Math.min(Math.max(1, Math.round(next)), pageCount) - 1);
+                  }}
+                />
+                <span>of {num(pageCount)}</span>
+              </label>
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => setPageNo(pageIndex + 1)}
+                disabled={pageIndex >= pageCount - 1}
+              >
+                Next
+              </button>
+            </div>
+          ) : null}
+          <div className="binder-pages">
+            {pages[pageIndex] ? (
+              <section className="binder-page" key={pageIndex}>
+                <div className="pocket-grid">
+                  {pages[pageIndex].map((entry) => (
+                    <Pocket
+                      key={entry.renderKey}
+                      entry={entry}
+                      store={store}
+                      onOpen={() => setOpenKey(entry.renderKey)}
+                    />
+                  ))}
+                  {Array.from({ length: PAGE_SIZE - pages[pageIndex].length }, (_, index) => (
+                    <div className="pocket-empty" key={`empty-${index}`} aria-hidden="true" />
+                  ))}
+                </div>
+                <footer className="binder-page-foot">
+                  <span>
+                    Page {pageIndex + 1} of {num(pageCount)}
+                  </span>
+                  <span>
+                    {pages[pageIndex].filter((entry) => isOwnedAny(entry, store)).length} / {PAGE_SIZE} owned
+                  </span>
+                </footer>
+              </section>
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="checklist">
+            {visible.slice(0, limit).map((entry) => (
+              <CardRow
+                key={entry.renderKey}
+                entry={entry}
+                store={store}
+                onOpen={() => setOpenKey(entry.renderKey)}
+                onToggleVariant={(variant) => toggleVariant(entry.card.key, variant)}
+                onToggleWant={(variants, wanted) => {
+                  const current = store.wants[entry.card.key] ?? [];
+                  for (const variant of variants) {
+                    const isWanted = current.includes(variant);
+                    if (isWanted !== wanted) actions.toggleWant(entry.card.key, variant);
+                  }
+                }}
+              />
+            ))}
+          </div>
+          {visible.length > limit ? (
+            <div className="load-more">
+              <button type="button" className="btn" onClick={() => setLimit((value) => value + 150)}>
+                Show 150 more ({num(visible.length - limit)} left)
+              </button>
+            </div>
+          ) : null}
+        </>
+      )}
+
+      <CardSheet
+        entry={open}
+        store={store}
+        actions={actions}
+        onClose={() => setOpenKey(null)}
+        onRemove={tracked ? removeEntry : undefined}
+        removeLabel={list.kind === "custom" ? "Remove from this list" : "Hide from this master set"}
+      />
+
+      {picking ? (
+        <CardPicker
+          catalog={catalog}
+          selected={list.keys ?? []}
+          onToggle={(key) => {
+            const keys = list.keys ?? [];
+            const next = keys.includes(key) ? keys.filter((entry) => entry !== key) : [...keys, key];
+            updateStore((state) => patchList(state, list.id, { keys: next }));
+          }}
+          onClose={() => setPicking(false)}
+        />
+      ) : null}
+    </div>
+  );
+}

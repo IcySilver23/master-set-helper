@@ -1,0 +1,233 @@
+import type { Catalog, ListConfig, MasterList, ResolvedCard, Settings, Store } from "./types";
+
+const KEY = "master-set-helper/store/v1";
+
+export const DEFAULT_SETTINGS: Settings = {
+  accent: "violet",
+  cardSize: "m",
+  hideImages: false,
+  compact: false,
+};
+
+export function defaultConfig(accent = "violet"): ListConfig {
+  return {
+    variants: { normal: true, holofoil: true, reverse: true, firstEdition: true },
+    layout: "grid",
+    sort: "number",
+    accent,
+    promos: false,
+    split: false,
+  };
+}
+
+export function makeId(prefix = "list"): string {
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function createStore(catalog?: Catalog): Store {
+  const now = Date.now();
+  const seed: { setId: string; title: string; accent: string }[] = [
+    { setId: "sv3pt5", title: "151", accent: "violet" },
+    { setId: "sv8", title: "Surging Sparks", accent: "ember" },
+    { setId: "swsh7", title: "Evolving Skies", accent: "tide" },
+  ];
+  const lists: MasterList[] = [];
+  seed.forEach((item, i) => {
+    const set = catalog?.sets.find((entry) => entry.id === item.setId);
+    if (catalog && !set) return;
+    lists.push({
+      id: makeId("set"),
+      kind: "set",
+      title: set ? set.name : item.title,
+      subtitle: set ? `${set.series} · ${set.total} cards` : undefined,
+      setId: item.setId,
+      exclude: [],
+      config: defaultConfig(item.accent),
+      createdAt: now - i,
+    });
+  });
+  return {
+    version: 1,
+    settings: { ...DEFAULT_SETTINGS },
+    collection: {},
+    wants: {},
+    notes: {},
+    overrides: {},
+    lists,
+  };
+}
+
+function migrate(raw: Partial<Store>): Store {
+  return {
+    version: 1,
+    settings: { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) },
+    collection: raw.collection ?? {},
+    wants: raw.wants ?? {},
+    notes: raw.notes ?? {},
+    overrides: raw.overrides ?? {},
+    lists: (raw.lists ?? []).map((list) => ({
+      ...list,
+      exclude: list.exclude ?? [],
+      config: { ...defaultConfig(), ...(list.config ?? {}), variants: { ...defaultConfig().variants, ...(list.config?.variants ?? {}) } },
+    })),
+  };
+}
+
+export function loadStore(): Store {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return migrate(JSON.parse(raw));
+  } catch {
+    /* a broken or blocked store falls back to the starter layout */
+  }
+  return createStore();
+}
+
+export function saveStore(store: Store): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(store));
+  } catch {
+    /* storage may be full or blocked; the session still works */
+  }
+}
+
+/* --------------------------------------------------------------- ownership */
+
+export function owned(store: Store, key: string, variant: string): number {
+  return store.collection[key]?.[variant] ?? 0;
+}
+
+export function toggleOwned(store: Store, key: string, variant: string): Store {
+  const card = { ...(store.collection[key] ?? {}) };
+  if ((card[variant] ?? 0) > 0) delete card[variant];
+  else card[variant] = 1;
+  const collection = { ...store.collection, [key]: card };
+  if (!Object.keys(card).length) delete collection[key];
+  const wants = { ...store.wants };
+  if (wants[key] && (card[variant] ?? 0) > 0) {
+    const next = (wants[key] ?? []).filter((entry) => entry !== variant);
+    if (next.length) wants[key] = next;
+    else delete wants[key];
+  }
+  return { ...store, collection, wants };
+}
+
+export function setQty(store: Store, key: string, variant: string, qty: number): Store {
+  const card = { ...(store.collection[key] ?? {}) };
+  if (qty <= 0) delete card[variant];
+  else card[variant] = Math.min(qty, 999);
+  const collection = { ...store.collection, [key]: card };
+  if (!Object.keys(card).length) delete collection[key];
+  return { ...store, collection };
+}
+
+export function toggleWant(store: Store, key: string, variant: string): Store {
+  const wants = { ...store.wants };
+  const current = new Set(wants[key] ?? []);
+  if (current.has(variant)) current.delete(variant);
+  else current.add(variant);
+  if (current.size) wants[key] = [...current];
+  else delete wants[key];
+  return { ...store, wants };
+}
+
+export function setNote(store: Store, key: string, note: string): Store {
+  const notes = { ...store.notes };
+  if (note.trim()) notes[key] = note;
+  else delete notes[key];
+  return { ...store, notes };
+}
+
+export function addPrinting(store: Store, key: string, variant: string): Store {
+  const current = store.overrides[key] ?? { add: [], remove: [] };
+  const add = [...new Set([...(current.add ?? []), variant])];
+  const remove = (current.remove ?? []).filter((entry) => entry !== variant);
+  return { ...store, overrides: { ...store.overrides, [key]: { add, remove } } };
+}
+
+export function hidePrinting(store: Store, key: string, variant: string): Store {
+  const current = store.overrides[key] ?? { add: [], remove: [] };
+  const add = (current.add ?? []).filter((entry) => entry !== variant);
+  const remove = [...new Set([...(current.remove ?? []), variant])];
+  return { ...store, overrides: { ...store.overrides, [key]: { add, remove } } };
+}
+
+export function clearOverrides(store: Store, key: string): Store {
+  const overrides = { ...store.overrides };
+  delete overrides[key];
+  return { ...store, overrides };
+}
+
+/* -------------------------------------------------------------------- lists */
+
+export function setList(store: Store, list: MasterList): Store {
+  const exists = store.lists.some((entry) => entry.id === list.id);
+  const lists = exists ? store.lists.map((entry) => (entry.id === list.id ? list : entry)) : [...store.lists, list];
+  return { ...store, lists };
+}
+
+export function patchList(store: Store, id: string, patch: Partial<MasterList>): Store {
+  return { ...store, lists: store.lists.map((list) => (list.id === id ? { ...list, ...patch } : list)) };
+}
+
+export function patchListConfig(store: Store, id: string, patch: Partial<ListConfig>): Store {
+  return {
+    ...store,
+    lists: store.lists.map((list) =>
+      list.id === id ? { ...list, config: { ...list.config, ...patch } } : list,
+    ),
+  };
+}
+
+export function removeList(store: Store, id: string): Store {
+  return { ...store, lists: store.lists.filter((list) => list.id !== id) };
+}
+
+export function updateSettings(store: Store, patch: Partial<Settings>): Store {
+  return { ...store, settings: { ...store.settings, ...patch } };
+}
+
+export function wantMissing(store: Store, entries: ResolvedCard[]): Store {
+  const wants = { ...store.wants };
+  for (const entry of entries) {
+    const own = store.collection[entry.card.key] ?? {};
+    const current = new Set(wants[entry.card.key] ?? []);
+    for (const variant of entry.variants) {
+      if ((own[variant] ?? 0) === 0) current.add(variant);
+    }
+    if (current.size) wants[entry.card.key] = [...current];
+  }
+  return { ...store, wants };
+}
+
+export function clearWants(store: Store): Store {
+  return { ...store, wants: {} };
+}
+
+/* ---------------------------------------------------------------- backup io */
+
+export function exportStore(store: Store): void {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `master-set-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+export function importStore(text: string): Store {
+  const parsed = JSON.parse(text) as Partial<Store>;
+  if (!parsed || typeof parsed !== "object" || !parsed.lists || !parsed.collection) {
+    throw new Error("That file is not a Master Set Helper backup.");
+  }
+  return migrate(parsed);
+}
+
+export function backupSize(store: Store): number {
+  try {
+    return new Blob([JSON.stringify(store)]).size;
+  } catch {
+    return 0;
+  }
+}

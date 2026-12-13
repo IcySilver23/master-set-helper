@@ -1,0 +1,248 @@
+import { useMemo, type PointerEvent as ReactPointerEvent } from "react";
+import { HeroLogos, LogoRibbon } from "../components/HeroLogos";
+import { ListCard } from "../components/ListCard";
+import { Bar, Chip, Icon, Ring, SetLogo } from "../components/ui";
+import { computeStats, listCards } from "../lib/catalog";
+import { listFromCommunity, COMMUNITY } from "../lib/community";
+import { setList } from "../lib/collection";
+import { num, pct } from "../lib/format";
+import type { ViewProps } from "../lib/props";
+import { href, navigate } from "../lib/router";
+import type { SetInfo } from "../lib/types";
+
+export function Home({ catalog, store, updateStore }: ViewProps) {
+  const showcase = useMemo(() => {
+    const wanted = ["sv3pt5", "swsh1", "sm1", "xy1", "bw1", "pl4", "dp1", "ex1"];
+    return wanted
+      .map((id) => catalog.sets.find((set) => set.id === id))
+      .filter((set): set is SetInfo => Boolean(set?.logo));
+  }, [catalog]);
+
+  // The hero passes the pointer position to the floating logos.
+  const onHeroMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--mx", ((event.clientX - box.left) / box.width - 0.5).toFixed(3));
+    event.currentTarget.style.setProperty("--my", ((event.clientY - box.top) / box.height - 0.5).toFixed(3));
+  };
+
+  const onHeroLeave = (event: ReactPointerEvent<HTMLElement>) => {
+    event.currentTarget.style.setProperty("--mx", "0");
+    event.currentTarget.style.setProperty("--my", "0");
+  };
+  const tracked = useMemo(
+    () => store.lists.map((list) => ({ list, stats: computeStats(listCards(catalog, list, store), store) })),
+    [catalog, store],
+  );
+
+  const totals = tracked.reduce(
+    (acc, item) => ({
+      slots: acc.slots + item.stats.slots,
+      ownedSlots: acc.ownedSlots + item.stats.ownedSlots,
+      complete: acc.complete + (item.stats.slots > 0 && item.stats.ownedSlots === item.stats.slots ? 1 : 0),
+    }),
+    { slots: 0, ownedSlots: 0, complete: 0 },
+  );
+
+  const printings = Object.values(store.collection).reduce((sum, variants) => sum + Object.keys(variants).length, 0);
+  const copies = Object.values(store.collection).reduce(
+    (sum, variants) => sum + Object.values(variants).reduce((a, b) => a + b, 0),
+    0,
+  );
+  const wants = Object.values(store.wants).reduce((sum, variants) => sum + variants.length, 0);
+  const trackedSets = new Set(store.lists.filter((list) => list.kind === "set").map((list) => list.setId));
+  const fresh = catalog.sets.filter((set) => !trackedSets.has(set.id)).slice(0, 4);
+  const picks = COMMUNITY.slice(0, 3);
+
+  return (
+    <div className="page">
+      <section className="hero panel" onPointerMove={onHeroMove} onPointerLeave={onHeroLeave}>
+        <HeroLogos sets={showcase} />
+        <div className="hero-copy">
+          <span className="eyebrow">Master set tracker</span>
+          <h1>Every card. Every printing. One binder.</h1>
+          <p>
+            Follow official sets printing by printing, build single-Pokémon and Trainer master sets, and collect the
+            community lists you like. Everything saves in this browser.
+          </p>
+          <div className="hero-actions">
+            <a className="btn primary" href={href.sets}>
+              Browse sets <Icon name="right" size={16} />
+            </a>
+            <a className="btn ghost" href={href.community}>
+              Community lists
+            </a>
+          </div>
+        </div>
+        <div className="hero-ring">
+          <Ring value={pct(totals.ownedSlots, totals.slots)} size={148} stroke={10} sublabel="master" />
+          <span>
+            {num(totals.ownedSlots)} / {num(totals.slots)} printings
+          </span>
+        </div>
+      </section>
+
+      <LogoRibbon sets={showcase} />
+
+      <section className="stats">
+        <div className="stat panel">
+          <span className="stat-label">Printings owned</span>
+          <strong className="stat-value">{num(printings)}</strong>
+          <span className="stat-sub">{num(copies)} copies in total</span>
+        </div>
+        <div className="stat panel">
+          <span className="stat-label">Master sets followed</span>
+          <strong className="stat-value">{num(store.lists.length)}</strong>
+          <span className="stat-sub">{num(totals.complete)} finished</span>
+        </div>
+        <div className="stat panel">
+          <span className="stat-label">On the want list</span>
+          <strong className="stat-value">{num(wants)}</strong>
+          <span className="stat-sub">printings to hunt</span>
+        </div>
+        <div className="stat panel">
+          <span className="stat-label">Sets in the catalog</span>
+          <strong className="stat-value">{num(catalog.sets.length)}</strong>
+          <span className="stat-sub">{num(catalog.cards.length)} cards · {num(catalog.species.length)} species</span>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>Your master sets</h2>
+            <p>Progress counts every printing in the list.</p>
+          </div>
+          <a className="link" href={href.community}>
+            All lists <Icon name="right" size={14} />
+          </a>
+        </div>
+        {tracked.length ? (
+          <div className="list-grid">
+            {tracked.slice(0, 4).map((item) => (
+              <ListCard key={item.list.id} list={item.list} stats={item.stats} />
+            ))}
+          </div>
+        ) : (
+          <div className="panel empty">
+            <h3>No master sets yet</h3>
+            <p>Pick a set, a Pokémon or a Trainer to start tracking.</p>
+            <a className="btn primary" href={href.sets}>
+              Browse sets
+            </a>
+          </div>
+        )}
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>Four ways to collect</h2>
+            <p>One tracker for each kind of master set.</p>
+          </div>
+        </div>
+        <div className="paths">
+          <a className="path panel" href={href.sets}>
+            <span className="path-icon"><Icon name="layers" size={20} /></span>
+            <h3>Official sets</h3>
+            <p>Every set in the catalog, with base, reverse holo and secret slots.</p>
+            <span className="link">Browse sets <Icon name="right" size={14} /></span>
+          </a>
+          <a className="path panel" href={href.pokemon}>
+            <span className="path-icon"><Icon name="ball" size={20} /></span>
+            <h3>Pokémon</h3>
+            <p>One species across every set: Pikachu, Charizard, Eevee and the rest.</p>
+            <span className="link">Pick a Pokémon <Icon name="right" size={14} /></span>
+          </a>
+          <a className="path panel" href={href.trainers}>
+            <span className="path-icon"><Icon name="users" size={20} /></span>
+            <h3>Trainers</h3>
+            <p>Every printing of a Trainer card: Boss's Orders, Professor's Research.</p>
+            <span className="link">Pick a Trainer <Icon name="right" size={14} /></span>
+          </a>
+          <a className="path panel" href={href.community}>
+            <span className="path-icon"><Icon name="sparkle" size={20} /></span>
+            <h3>Community</h3>
+            <p>Curated lists for eras and themes, plus your own custom master sets.</p>
+            <span className="link">See lists <Icon name="right" size={14} /></span>
+          </a>
+        </div>
+      </section>
+
+      {fresh.length ? (
+        <section className="section">
+          <div className="section-head">
+            <div>
+              <h2>Fresh sets</h2>
+              <p>The newest sets you are not following yet.</p>
+            </div>
+            <a className="link" href={href.sets}>
+              All sets <Icon name="right" size={14} />
+            </a>
+          </div>
+          <div className="mini-grid">
+            {fresh.map((set) => (
+              <a className="mini-set panel" href={href.set(set.id)} key={set.id}>
+                <SetLogo id={set.id} logo={set.logo} />
+                <strong className="mini-name">{set.name}</strong>
+                <div className="mini-meta">
+                  <span>{set.series}</span>
+                  <span>{set.printed} + {set.total - set.printed} secret</span>
+                </div>
+                <Bar owned={0} total={set.total} small />
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>Community picks</h2>
+            <p>Popular master sets from the community shelf.</p>
+          </div>
+          <a className="link" href={href.community}>
+            All lists <Icon name="right" size={14} />
+          </a>
+        </div>
+        <div className="community-grid">
+          {picks.map((pick) => {
+            const added = store.lists.find((list) => list.recipeId === pick.id);
+            return (
+              <article className="community-card panel" key={pick.id}>
+                <div className="community-top">
+                  <Chip tone="accent">{pick.kind === "species" ? "Pokémon" : pick.kind === "trainer" ? "Trainers" : "Era"}</Chip>
+                  <span className="likes">
+                    <Icon name="star-fill" size={12} /> {pick.likes}
+                  </span>
+                </div>
+                <h3>{pick.title}</h3>
+                <p>{pick.subtitle}</p>
+                <div className="community-foot">
+                  <span className="author">by {pick.author}</span>
+                  {added ? (
+                    <a className="btn small" href={href.list(added.id)}>
+                      Open
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn small primary"
+                      onClick={() => {
+                        const list = listFromCommunity(pick);
+                        updateStore((state) => setList(state, list));
+                        navigate(href.list(list.id));
+                      }}
+                    >
+                      <Icon name="plus" size={13} /> Add
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

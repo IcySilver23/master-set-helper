@@ -1,0 +1,123 @@
+export type Supertype = "P" | "T" | "E";
+
+export interface SetInfo {
+  index: number;
+  id: string;
+  name: string;
+  series: string;
+  printed: number;
+  total: number;
+  released: string;
+  code: string;
+  logo?: boolean;
+}
+
+export interface Card {
+  key: string;
+  setIndex: number;
+  setId: string;
+  number: string;
+  name: string;
+  supertype: Supertype;
+  subtypes: string[];
+  rarity: string;
+  types: string[];
+  dex: number[];
+  sort: number;
+  img?: string;
+}
+
+export interface SpeciesEntry {
+  dex: number;
+  name: string;
+  count: number;
+}
+
+export interface TrainerEntry {
+  name: string;
+  count: number;
+}
+
+export interface Catalog {
+  generated: string;
+  sets: SetInfo[];
+  cards: Card[];
+  byKey: Map<string, Card>;
+  bySet: Map<string, Card[]>;
+  setById: Map<string, SetInfo>;
+  series: string[];
+  species: SpeciesEntry[];
+  trainers: TrainerEntry[];
+}
+
+export type ListKind = "set" | "species" | "trainer" | "era" | "custom";
+export type Layout = "grid" | "list";
+export type SortMode = "number" | "name" | "rarity" | "progress";
+
+export interface ListConfig {
+  variants: Record<string, boolean>;
+  layout: Layout;
+  sort: SortMode;
+  accent: string;
+  /** Add the promo cards of the same series (set lists only). */
+  promos: boolean;
+  /** Put every printing on its own row instead of one row per card. */
+  split: boolean;
+}
+
+export interface MasterList {
+  id: string;
+  kind: ListKind;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  author?: string;
+  likes?: number;
+  setId?: string;
+  dex?: number[];
+  names?: string[];
+  series?: string[];
+  keys?: string[];
+  recipeId?: string;
+  exclude: string[];
+  config: ListConfig;
+  createdAt: number;
+}
+
+export interface Settings {
+  accent: string;
+  cardSize: "s" | "m" | "l";
+  hideImages: boolean;
+  compact: boolean;
+}
+
+export interface Store {
+  version: number;
+  settings: Settings;
+  collection: Record<string, Record<string, number>>;
+  wants: Record<string, string[]>;
+  notes: Record<string, string>;
+  overrides: Record<string, { add: string[]; remove: string[] }>;
+  lists: MasterList[];
+}
+
+export interface ListStats {
+  cards: number;
+  ownedCards: number;
+  slots: number;
+  ownedSlots: number;
+  wanted: number;
+  secrets: number;
+  ownedSecrets: number;
+  variants: { kind: string; total: number; owned: number }[];
+}
+
+export interface ResolvedCard {
+  card: Card;
+  set: SetInfo;
+  variants: string[];
+  isSecret: boolean;
+  /** Unique key for this row (a card can appear once per printing). */
+  renderKey: string;
+  split: boolean;
+}

@@ -1,0 +1,221 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CardActions } from "./lib/actions";
+import { accentStyle, Icon, type IconName } from "./components/ui";
+import { loadCatalog } from "./lib/catalog";
+import {
+  addPrinting,
+  clearOverrides,
+  hidePrinting,
+  loadStore,
+  saveStore,
+  setNote,
+  setQty,
+  toggleOwned,
+  toggleWant,
+} from "./lib/collection";
+import { num } from "./lib/format";
+import { previewForSet, previewForSpecies, previewForTrainer, trackedSet, trackedSpecies, trackedTrainer } from "./lib/preview";
+import { href, useRoute } from "./lib/router";
+import type { Catalog, Store } from "./lib/types";
+import { Community } from "./views/Community";
+import { Home } from "./views/Home";
+import { MasterSet } from "./views/MasterSet";
+import { Pokemon } from "./views/Pokemon";
+import { Sets } from "./views/Sets";
+import { Settings } from "./views/Settings";
+import { Trainers } from "./views/Trainers";
+
+const NAV: { key: string; label: string; icon: IconName; href: string; match: string[] }[] = [
+  { key: "home", label: "Home", icon: "home", href: href.home, match: ["home"] },
+  { key: "sets", label: "Sets", icon: "layers", href: href.sets, match: ["sets", "set"] },
+  { key: "pokemon", label: "Pokémon", icon: "ball", href: href.pokemon, match: ["pokemon", "species"] },
+  { key: "trainers", label: "Trainers", icon: "users", href: href.trainers, match: ["trainers", "trainer"] },
+  { key: "community", label: "Community", icon: "sparkle", href: href.community, match: ["community", "list"] },
+  { key: "settings", label: "Settings", icon: "sliders", href: href.settings, match: ["settings"] },
+];
+
+export default function App() {
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [store, setStore] = useState<Store>(loadStore);
+  const route = useRoute();
+  const routeKey = useRef("");
+  const currentKey = JSON.stringify(route);
+
+  useEffect(() => {
+    loadCatalog()
+      .then(setCatalog)
+      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)));
+  }, []);
+
+  useEffect(() => {
+    saveStore(store);
+  }, [store]);
+
+  useEffect(() => {
+    if (routeKey.current !== currentKey) {
+      routeKey.current = currentKey;
+      window.scrollTo({ top: 0 });
+    }
+  }, [currentKey]);
+
+  const updateStore = (fn: (state: Store) => Store) => setStore((state) => fn(state));
+
+  const actions = useMemo<CardActions>(
+    () => ({
+      toggleOwned: (key, variant) => setStore((state) => toggleOwned(state, key, variant)),
+      setQty: (key, variant, qty) => setStore((state) => setQty(state, key, variant, qty)),
+      toggleWant: (key, variant) => setStore((state) => toggleWant(state, key, variant)),
+      setNote: (key, note) => setStore((state) => setNote(state, key, note)),
+      addPrinting: (key, variant) => setStore((state) => addPrinting(state, key, variant)),
+      hidePrinting: (key, variant) => setStore((state) => hidePrinting(state, key, variant)),
+      resetPrintings: (key) => setStore((state) => clearOverrides(state, key)),
+    }),
+    [],
+  );
+
+  const printings = Object.values(store.collection).reduce((sum, variants) => sum + Object.keys(variants).length, 0);
+  const wants = Object.values(store.wants).reduce((sum, variants) => sum + variants.length, 0);
+  const setsTracked = store.lists.filter((list) => list.kind === "set").length;
+  const active = NAV.find((item) => item.match.includes(route.name))?.key ?? "home";
+
+  if (error) {
+    return (
+      <div className="boot">
+        <div className="boot-card panel">
+          <h1>Catalog did not load</h1>
+          <p>{error}</p>
+          <p className="muted">Run `node scripts/build-catalog.mjs` to rebuild public/data/catalog.json.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!catalog) {
+    return (
+      <div className="boot">
+        <div className="boot-mark">
+          <Icon name="ball" size={26} />
+        </div>
+        <p>Loading the master set catalog…</p>
+        <span className="boot-line" />
+      </div>
+    );
+  }
+
+  const props = { catalog, store, actions, updateStore };
+  let view: JSX.Element;
+
+  switch (route.name) {
+    case "sets":
+      view = <Sets {...props} />;
+      break;
+    case "set": {
+      const list = trackedSet(store, route.id) ?? previewForSet(catalog, route.id);
+      view = list ? (
+        <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
+      ) : (
+        <NotFound title="Set not found" text="That set is not in the catalog." />
+      );
+      break;
+    }
+    case "pokemon":
+      view = <Pokemon {...props} />;
+      break;
+    case "species": {
+      const list = trackedSpecies(store, route.dex) ?? previewForSpecies(catalog, route.dex);
+      view = list ? (
+        <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
+      ) : (
+        <NotFound title="Pokémon not found" text="That National Dex number is not in the catalog." />
+      );
+      break;
+    }
+    case "trainers":
+      view = <Trainers {...props} />;
+      break;
+    case "trainer": {
+      const list = trackedTrainer(store, route.trainer) ?? previewForTrainer(catalog, route.trainer);
+      view = list ? (
+        <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
+      ) : (
+        <NotFound title="Trainer not found" text="That Trainer name is not in the catalog." />
+      );
+      break;
+    }
+    case "community":
+      view = <Community {...props} />;
+      break;
+    case "list": {
+      const list = store.lists.find((entry) => entry.id === route.id);
+      view = list ? (
+        <MasterSet key={list.id} {...props} list={list} tracked />
+      ) : (
+        <NotFound title="List not found" text="That master set is not in this browser." />
+      );
+      break;
+    }
+    case "settings":
+      view = <Settings {...props} />;
+      break;
+    default:
+      view = <Home {...props} />;
+  }
+
+  return (
+    <div
+      className="app"
+      style={accentStyle(store.settings.accent)}
+      data-hide-images={store.settings.hideImages ? "true" : undefined}
+      data-compact={store.settings.compact ? "true" : undefined}
+      data-card-size={store.settings.cardSize}
+    >
+      <aside className="sidebar">
+        <a className="brand" href={href.home}>
+          <span className="brand-mark">
+            <Icon name="ball" size={20} />
+          </span>
+          <span className="brand-text">
+            <strong>Master Set</strong>
+            <span>Helper</span>
+          </span>
+        </a>
+        <nav className="nav" aria-label="Main">
+          {NAV.map((item) => (
+            <a key={item.key} href={item.href} className={`nav-item${active === item.key ? " active" : ""}`}>
+              <Icon name={item.icon} size={17} />
+              <span>{item.label}</span>
+              {item.key === "sets" && setsTracked ? <em>{setsTracked}</em> : null}
+            </a>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="foot-stat">
+            <strong>{num(printings)}</strong>
+            <span>printings owned</span>
+          </div>
+          <div className="foot-stat">
+            <strong>{num(wants)}</strong>
+            <span>on the want list</span>
+          </div>
+          <p className="foot-note">Saved in this browser only.</p>
+        </div>
+      </aside>
+      <main className="main">{view}</main>
+    </div>
+  );
+}
+
+function NotFound({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="page">
+      <div className="panel empty">
+        <h3>{title}</h3>
+        <p>{text}</p>
+        <a className="btn primary" href={href.sets}>
+          Browse sets
+        </a>
+      </div>
+    </div>
+  );
+}

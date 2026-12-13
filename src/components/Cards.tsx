@@ -1,0 +1,368 @@
+import { useState, type PointerEvent } from "react";
+import type { CardActions } from "../lib/actions";
+import { baseVariants, cardArtUrl, variantLabel } from "../lib/catalog";
+import { cx, num, pct, shortDate } from "../lib/format";
+import type { ResolvedCard, Store } from "../lib/types";
+import { CardArt, Chip, Icon, Modal, Ring } from "./ui";
+
+function ownedMap(store: Store, key: string): Record<string, number> {
+  return store.collection[key] ?? {};
+}
+
+export function VariantChips({
+  entry,
+  store,
+  onToggle,
+}: {
+  entry: ResolvedCard;
+  store: Store;
+  onToggle: (variant: string) => void;
+}) {
+  const own = ownedMap(store, entry.card.key);
+  const wants = store.wants[entry.card.key] ?? [];
+  return (
+    <div className="vchips">
+      {entry.variants.map((variant) => (
+        <button
+          key={variant}
+          type="button"
+          className={cx("vchip", (own[variant] ?? 0) > 0 && "on", wants.includes(variant) && (own[variant] ?? 0) === 0 && "wanted")}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggle(variant);
+          }}
+          title={`${(own[variant] ?? 0) > 0 ? "Owned" : "Not owned"} · ${variantLabel(variant)}`}
+        >
+          <i className="vdot" />
+          {variantLabel(variant)}
+          {(own[variant] ?? 0) > 1 ? <em>×{own[variant]}</em> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function CardRow({
+  entry,
+  store,
+  onOpen,
+  onToggleVariant,
+  onToggleWant,
+}: {
+  entry: ResolvedCard;
+  store: Store;
+  onOpen: () => void;
+  onToggleVariant: (variant: string) => void;
+  onToggleWant: (variants: string[], wanted: boolean) => void;
+}) {
+  const own = ownedMap(store, entry.card.key);
+  const wants = store.wants[entry.card.key] ?? [];
+  const ownedAny = entry.variants.some((variant) => (own[variant] ?? 0) > 0);
+  const missing = entry.variants.filter((variant) => (own[variant] ?? 0) === 0);
+  const wantedAll = missing.length > 0 && missing.every((variant) => wants.includes(variant));
+
+  return (
+    <div className={cx("row", ownedAny && "row-owned")}>
+      <button type="button" className="row-open" onClick={onOpen}>
+        <div className="thumb">
+          <CardArt src={cardArtUrl(entry.card)} number={entry.card.number} name={entry.card.name} />
+        </div>
+        <div className="row-main">
+          <div className="row-title">
+            <span className="row-num">{entry.card.number}</span>
+            <span className="row-name">{entry.card.name}</span>
+            {entry.isSecret ? <span className="row-secret">Secret</span> : null}
+          </div>
+          <div className="row-sub">
+            <span>{entry.card.rarity || "Unlisted"}</span>
+            <span className="dot-sep" />
+            <span>{entry.card.supertype === "T" ? "Trainer" : entry.card.supertype === "E" ? "Energy" : entry.card.types[0] ?? "Colorless"}</span>
+            <span className="dot-sep" />
+            <span>{entry.set.name}</span>
+            {entry.split ? (
+              <>
+                <span className="dot-sep" />
+                <span className="row-variant">{variantLabel(entry.variants[0])}</span>
+              </>
+            ) : null}
+          </div>
+        </div>
+      </button>
+      <VariantChips entry={entry} store={store} onToggle={onToggleVariant} />
+      <div className="row-end">
+        {missing.length ? (
+          <button
+            type="button"
+            className={cx("icon-btn star", wantedAll && "on")}
+            onClick={() => onToggleWant(missing, !wantedAll)}
+            title={wantedAll ? "Remove from want list" : "Add missing printings to want list"}
+          >
+            <Icon name={wantedAll ? "star-fill" : "star"} size={16} />
+          </button>
+        ) : (
+          <span className="row-done">
+            <Icon name="check" size={15} />
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Pocket({ entry, store, onOpen }: { entry: ResolvedCard; store: Store; onOpen: () => void }) {
+  const own = ownedMap(store, entry.card.key);
+  const ownedAny = entry.variants.some((variant) => (own[variant] ?? 0) > 0);
+  const wanted = entry.variants.some((variant) => (store.wants[entry.card.key] ?? []).includes(variant));
+
+  // Tilt the card a little towards the mouse, and move the glare with it.
+  const tilt = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    const style = event.currentTarget.style;
+    style.setProperty("--rx", `${((0.5 - y) * 14).toFixed(2)}deg`);
+    style.setProperty("--ry", `${((x - 0.5) * 14).toFixed(2)}deg`);
+    style.setProperty("--gx", `${(x * 100).toFixed(1)}%`);
+    style.setProperty("--gy", `${(y * 100).toFixed(1)}%`);
+  };
+
+  const untilt = (event: PointerEvent<HTMLButtonElement>) => {
+    const style = event.currentTarget.style;
+    style.removeProperty("--rx");
+    style.removeProperty("--ry");
+    style.removeProperty("--gx");
+    style.removeProperty("--gy");
+  };
+
+  return (
+    <button
+      type="button"
+      className={cx("pocket", !ownedAny && "pocket-missing")}
+      onClick={onOpen}
+      onPointerMove={tilt}
+      onPointerLeave={untilt}
+      title={entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : undefined}
+    >
+      <CardArt src={cardArtUrl(entry.card)} number={entry.card.number} name={entry.card.name} />
+      <span className="pocket-glare" aria-hidden="true" />
+      <div className="pocket-foot">
+        <span className="pocket-num">{entry.card.number}</span>
+        <span className="pocket-dots">
+          {entry.variants.map((variant) => (
+            <i key={variant} className={cx("pdot", (own[variant] ?? 0) > 0 && "on")} title={variantLabel(variant)} />
+          ))}
+        </span>
+      </div>
+      {wanted ? (
+        <span className="pocket-want">
+          <Icon name="star-fill" size={12} />
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+function PrintingRow({
+  entry,
+  store,
+  actions,
+  variant,
+  removable,
+}: {
+  entry: ResolvedCard;
+  store: Store;
+  actions: CardActions;
+  variant: string;
+  removable: boolean;
+}) {
+  const qty = store.collection[entry.card.key]?.[variant] ?? 0;
+  const wanted = (store.wants[entry.card.key] ?? []).includes(variant);
+  return (
+    <div className={cx("printing", qty > 0 && "on")}>
+      <button
+        type="button"
+        className={cx("printing-check", qty > 0 && "on")}
+        onClick={() => actions.toggleOwned(entry.card.key, variant)}
+        aria-label={`Mark ${variantLabel(variant)} owned`}
+      >
+        {qty > 0 ? <Icon name="check" size={14} /> : null}
+      </button>
+      <span className="printing-label">
+        {variantLabel(variant)}
+        {qty > 0 ? <em>{qty > 1 ? `${qty} copies` : "1 copy"}</em> : null}
+      </span>
+      {qty > 0 ? (
+        <div className="stepper">
+          <button type="button" onClick={() => actions.setQty(entry.card.key, variant, qty - 1)} aria-label="Fewer copies">
+            <Icon name="minus" size={13} />
+          </button>
+          <span>{qty}</span>
+          <button type="button" onClick={() => actions.setQty(entry.card.key, variant, qty + 1)} aria-label="More copies">
+            <Icon name="plus" size={13} />
+          </button>
+        </div>
+      ) : (
+        <span className="printing-empty">Not owned</span>
+      )}
+      <button
+        type="button"
+        className={cx("want-btn", wanted && "on")}
+        onClick={() => actions.toggleWant(entry.card.key, variant)}
+        title={wanted ? "Remove from want list" : "Add to want list"}
+      >
+        <Icon name={wanted ? "star-fill" : "star"} size={14} />
+        {qty === 0 ? (wanted ? "Wanted" : "Want") : null}
+      </button>
+      {removable ? (
+        <button
+          type="button"
+          className="printing-remove"
+          onClick={() => actions.hidePrinting(entry.card.key, variant)}
+          title="Hide this printing"
+        >
+          <Icon name="x" size={13} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function CardSheet({
+  entry,
+  store,
+  actions,
+  onClose,
+  onRemove,
+  removeLabel,
+}: {
+  entry: ResolvedCard | null;
+  store: Store;
+  actions: CardActions;
+  onClose: () => void;
+  onRemove?: (entry: ResolvedCard) => void;
+  removeLabel?: string;
+}) {
+  const [custom, setCustom] = useState("");
+  if (!entry) return null;
+
+  const extras = baseVariants(entry.card, entry.set).filter((variant) => !entry.variants.includes(variant));
+  const own = ownedMap(store, entry.card.key);
+  const ownedSlots = entry.variants.filter((variant) => (own[variant] ?? 0) > 0).length;
+  const hasOverride = !!store.overrides[entry.card.key];
+  const tcgUrl = `https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(
+    `${entry.card.name} ${entry.set.name}`,
+  )}`;
+
+  return (
+    <Modal open onClose={onClose} wide sheet>
+      <div className="sheet">
+        <div className="sheet-visual">
+          <div className="sheet-art">
+            <CardArt src={cardArtUrl(entry.card, true)} number={entry.card.number} name={entry.card.name} large />
+          </div>
+          <div className="sheet-progress">
+            <Ring value={pct(ownedSlots, entry.variants.length)} size={46} stroke={4} />
+            <div>
+              <strong>
+                {ownedSlots} of {entry.variants.length} printings
+              </strong>
+              <span>{entry.set.name} · #{entry.card.number}</span>
+            </div>
+          </div>
+        </div>
+        <div className="sheet-info">
+          <div className="sheet-tags">
+            <Chip tone="accent">{entry.card.rarity || "Unlisted"}</Chip>
+            {entry.card.types.map((type) => (
+              <Chip key={type}>{type}</Chip>
+            ))}
+            {entry.card.supertype === "T" ? <Chip>Trainer</Chip> : null}
+            {entry.card.subtypes.slice(0, 2).map((sub) => (
+              <Chip key={sub}>{sub}</Chip>
+            ))}
+            {entry.isSecret ? <Chip tone="warn">Secret rare</Chip> : null}
+          </div>
+          <h2>{entry.card.name}</h2>
+          <p className="sheet-set">
+            {entry.set.series} · {shortDate(entry.set.released)}
+            {entry.card.dex.length ? ` · National Dex ${entry.card.dex.join(", ")}` : ""}
+          </p>
+
+          <h3 className="sheet-label">Printings</h3>
+          <div className="printing-list">
+            {entry.variants.map((variant) => (
+              <PrintingRow
+                key={variant}
+                entry={entry}
+                store={store}
+                actions={actions}
+                variant={variant}
+                removable={!!store.overrides[entry.card.key]?.add?.includes(variant)}
+              />
+            ))}
+          </div>
+
+          <div className="printing-add">
+            {extras.map((variant) => (
+              <button key={variant} type="button" onClick={() => actions.addPrinting(entry.card.key, variant)}>
+                <Icon name="plus" size={13} />
+                {variantLabel(variant)}
+              </button>
+            ))}
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const value = custom.trim();
+                if (!value) return;
+                actions.addPrinting(entry.card.key, value.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+                setCustom("");
+              }}
+            >
+              <input
+                value={custom}
+                onChange={(event) => setCustom(event.target.value)}
+                placeholder="Add a printing, e.g. Prerelease"
+              />
+              <button type="submit" disabled={!custom.trim()}>
+                Add
+              </button>
+            </form>
+          </div>
+          {hasOverride ? (
+            <button type="button" className="link-btn" onClick={() => actions.resetPrintings(entry.card.key)}>
+              Reset printings to the standard list
+            </button>
+          ) : null}
+
+          <label className="note">
+            <span>Note</span>
+            <textarea
+              value={store.notes[entry.card.key] ?? ""}
+              onChange={(event) => actions.setNote(entry.card.key, event.target.value)}
+              placeholder="Condition, sleeve, where it lives in the binder…"
+              rows={2}
+            />
+          </label>
+
+          <div className="sheet-actions">
+            <a className="btn ghost" href={tcgUrl} target="_blank" rel="noreferrer">
+              Find on TCGplayer <Icon name="external" size={14} />
+            </a>
+            {onRemove ? (
+              <button type="button" className="btn danger" onClick={() => onRemove(entry)}>
+                {removeLabel ?? "Remove from this master set"}
+              </button>
+            ) : null}
+            <span className="sheet-count">
+              {(() => {
+                const copies = Object.values(own).reduce((sum, qty) => sum + qty, 0);
+                return `${num(copies)} ${copies === 1 ? "copy" : "copies"}`;
+              })()}
+            </span>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}

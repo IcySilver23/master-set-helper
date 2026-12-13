@@ -1,0 +1,375 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { accentColors } from "../lib/catalog";
+import { pct } from "../lib/format";
+
+export type IconName =
+  | "home"
+  | "layers"
+  | "ball"
+  | "users"
+  | "sparkle"
+  | "sliders"
+  | "search"
+  | "plus"
+  | "check"
+  | "star"
+  | "star-fill"
+  | "left"
+  | "right"
+  | "x"
+  | "download"
+  | "upload"
+  | "list"
+  | "grid"
+  | "trash"
+  | "external"
+  | "minus"
+  | "lock";
+
+const PATHS: Record<IconName, ReactNode> = {
+  home: <path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z" />,
+  layers: (
+    <>
+      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+      <path d="m3 13 9 5 9-5" />
+      <path d="m3 17.5 9 5 9-5" />
+    </>
+  ),
+  ball: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h6m6 0h6" />
+      <circle cx="12" cy="12" r="2.6" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.4" />
+      <path d="M3.5 20c0-3.2 2.5-5.4 5.5-5.4s5.5 2.2 5.5 5.4" />
+      <path d="M16 5.2a3.2 3.2 0 0 1 0 6.1" />
+      <path d="M17.5 14.9c1.9.5 3.2 2.2 3.2 4.6" />
+    </>
+  ),
+  sparkle: (
+    <>
+      <path d="M12 3.5 13.8 9l5.5 1.8-5.5 1.8L12 18l-1.8-5.4L4.7 10.8 10.2 9z" />
+      <path d="M18.5 16.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M4 7h10m4 0h2M4 17h4m4 0h8" />
+      <circle cx="16" cy="7" r="2.2" />
+      <circle cx="10" cy="17" r="2.2" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="m4.5 12.5 5 5 10-11" />,
+  star: <path d="m12 3.8 2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 10l5.9-.8z" />,
+  "star-fill": <path d="m12 3.8 2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 10l5.9-.8z" fill="currentColor" />,
+  left: <path d="m14.5 5-7 7 7 7" />,
+  right: <path d="m9.5 5 7 7-7 7" />,
+  x: <path d="m6 6 12 12M18 6 6 18" />,
+  download: (
+    <>
+      <path d="M12 4v11" />
+      <path d="m7.5 10.5 4.5 4.5 4.5-4.5" />
+      <path d="M5 19.5h14" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 20V9" />
+      <path d="m7.5 13 4.5-4.5 4.5 4.5" />
+      <path d="M5 4.5h14" />
+    </>
+  ),
+  list: <path d="M4 7h16M4 12h16M4 17h10" />,
+  grid: (
+    <>
+      <rect x="4" y="4" width="7" height="7" rx="1.6" />
+      <rect x="13" y="4" width="7" height="7" rx="1.6" />
+      <rect x="4" y="13" width="7" height="7" rx="1.6" />
+      <rect x="13" y="13" width="7" height="7" rx="1.6" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4.5 7h15M9.5 7V4.5h5V7M7 7l1 13h8l1-13" />
+      <path d="M10.5 11v5M13.5 11v5" />
+    </>
+  ),
+  external: (
+    <>
+      <path d="M14 4h6v6" />
+      <path d="M20 4 10.5 13.5" />
+      <path d="M18 14.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4.5" />
+    </>
+  ),
+  minus: <path d="M5 12h14" />,
+  lock: (
+    <>
+      <rect x="4.5" y="10" width="15" height="10" rx="2" />
+      <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" />
+    </>
+  ),
+};
+
+export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}
+
+export function accentStyle(accent: string): CSSProperties {
+  const colors = accentColors(accent);
+  return { "--accent": colors.a, "--accent-2": colors.b } as CSSProperties;
+}
+
+export function Ring({
+  value,
+  size = 58,
+  stroke = 5,
+  label,
+  sublabel,
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+  label?: string;
+  sublabel?: string;
+}) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const filled = circumference * Math.min(1, Math.max(0, value / 100));
+  return (
+    <div className="ring" style={{ width: size, height: size, "--ring-size": `${size}px` } as CSSProperties}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={size / 2} cy={size / 2} r={radius} className="ring-track" strokeWidth={stroke} fill="none" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          className="ring-fill"
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${filled} ${circumference}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </svg>
+      <div className="ring-text">
+        <strong>{label ?? `${value}%`}</strong>
+        {sublabel ? <span>{sublabel}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+export function Bar({ owned, total, small }: { owned: number; total: number; small?: boolean }) {
+  const value = pct(owned, total);
+  return (
+    <div className={`bar${small ? " bar-sm" : ""}`}>
+      <div className="bar-fill" style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+export function Chip({
+  children,
+  tone,
+  className,
+  as = "span",
+  onClick,
+}: {
+  children: ReactNode;
+  tone?: "good" | "warn" | "muted" | "accent";
+  className?: string;
+  as?: "span" | "button";
+  onClick?: () => void;
+}) {
+  const cls = `chip${tone ? ` chip-${tone}` : ""}${className ? ` ${className}` : ""}`;
+  if (as === "button") {
+    return (
+      <button type="button" className={cls} onClick={onClick}>
+        {children}
+      </button>
+    );
+  }
+  return <span className={cls}>{children}</span>;
+}
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  wide,
+  sheet,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  subtitle?: string;
+  children: ReactNode;
+  wide?: boolean;
+  sheet?: boolean;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div className={`modal${wide ? " modal-wide" : ""}${sheet ? " modal-sheet" : ""}`} role="dialog" aria-modal="true">
+        <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+          <Icon name="x" size={18} />
+        </button>
+        {title ? (
+          <header className="modal-head">
+            <h2>{title}</h2>
+            {subtitle ? <p>{subtitle}</p> : null}
+          </header>
+        ) : null}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Empty({ icon, title, children, action }: { icon?: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty">
+      {icon ? (
+        <div className="empty-icon">
+          <Icon name={icon} size={22} />
+        </div>
+      ) : null}
+      <h3>{title}</h3>
+      {children ? <p>{children}</p> : null}
+      {action}
+    </div>
+  );
+}
+
+export function CardArt({
+  src,
+  number,
+  name,
+  large,
+}: {
+  src: string | null;
+  number: string;
+  name: string;
+  large?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  return (
+    <div className="art">
+      {src && !failed ? (
+        <img src={src} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      ) : null}
+      <div className="art-blank">
+        <span>{number}</span>
+        <strong>{name}</strong>
+      </div>
+      {large ? <div className="art-sheen" /> : null}
+    </div>
+  );
+}
+
+export function SetLogo({ id, logo = true }: { id: string; logo?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !logo) return null;
+  return (
+    <div className="set-logo">
+      <img src={`https://images.pokemontcg.io/${id}/logo.png`} alt="" loading="lazy" onError={() => setFailed(true)} />
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: { value: T; label: string; count?: number }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="seg" role="tablist">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="tab"
+          aria-selected={option.value === value}
+          className={`seg-item${option.value === value ? " active" : ""}`}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+          {typeof option.count === "number" ? <em>{option.count}</em> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SearchField({
+  value,
+  onChange,
+  placeholder = "Search",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <label className="search">
+      <Icon name="search" size={16} />
+      <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} spellCheck={false} />
+      {value ? (
+        <button type="button" onClick={() => onChange("")} aria-label="Clear search">
+          <Icon name="x" size={14} />
+        </button>
+      ) : null}
+    </label>
+  );
+}

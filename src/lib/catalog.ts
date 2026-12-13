@@ -1,0 +1,423 @@
+import type {
+  Card,
+  Catalog,
+  ListConfig,
+  ListStats,
+  MasterList,
+  ResolvedCard,
+  SetInfo,
+  SpeciesEntry,
+  Store,
+  TrainerEntry,
+} from "./types";
+
+const BASE_URL = import.meta.env.BASE_URL;
+
+/* ------------------------------------------------------------------ images */
+
+export const cardImage = (setId: string, number: string) =>
+  `https://images.pokemontcg.io/${setId}/${encodeURIComponent(number)}.png`;
+
+/** The picture for a card, or null when no image source has it. */
+export function cardArtUrl(card: Card, large = false): string | null {
+  if (card.img === "") return null;
+  if (card.img) {
+    // A saved scan, a TCGdex folder, or a card host name without a suffix.
+    if (/\.(png|jpe?g|webp)$/i.test(card.img))
+      return card.img.startsWith("http") ? card.img : `${BASE_URL}${card.img}`;
+    return card.img.startsWith("https://images.pokemontcg.io/")
+      ? `${card.img}${large ? "_hires" : ""}.png`
+      : `${card.img}/${large ? "high" : "low"}.png`;
+  }
+  return cardImage(card.setId, card.number);
+}
+
+/* ------------------------------------------------------------------- load */
+
+let pending: Promise<Catalog> | null = null;
+
+export function loadCatalog(): Promise<Catalog> {
+  if (!pending) {
+    pending = fetch(`${BASE_URL}data/catalog.json`, { cache: "no-cache" })
+      .then((res) => {
+        if (!res.ok) throw new Error(`Catalog request failed (${res.status})`);
+        return res.json();
+      })
+      .then(build);
+  }
+  return pending;
+}
+
+interface RawCatalog {
+  generated: string;
+  sets: SetInfo[];
+  cards: [number, string, string, string, string, string, string, string, string?][];
+}
+
+function numberSort(number: string, fallback: number): number {
+  const match = /^([A-Za-z]*)(\d+)([a-z]*)$/.exec(number);
+  if (!match) return 100000 + fallback;
+  const prefix = match[1] ? 1 : 0;
+  return prefix * 100000 + Number(match[2]) + fallback / 1000;
+}
+
+const FORM_PREFIX =
+  /^(Alolan|Galarian|Hisuian|Paldean|Dark|Light|Shining|Mega|Primal|Radiant|Detective|Origin Forme|Altered Forme|Team Rocket's|Team Aqua's|Team Magma's)\s+/i;
+const FORM_SUFFIX = /\s+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|Star|δ|LV\.X|Prime|LEGEND)$/i;
+
+export function speciesName(cardName: string): string {
+  return cardName.replace(FORM_SUFFIX, "").replace(FORM_PREFIX, "").trim() || cardName;
+}
+
+function build(raw: RawCatalog): Catalog {
+  const sets = [...raw.sets].sort((a, b) => Number(b.released.slice(0, 4)) - Number(a.released.slice(0, 4)));
+  const setByIndex = new Map<number, SetInfo>();
+  raw.sets.forEach((set) => setByIndex.set(set.index, set));
+
+  const cards: Card[] = [];
+  const byKey = new Map<string, Card>();
+  const bySet = new Map<string, Card[]>();
+  const setById = new Map(sets.map((set) => [set.id, set]));
+  const dexCounts = new Map<number, number>();
+
+  raw.cards.forEach((row, i) => {
+    const [setIndex, number, name, supertype, subtypes, rarity, types, dex, imageBase] = row;
+    const set = setByIndex.get(setIndex);
+    if (!set) return;
+    const card: Card = {
+      key: `${set.id}-${number}`,
+      setIndex,
+      setId: set.id,
+      number,
+      name,
+      supertype: supertype as Card["supertype"],
+      subtypes: subtypes ? subtypes.split("|") : [],
+      rarity,
+      types: types ? types.split("|") : [],
+      dex: dex ? dex.split("|").map(Number) : [],
+      sort: numberSort(number, i),
+      img: imageBase === "" ? "" : imageBase || undefined,
+    };
+    cards.push(card);
+    byKey.set(card.key, card);
+    card.dex.forEach((dex) => dexCounts.set(dex, (dexCounts.get(dex) ?? 0) + 1));
+    const bucket = bySet.get(set.id);
+    if (bucket) bucket.push(card);
+    else bySet.set(set.id, [card]);
+  });
+
+  for (const bucket of bySet.values()) bucket.sort((a, b) => a.sort - b.sort);
+
+  const seriesCounts = new Map<string, number>();
+  sets.forEach((set) => seriesCounts.set(set.series, (seriesCounts.get(set.series) ?? 0) + 1));
+  const series = [...seriesCounts.keys()];
+
+  // Species index: one row per National Dex number, named after its most
+  // common plain card name ("Pikachu", not "Radiant Pikachu").
+  const nameCounts = new Map<number, Map<string, number>>();
+  const trainerCounts = new Map<string, number>();
+  for (const card of cards) {
+    if (card.supertype === "T") trainerCounts.set(card.name, (trainerCounts.get(card.name) ?? 0) + 1);
+    for (const dex of card.dex) {
+      let names = nameCounts.get(dex);
+      if (!names) nameCounts.set(dex, (names = new Map()));
+      const clean = speciesName(card.name);
+      names.set(clean, (names.get(clean) ?? 0) + 1);
+    }
+  }
+  const species: SpeciesEntry[] = [...nameCounts.entries()].map(([dex, names]) => {
+    let best = "";
+    let bestCount = -1;
+    for (const [name, count] of names) {
+      if (count > bestCount || (count === bestCount && name.length < best.length)) {
+        best = name;
+        bestCount = count;
+      }
+    }
+    return { dex, name: best, count: dexCounts.get(dex) ?? 0 };
+  });
+  species.sort((a, b) => a.dex - b.dex);
+
+  const trainers: TrainerEntry[] = [...trainerCounts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  return { generated: raw.generated, sets, cards, byKey, bySet, setById, series, species, trainers };
+}
+
+/* ------------------------------------------------------------------ labels */
+
+export const VARIANT_LABELS: Record<string, string> = {
+  normal: "Normal",
+  holofoil: "Holo",
+  reverse: "Reverse Holo",
+  firstEdition: "1st Edition",
+  stamp: "Stamped",
+  promo: "Promo",
+};
+
+export function variantLabel(kind: string): string {
+  if (VARIANT_LABELS[kind]) return VARIANT_LABELS[kind];
+  return kind.charAt(0).toUpperCase() + kind.slice(1).replace(/([A-Z])/g, " $1");
+}
+
+export const ACCENTS: Record<string, { label: string; a: string; b: string }> = {
+  violet: { label: "Ultraviolet", a: "#8b7bff", b: "#48e0c8" },
+  ember: { label: "Ember", a: "#ff8a5b", b: "#ffd166" },
+  tide: { label: "Tide", a: "#49c6ff", b: "#7b8cff" },
+  bloom: { label: "Bloom", a: "#ff7ab8", b: "#b58bff" },
+  moss: { label: "Moss", a: "#8be08a", b: "#42d6b4" },
+  mono: { label: "Graphite", a: "#c8cfdb", b: "#7f8ea3" },
+};
+
+export function accentColors(key: string) {
+  return ACCENTS[key] ?? ACCENTS.violet;
+}
+
+export const TYPE_COLORS: Record<string, string> = {
+  Grass: "#6ed49b",
+  Fire: "#ff8b63",
+  Water: "#5fb0ff",
+  Lightning: "#ffd166",
+  Psychic: "#c792ff",
+  Fighting: "#f08a5d",
+  Darkness: "#8b9ad6",
+  Metal: "#a9b6c8",
+  Dragon: "#a993ff",
+  Fairy: "#ff9ecb",
+  Colorless: "#c9d0db",
+};
+
+/* ------------------------------------------------------------ variant rules */
+
+const NO_FIRST_EDITION = new Set(["base4", "base6"]);
+const FIRST_EDITION_SERIES = new Set(["Base", "Gym", "Neo"]);
+const PROMO_SET = /promo|promotional|league|prerelease|mcdonald/i;
+const ULTRA_RARITY =
+  /ultra|secret|rainbow|illustration|hyper|double rare|shiny|ace spec|rare ace|vmax|vstar|v union|tag team|gx\b|\bex\b|prime|legend|break|prism|radiant|amazing|classic collection|black white rare|futuristic|mega_attack|pikachu rare/i;
+
+export function isPromoSet(set: SetInfo): boolean {
+  return PROMO_SET.test(set.name) || /^(smp|svp|swshp|xyp|bwp|dpp)$/.test(set.id);
+}
+
+export function hasReverse(set: SetInfo): boolean {
+  if (isPromoSet(set)) return false;
+  if (set.series === "Other") return false;
+  const year = Number(set.released.slice(0, 4));
+  return year >= 2002;
+}
+
+export function isHoloRarity(rarity: string): boolean {
+  if (!rarity) return false;
+  const value = rarity.toLowerCase();
+  if (value === "common" || value === "uncommon" || value === "rare" || value === "promo") return false;
+  return /holo|rare|ultra|illustration|hyper|amazing|radiant|shiny|ace spec|vmax|vstar|v union|gx|ex\b|prime|legend|break|prism|classic/i.test(
+    value,
+  );
+}
+
+export function hasFirstEdition(set: SetInfo): boolean {
+  return FIRST_EDITION_SERIES.has(set.series) && !NO_FIRST_EDITION.has(set.id);
+}
+
+function isUltra(rarity: string): boolean {
+  return ULTRA_RARITY.test(rarity) || rarity === "Rare Secret";
+}
+
+/** The printing slots a card is likely to have in a master set. */
+export function baseVariants(card: Card, set: SetInfo): string[] {
+  const out: string[] = [isHoloRarity(card.rarity) ? "holofoil" : "normal"];
+  if (hasReverse(set)) {
+    const year = Number(set.released.slice(0, 4));
+    if (!isUltra(card.rarity) && (year < 2011 || !isHoloRarity(card.rarity))) out.push("reverse");
+  }
+  if (hasFirstEdition(set)) out.push("firstEdition");
+  return out;
+}
+
+export function variantsFor(
+  card: Card,
+  set: SetInfo,
+  config?: ListConfig,
+  store?: Store,
+): string[] {
+  const override = store?.overrides[card.key];
+  const base = baseVariants(card, set);
+  const all = [...base, ...(override?.add ?? [])];
+  const removed = new Set(override?.remove ?? []);
+  const seen = new Set<string>();
+  return all.filter((variant) => {
+    if (seen.has(variant)) return false;
+    seen.add(variant);
+    if (removed.has(variant)) return false;
+    // A printing added by hand always shows, even when its kind is switched
+    // off for the whole list.
+    if (override?.add?.includes(variant)) return true;
+    if (config && config.variants[variant] === false) return false;
+    return true;
+  });
+}
+
+/** Promo cards from the same series as a set, for grandmaster lists. */
+export function eraPromoCards(catalog: Catalog, setId: string): Card[] {
+  const base = catalog.setById.get(setId);
+  if (!base) return [];
+  return catalog.cards.filter((card) => {
+    if (card.setId === base.id) return false;
+    const other = setOf(catalog, card);
+    return other.series === base.series && /promo/i.test(other.name);
+  });
+}
+
+export function isSecret(card: Card, set: SetInfo): boolean {
+  if (set.total <= set.printed) return false;
+  const num = Number(card.number);
+  if (!Number.isFinite(num)) return false;
+  // Classic Collection sets keep the original card numbers (Charizard is 4 in a
+  // 25-card set). A number past the set size is that old number, not a secret.
+  if (num > set.total) return false;
+  return num > set.printed;
+}
+
+/* ------------------------------------------------------------ list resolve */
+
+export function listCards(catalog: Catalog, list: MasterList, store?: Store): ResolvedCard[] {
+  const excluded = new Set(list.exclude ?? []);
+  let cards: Card[] = [];
+
+  switch (list.kind) {
+    case "set":
+      cards = catalog.bySet.get(list.setId ?? "") ?? [];
+      break;
+    case "species": {
+      const dex = new Set(list.dex ?? []);
+      cards = catalog.cards.filter((card) => card.dex.some((d) => dex.has(d)));
+      break;
+    }
+    case "trainer": {
+      const names = (list.names ?? []).map((n) => n.toLowerCase());
+      cards = catalog.cards.filter(
+        (card) => card.supertype === "T" && names.some((name) => card.name.toLowerCase().includes(name)),
+      );
+      break;
+    }
+    case "era": {
+      const series = new Set(list.series ?? []);
+      cards = catalog.cards.filter((card) => series.has(setOf(catalog, card).series));
+      break;
+    }
+    case "custom":
+      cards = (list.keys ?? []).map((key) => catalog.byKey.get(key)).filter((card): card is Card => !!card);
+      break;
+  }
+
+  if (list.config.promos && list.kind === "set" && list.setId) {
+    const seen = new Set(cards.map((card) => card.key));
+    const promos = eraPromoCards(catalog, list.setId).filter((card) => !seen.has(card.key));
+    cards = [...cards, ...promos];
+  }
+
+  if (list.series && list.series.length && list.kind !== "era") {
+    const series = new Set(list.series);
+    cards = cards.filter((card) => series.has(setOf(catalog, card).series));
+  }
+
+  const out: ResolvedCard[] = [];
+  for (const card of cards) {
+    if (excluded.has(card.key)) continue;
+    const set = setOf(catalog, card);
+    const variants = variantsFor(card, set, list.config, store);
+    if (!variants.length) continue;
+    out.push({ card, set, variants, isSecret: isSecret(card, set), renderKey: card.key, split: false });
+  }
+
+  const byOwnSet = (card: Card) => (list.kind === "set" && card.setId === list.setId ? 0 : 1);
+
+  if (list.config.sort === "name") out.sort((a, b) => a.card.name.localeCompare(b.card.name));
+  else if (list.config.sort === "rarity")
+    out.sort((a, b) => a.card.rarity.localeCompare(b.card.rarity) || a.card.sort - b.card.sort);
+  else
+    out.sort(
+      (a, b) =>
+        byOwnSet(a.card) - byOwnSet(b.card) ||
+        a.set.released.localeCompare(b.set.released) ||
+        a.card.sort - b.card.sort,
+    );
+
+  if (list.config.split) {
+    return out.flatMap((entry) =>
+      entry.variants.map((variant) => ({
+        ...entry,
+        variants: [variant],
+        renderKey: `${entry.card.key}:${variant}`,
+        split: true,
+      })),
+    );
+  }
+
+  return out;
+}
+
+export function setOf(catalog: Catalog, card: Card): SetInfo {
+  return catalog.setById.get(card.setId) ?? {
+    index: card.setIndex,
+    id: card.setId,
+    name: card.setId,
+    series: "",
+    printed: 0,
+    total: 0,
+    released: "",
+    code: "",
+  };
+}
+
+export function computeStats(entries: ResolvedCard[], store: Store): ListStats {
+  const variants = new Map<string, { total: number; owned: number }>();
+  let ownedCards = 0;
+  let ownedSlots = 0;
+  let slots = 0;
+  let wanted = 0;
+  let secrets = 0;
+  let ownedSecrets = 0;
+
+  for (const entry of entries) {
+    const own = store.collection[entry.card.key] ?? {};
+    const wants = store.wants[entry.card.key] ?? [];
+    let cardOwned = false;
+    for (const variant of entry.variants) {
+      const bucket = variants.get(variant) ?? { total: 0, owned: 0 };
+      bucket.total += 1;
+      slots += 1;
+      const owned = (own[variant] ?? 0) > 0;
+      if (owned) {
+        bucket.owned += 1;
+        ownedSlots += 1;
+        cardOwned = true;
+      }
+      if (wants.includes(variant)) wanted += 1;
+      variants.set(variant, bucket);
+    }
+    if (cardOwned) ownedCards += 1;
+    if (entry.isSecret) {
+      secrets += 1;
+      if (cardOwned) ownedSecrets += 1;
+    }
+  }
+
+  return {
+    cards: entries.length,
+    ownedCards,
+    slots,
+    ownedSlots,
+    wanted,
+    secrets,
+    ownedSecrets,
+    variants: [...variants.entries()].map(([kind, value]) => ({ kind, ...value })),
+  };
+}
+
+export function ownedCount(store: Store, key: string): number {
+  const map = store.collection[key];
+  if (!map) return 0;
+  return Object.values(map).reduce((sum, qty) => sum + qty, 0);
+}

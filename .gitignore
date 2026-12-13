@@ -1,0 +1,7 @@
+node_modules
+dist
+.cache
+.cloud-attachments
+.freebuff
+master-set-backup-*.json
+*.local
