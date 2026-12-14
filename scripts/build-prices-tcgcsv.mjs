@@ -7,6 +7,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const API = "https://tcgcsv.com/tcgplayer/3";
 const OUT = "public/data/prices";
+// A small file per set with just the TCGplayer product number of each card.
+const LINKS = "public/data/links";
 const WAIT = 250;
 
 // TCGplayer's name for a printing, in this app's words.
@@ -180,6 +182,7 @@ if (!needs.length) {
 }
 
 mkdirSync(OUT, { recursive: true });
+mkdirSync(LINKS, { recursive: true });
 const today = new Date().toISOString().slice(0, 10);
 let filled = 0;
 
@@ -203,12 +206,12 @@ for (const set of needs) {
     if (!known.get(set.id)?.has(key)) continue;
     const wanted = nameByKey.get(key) ?? "";
     if (wanted && !tidy(product.name).includes(wanted)) continue;
-    numberByProduct.set(product.productId, { key, url: product.url });
+    numberByProduct.set(product.productId, { key, id: product.productId });
   }
 
   const links = {};
   for (const hit of numberByProduct.values()) {
-    if (hit.url && !links[hit.key]) links[hit.key] = hit.url;
+    if (hit.id && links[hit.key] === undefined) links[hit.key] = hit.id;
   }
 
   const rows = {};
@@ -224,11 +227,13 @@ for (const set of needs) {
   }
 
   const path = `${OUT}/${set.id}.json`;
-  const before = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : { prices: {}, links: {} };
-  const merged = { ...before.prices, ...rows };
-  // The TCGplayer page of each card, so a tap goes straight to the card.
-  const mergedLinks = { ...before.links, ...links };
-  writeFileSync(path, JSON.stringify({ updated: today, prices: merged, links: mergedLinks }));
+  const before = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : { prices: {} };
+  writeFileSync(path, JSON.stringify({ updated: today, prices: { ...before.prices, ...rows } }));
+
+  // The TCGplayer product of each card, so a tap goes straight to the card.
+  const linkPath = `${LINKS}/${set.id}.json`;
+  const beforeLinks = existsSync(linkPath) ? JSON.parse(readFileSync(linkPath, "utf8")) : {};
+  writeFileSync(linkPath, JSON.stringify({ ...beforeLinks, ...links }));
   filled += 1;
   console.log(`${set.id.padEnd(8)} ${set.name}: ${Object.keys(rows).length} cards priced (group ${group.groupId} ${group.name})`);
   await sleep(WAIT);

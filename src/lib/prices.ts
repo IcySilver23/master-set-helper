@@ -7,18 +7,32 @@ export interface SetPrices {
   updated: string;
   /** Card key ("sv1-8") to printing kind to US dollars. */
   prices: Record<string, Record<string, number>>;
-  /** Card key to the card's page on TCGplayer. */
-  links?: Record<string, string>;
 }
 
-/** A TCGplayer search for one card, for a card the price file cannot name. */
+const linkCache = new Map<string, Promise<Record<string, number> | null>>();
+
+/**
+ * The TCGplayer product number of every card in one set. This file holds no
+ * prices, so a list that spans sets can read many of them cheaply.
+ */
+export function loadSetLinks(setId: string): Promise<Record<string, number> | null> {
+  const hit = linkCache.get(setId);
+  if (hit) return hit;
+  const task = fetch(`${BASE_URL}data/links/${setId}.json`)
+    .then((res) => (res.ok ? (res.json() as Promise<Record<string, number>>) : null))
+    .catch(() => null);
+  linkCache.set(setId, task);
+  return task;
+}
+
+/** The TCGplayer page of one card, when its product number is known. */
+export function productUrl(productId: number | null | undefined): string | null {
+  return typeof productId === "number" && productId > 0 ? `https://www.tcgplayer.com/product/${productId}` : null;
+}
+
+/** A TCGplayer search for one card, for a card with no known page. */
 export function tcgplayerSearch(name: string, setName: string): string {
   return `https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(`${name} ${setName}`)}`;
-}
-
-/** The TCGplayer page of one card, or a search when no page is known. */
-export function cardLink(prices: SetPrices | null, cardKey: string, name: string, setName: string): string {
-  return prices?.links?.[cardKey] ?? tcgplayerSearch(name, setName);
 }
 
 const cache = new Map<string, Promise<SetPrices | null>>();

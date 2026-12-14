@@ -2,7 +2,7 @@ import { useState, type PointerEvent } from "react";
 import type { CardActions } from "../lib/actions";
 import { baseVariants, cardArtUrl, variantLabel } from "../lib/catalog";
 import { cx, num, pct, shortDate } from "../lib/format";
-import { cardLink, money, printingPrice, type SetPrices } from "../lib/prices";
+import { money, printingPrice, tcgplayerSearch, type SetPrices } from "../lib/prices";
 import type { ResolvedCard, Store } from "../lib/types";
 import { CardArt, Chip, Icon, Modal, Ring } from "./ui";
 
@@ -10,10 +10,7 @@ function ownedMap(store: Store, key: string): Record<string, number> {
   return store.collection[key] ?? {};
 }
 
-/** Where to buy a card: its own TCGplayer page, or a search for it. */
-function buyUrl(entry: ResolvedCard, url?: string): string {
-  return url ?? cardLink(null, entry.card.key, entry.card.name, entry.set.name);
-}
+
 
 export function VariantChips({
   entry,
@@ -120,15 +117,17 @@ export function CardRow({
             <Icon name="check" size={15} />
           </span>
         )}
-        <a
-          className="row-buy"
-          href={buyUrl(entry, url)}
-          target="_blank"
-          rel="noreferrer"
-          title={`Buy ${entry.card.name} on TCGplayer`}
-        >
-          <Icon name="cart" size={15} />
-        </a>
+        {url ? (
+          <a
+            className="row-buy"
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            title={`Buy ${entry.card.name} on TCGplayer`}
+          >
+            <Icon name="cart" size={15} />
+          </a>
+        ) : null}
       </div>
     </div>
   );
@@ -203,15 +202,17 @@ export function Pocket({
         </span>
       ) : null}
     </button>
-      <a
-        className="pocket-buy"
-        href={buyUrl(entry, url)}
-        target="_blank"
-        rel="noreferrer"
-        title={`Buy ${entry.card.name} on TCGplayer`}
-      >
-        <Icon name="cart" size={12} />
-      </a>
+      {url ? (
+        <a
+          className="pocket-buy"
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          title={`Buy ${entry.card.name} on TCGplayer`}
+        >
+          <Icon name="cart" size={12} />
+        </a>
+      ) : null}
     </div>
   );
 }
@@ -295,6 +296,7 @@ export function CardSheet({
   onRemove,
   removeLabel,
   prices = null,
+  url,
 }: {
   entry: ResolvedCard | null;
   store: Store;
@@ -303,6 +305,7 @@ export function CardSheet({
   onRemove?: (entry: ResolvedCard) => void;
   removeLabel?: string;
   prices?: SetPrices | null;
+  url?: string | null;
 }) {
   const [custom, setCustom] = useState("");
   if (!entry) return null;
@@ -311,7 +314,7 @@ export function CardSheet({
   const own = ownedMap(store, entry.card.key);
   const ownedSlots = entry.variants.filter((variant) => (own[variant] ?? 0) > 0).length;
   const hasOverride = !!store.overrides[entry.card.key];
-  const tcgUrl = cardLink(prices, entry.card.key, entry.card.name, entry.set.name);
+  const tcgUrl = url ?? tcgplayerSearch(entry.card.name, entry.set.name);
 
   return (
     <Modal open onClose={onClose} wide sheet>
@@ -407,7 +410,7 @@ export function CardSheet({
 
           <div className="sheet-actions">
             <a className="btn ghost" href={tcgUrl} target="_blank" rel="noreferrer">
-              Open on TCGplayer <Icon name="external" size={14} />
+              {url ? "Open on TCGplayer" : "Search on TCGplayer"} <Icon name="external" size={14} />
             </a>
             {onRemove ? (
               <button type="button" className="btn danger" onClick={() => onRemove(entry)}>

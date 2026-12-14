@@ -11,7 +11,7 @@ import {
   wantMissing,
 } from "../lib/collection";
 import { download, num, pct } from "../lib/format";
-import { cardPrice, loadSetPrices, money, priceDate, printingPrice, type SetPrices } from "../lib/prices";
+import { cardPrice, loadSetLinks, loadSetPrices, money, priceDate, printingPrice, productUrl, type SetPrices } from "../lib/prices";
 import { kindLabel, type ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
 import type { MasterList, ResolvedCard, Store } from "../lib/types";
@@ -61,9 +61,9 @@ export function MasterSet({
   const stats = useMemo(() => computeStats(entries, store), [entries, store]);
 
   // Prices arrive per set, so a list that spans sets shows none.
-  // The card links still come from those files, one set at a time.
+  // Card links come from a small file per set, so a list can read many.
   const [prices, setPrices] = useState<SetPrices | null>(null);
-  const [otherPrices, setOtherPrices] = useState<Record<string, SetPrices | null>>({});
+  const [linksBySet, setLinksBySet] = useState<Record<string, Record<string, number>>>({});
   useEffect(() => {
     setPrices(null);
     if (list.kind !== "set" || !list.setId) return;
@@ -146,39 +146,40 @@ export function MasterSet({
     return list_;
   }, [entries, filter, query, store]);
 
-  // A list that spans sets reads the card links of the sets on screen, a few
-  // files at a time. More sets load as the list grows.
+  // The sets whose card links this page needs: the one set, or every set on
+  // screen for a list that spans sets.
   const linkSets = useMemo(() => {
-    if (list.kind === "set") return [] as string[];
+    if (list.kind === "set") return list.setId ? [list.setId] : [];
     const ids: string[] = [];
     for (const entry of visible.slice(0, limit)) {
       if (!ids.includes(entry.set.id)) ids.push(entry.set.id);
     }
     return ids;
-  }, [list.kind, visible, limit]);
+  }, [list.kind, list.setId, visible, limit]);
 
   useEffect(() => {
-    const todo = linkSets.filter((id) => !(id in otherPrices)).slice(0, 24);
+    const todo = linkSets.filter((id) => !(id in linksBySet)).slice(0, 24);
     if (!todo.length) return;
     let alive = true;
     void (async () => {
-      const found: Record<string, SetPrices | null> = {};
+      const found: Record<string, Record<string, number>> = {};
       for (let i = 0; i < todo.length; i += 6) {
         const batch = todo.slice(i, i + 6);
-        const rows = await Promise.all(batch.map((id) => loadSetPrices(id)));
+        const rows = await Promise.all(batch.map((id) => loadSetLinks(id)));
+        // An empty record marks a set with no links, so it is not read twice.
         batch.forEach((id, index) => {
-          found[id] = rows[index];
+          found[id] = rows[index] ?? {};
         });
       }
-      if (alive) setOtherPrices((prev) => ({ ...prev, ...found }));
+      if (alive) setLinksBySet((prev) => ({ ...prev, ...found }));
     })();
     return () => {
       alive = false;
     };
-  }, [linkSets, otherPrices]);
+  }, [linkSets, linksBySet]);
 
   const linkOf = (entry: ResolvedCard): string | undefined =>
-    prices?.links?.[entry.card.key] ?? otherPrices[entry.set.id]?.links?.[entry.card.key];
+    productUrl(linksBySet[entry.set.id]?.[entry.card.key]) ?? undefined;
 
   const pages = useMemo(() => {
     const out: ResolvedCard[][] = [];
@@ -678,7 +679,8 @@ export function MasterSet({
         entry={open}
         store={store}
         actions={actions}
-        prices={prices ?? (open ? otherPrices[open.set.id] ?? null : null)}
+        prices={prices}
+        url={open ? linkOf(open) : null}
         onClose={() => setOpenKey(null)}
         onRemove={tracked ? removeEntry : undefined}
         removeLabel={list.kind === "custom" ? "Remove from this list" : "Hide from this master set"}
