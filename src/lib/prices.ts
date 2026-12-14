@@ -1,5 +1,5 @@
-// Market prices from TCGplayer, saved by scripts/build-prices.mjs as one file
-// per set. Prices are a guide, not an offer.
+// Market prices from TCGplayer, saved by scripts/build-prices-tcgcsv.mjs as one
+// file per set. Prices are a guide, not an offer.
 const BASE_URL = import.meta.env.BASE_URL;
 
 export interface SetPrices {
