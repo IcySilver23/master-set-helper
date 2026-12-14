@@ -118,7 +118,17 @@ export function CardRow({
   );
 }
 
-export function Pocket({ entry, store, onOpen }: { entry: ResolvedCard; store: Store; onOpen: () => void }) {
+export function Pocket({
+  entry,
+  store,
+  onOpen,
+  price,
+}: {
+  entry: ResolvedCard;
+  store: Store;
+  onOpen: () => void;
+  price?: number | null;
+}) {
   const own = ownedMap(store, entry.card.key);
   const ownedAny = entry.variants.some((variant) => (own[variant] ?? 0) > 0);
   const wanted = entry.variants.some((variant) => (store.wants[entry.card.key] ?? []).includes(variant));
@@ -155,6 +165,11 @@ export function Pocket({ entry, store, onOpen }: { entry: ResolvedCard; store: S
     >
       <CardArt src={cardArtUrl(entry.card)} number={entry.card.number} name={entry.card.name} />
       <span className="pocket-glare" aria-hidden="true" />
+      {typeof price === "number" ? (
+        <span className="pocket-price" title="Market price of the cheapest printing">
+          {money(price)}
+        </span>
+      ) : null}
       <div className="pocket-foot">
         <span className="pocket-num">{entry.card.number}</span>
         <span className="pocket-dots">

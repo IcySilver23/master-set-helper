@@ -585,6 +585,7 @@ export function MasterSet({
                       key={entry.renderKey}
                       entry={entry}
                       store={store}
+                      price={prices ? cardPrice(prices, entry.card.key) : null}
                       onOpen={() => setOpenKey(entry.renderKey)}
                     />
                   ))}
