@@ -11,6 +11,7 @@ import {
   wantMissing,
 } from "../lib/collection";
 import { download, num, pct } from "../lib/format";
+import { cardPrice, loadSetPrices, money, priceDate, printingPrice, type SetPrices } from "../lib/prices";
 import { kindLabel, type ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
 import type { MasterList, ResolvedCard, Store } from "../lib/types";
@@ -58,6 +59,46 @@ export function MasterSet({
 
   const entries = useMemo(() => listCards(catalog, list, store), [catalog, list, store.overrides]);
   const stats = useMemo(() => computeStats(entries, store), [entries, store]);
+
+  // Prices arrive per set, so a list that spans sets shows none.
+  const [prices, setPrices] = useState<SetPrices | null>(null);
+  useEffect(() => {
+    setPrices(null);
+    if (list.kind !== "set" || !list.setId) return;
+    let alive = true;
+    loadSetPrices(list.setId).then((next) => {
+      if (alive) setPrices(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [list.kind, list.setId]);
+
+  // What the printings you still need cost at market price, and the whole set.
+  const cost = useMemo(() => {
+    if (!prices) return null;
+    let missing = 0;
+    let full = 0;
+    let priced = 0;
+    let unpriced = 0;
+    let missingSlots = 0;
+    for (const entry of entries) {
+      const own = store.collection[entry.card.key] ?? {};
+      for (const variant of entry.variants) {
+        const owned = (own[variant] ?? 0) > 0;
+        if (!owned) missingSlots += 1;
+        const price = printingPrice(prices, entry.card.key, variant);
+        if (price === null) {
+          unpriced += 1;
+          continue;
+        }
+        priced += 1;
+        full += price;
+        if (!owned) missing += price;
+      }
+    }
+    return { missing, full, priced, unpriced, missingSlots };
+  }, [prices, entries, store.collection]);
 
   useEffect(() => {
     setLimit(150);
@@ -291,6 +332,26 @@ export function MasterSet({
             {stats.secrets ? `${num(stats.ownedSecrets)} of ${num(stats.secrets)}` : "None in this list"}
           </span>
         </div>
+        {prices ? (
+          <div className="progress-card panel">
+            <div className="progress-card-head">
+              <span>Cost to finish</span>
+              <strong>{cost && cost.priced ? money(cost.missing) : "—"}</strong>
+            </div>
+            <span className="progress-note">
+              {cost && cost.priced
+                ? `Market price of the ${num(cost.missingSlots)} printings you still need`
+                : "No prices for this set yet"}
+            </span>
+            {cost && cost.priced ? (
+              <span className="progress-note">
+                Whole set ≈ {money(cost.full)}
+                {cost.unpriced ? ` · ${num(cost.unpriced)} not priced` : ""}
+              </span>
+            ) : null}
+            <span className="progress-note">TCGplayer market, {priceDate(prices.updated)}</span>
+          </div>
+        ) : null}
       </div>
 
       {settings ? (
@@ -552,6 +613,7 @@ export function MasterSet({
                 entry={entry}
                 store={store}
                 onOpen={() => setOpenKey(entry.renderKey)}
+                price={prices ? cardPrice(prices, entry.card.key) : null}
                 onToggleVariant={(variant) => toggleVariant(entry.card.key, variant)}
                 onToggleWant={(variants, wanted) => {
                   const current = store.wants[entry.card.key] ?? [];
@@ -577,6 +639,7 @@ export function MasterSet({
         entry={open}
         store={store}
         actions={actions}
+        prices={prices}
         onClose={() => setOpenKey(null)}
         onRemove={tracked ? removeEntry : undefined}
         removeLabel={list.kind === "custom" ? "Remove from this list" : "Hide from this master set"}

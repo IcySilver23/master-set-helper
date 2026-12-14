@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "data": "node scripts/build-catalog.mjs",
+    "prices": "node scripts/build-prices.mjs",
     "images": "node scripts/check-images.mjs"
   },
   "dependencies": {

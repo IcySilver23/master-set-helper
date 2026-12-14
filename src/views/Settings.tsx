@@ -176,6 +176,13 @@ export function Settings({ catalog, store, updateStore }: ViewProps) {
           </p>
         </div>
         <div className="setting-row">
+          <span className="setting-label">Prices</span>
+          <p className="setting-copy">
+            Card prices are TCGplayer market prices in US dollars, saved on the day of the last price update. They are a
+            guide, not an offer. Some printings and two old sets have no price yet.
+          </p>
+        </div>
+        <div className="setting-row">
           <span className="setting-label">Images</span>
           <p className="setting-copy">
             Card images load from images.pokemontcg.io. The tracker works without them: the frame shows the number and

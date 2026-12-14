@@ -1,0 +1,51 @@
+// Market prices from TCGplayer, saved by scripts/build-prices.mjs as one file
+// per set. Prices are a guide, not an offer.
+const BASE_URL = import.meta.env.BASE_URL;
+
+export interface SetPrices {
+  /** The day the price source last changed, "2026-10-15". */
+  updated: string;
+  /** Card key ("sv1-8") to printing kind to US dollars. */
+  prices: Record<string, Record<string, number>>;
+}
+
+const cache = new Map<string, Promise<SetPrices | null>>();
+
+/** Load one set's prices. The result is kept, so a page turn is instant. */
+export function loadSetPrices(setId: string): Promise<SetPrices | null> {
+  const hit = cache.get(setId);
+  if (hit) return hit;
+  const task = fetch(`${BASE_URL}data/prices/${setId}.json`)
+    .then((res) => (res.ok ? (res.json() as Promise<SetPrices>) : null))
+    .catch(() => null);
+  cache.set(setId, task);
+  return task;
+}
+
+/** The market price of one printing, or null when no source has one. */
+export function printingPrice(prices: SetPrices | null, cardKey: string, variant: string): number | null {
+  const value = prices?.prices[cardKey]?.[variant];
+  return typeof value === "number" && value > 0 ? value : null;
+}
+
+/** The cheapest printing of one card, or null when it has no price. */
+export function cardPrice(prices: SetPrices | null, cardKey: string): number | null {
+  const row = prices?.prices[cardKey];
+  if (!row) return null;
+  const values = Object.values(row).filter((value) => value > 0);
+  return values.length ? Math.min(...values) : null;
+}
+
+/** "2026-10-15" as "15 Oct 2026", without a time zone surprise. */
+export function priceDate(iso: string): string {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const [year, month, day] = iso.split("-");
+  if (!year || !month || !day) return iso;
+  return `${Number(day)} ${months[Number(month) - 1] ?? month} ${year}`;
+}
+
+/** US dollars, for a single price or a total. */
+export function money(value: number): string {
+  if (value >= 100) return `$${Math.round(value).toLocaleString("en-US")}`;
+  return `$${value.toFixed(2)}`;
+}

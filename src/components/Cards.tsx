@@ -2,6 +2,7 @@ import { useState, type PointerEvent } from "react";
 import type { CardActions } from "../lib/actions";
 import { baseVariants, cardArtUrl, variantLabel } from "../lib/catalog";
 import { cx, num, pct, shortDate } from "../lib/format";
+import { money, printingPrice, type SetPrices } from "../lib/prices";
 import type { ResolvedCard, Store } from "../lib/types";
 import { CardArt, Chip, Icon, Modal, Ring } from "./ui";
 
@@ -48,12 +49,14 @@ export function CardRow({
   onOpen,
   onToggleVariant,
   onToggleWant,
+  price,
 }: {
   entry: ResolvedCard;
   store: Store;
   onOpen: () => void;
   onToggleVariant: (variant: string) => void;
   onToggleWant: (variants: string[], wanted: boolean) => void;
+  price?: number | null;
 }) {
   const own = ownedMap(store, entry.card.key);
   const wants = store.wants[entry.card.key] ?? [];
@@ -79,6 +82,12 @@ export function CardRow({
             <span>{entry.card.supertype === "T" ? "Trainer" : entry.card.supertype === "E" ? "Energy" : entry.card.types[0] ?? "Colorless"}</span>
             <span className="dot-sep" />
             <span>{entry.set.name}</span>
+            {typeof price === "number" ? (
+              <>
+                <span className="dot-sep" />
+                <span className="row-price">from {money(price)}</span>
+              </>
+            ) : null}
             {entry.split ? (
               <>
                 <span className="dot-sep" />
@@ -169,12 +178,14 @@ function PrintingRow({
   actions,
   variant,
   removable,
+  prices,
 }: {
   entry: ResolvedCard;
   store: Store;
   actions: CardActions;
   variant: string;
   removable: boolean;
+  prices: SetPrices | null;
 }) {
   const qty = store.collection[entry.card.key]?.[variant] ?? 0;
   const wanted = (store.wants[entry.card.key] ?? []).includes(variant);
@@ -191,6 +202,10 @@ function PrintingRow({
       <span className="printing-label">
         {variantLabel(variant)}
         {qty > 0 ? <em>{qty > 1 ? `${qty} copies` : "1 copy"}</em> : null}
+        {(() => {
+          const price = printingPrice(prices, entry.card.key, variant);
+          return price ? <em className="printing-price">{money(price)}</em> : null;
+        })()}
       </span>
       {qty > 0 ? (
         <div className="stepper">
@@ -235,6 +250,7 @@ export function CardSheet({
   onClose,
   onRemove,
   removeLabel,
+  prices = null,
 }: {
   entry: ResolvedCard | null;
   store: Store;
@@ -242,6 +258,7 @@ export function CardSheet({
   onClose: () => void;
   onRemove?: (entry: ResolvedCard) => void;
   removeLabel?: string;
+  prices?: SetPrices | null;
 }) {
   const [custom, setCustom] = useState("");
   if (!entry) return null;
@@ -299,6 +316,7 @@ export function CardSheet({
                 actions={actions}
                 variant={variant}
                 removable={!!store.overrides[entry.card.key]?.add?.includes(variant)}
+                prices={prices}
               />
             ))}
           </div>

@@ -3280,6 +3280,17 @@ h3 {
   }
 }
 
+/* Market prices, shown in checklist rows and in the card sheet. */
+.row-price,
+.printing-price {
+  color: var(--accent-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.printing-label .printing-price {
+  margin-left: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
