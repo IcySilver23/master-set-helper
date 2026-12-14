@@ -75,6 +75,11 @@ for (const row of catalog.cards) {
 }
 
 // TCGplayer sells these sets under another name, or two halves as one group.
+// TCGplayer sells a small set inside a set as its own group, with the main
+// name first and a word such as "Radiant Collection" after it. Only these
+// words mark a second half of the same set.
+const SUBSET = ["radiantcollection", "shinyvault", "trainergallery", "galariangallery", "classiccollection"];
+
 const ALIAS = {
   base1: 604, // Base Set, not the shadowless print run
   basep: 1418, // WoTC Promo
@@ -167,11 +172,27 @@ function groupOf(set) {
   return best;
 }
 
+// The main group and every subset group of this set, main group first.
+function groupsOf(set) {
+  const main = groupOf(set);
+  if (!main) return [];
+  const base = tidy(main.name);
+  const more = groups.filter((group) => {
+    if (group.groupId === main.groupId) return false;
+    const name = tidy(group.name);
+    if (!name.startsWith(base) || name.length <= base.length) return false;
+    const rest = name.slice(base.length);
+    return SUBSET.some((word) => rest.startsWith(word));
+  });
+  return [main, ...more];
+}
+
 // `-- list` shows which TCGplayer set each set will read, and writes nothing.
 if (args.includes("list")) {
   for (const set of catalog.sets) {
-    const group = groupOf(set);
-    console.log(`${set.id.padEnd(8)} ${set.name.padEnd(38)} -> ${group ? `${group.groupId} ${group.name}` : "(no TCGplayer set)"}`);
+    const found = groupsOf(set);
+    const names = found.map((group) => `${group.groupId} ${group.name}`).join(" + ");
+    console.log(`${set.id.padEnd(8)} ${set.name.padEnd(38)} -> ${names || "(no TCGplayer set)"}`);
   }
   process.exit(0);
 }
@@ -187,21 +208,33 @@ const today = new Date().toISOString().slice(0, 10);
 let filled = 0;
 
 for (const set of needs) {
-  const group = groupOf(set);
-  if (!group) {
+  const setGroups = groupsOf(set);
+  if (!setGroups.length) {
     console.log(`? ${set.id} ${set.name}: TCGplayer has no set with that name`);
     continue;
   }
 
-  const products = (await getJson(`/${group.groupId}/products`))?.results ?? [];
-  await sleep(WAIT);
-  const prices = (await getJson(`/${group.groupId}/prices`))?.results ?? [];
+  // The main group first, then every subset group, so a card takes the page
+  // from its own set before a subset.
+  const products = [];
+  const prices = [];
+  for (const group of setGroups) {
+    products.push(...((await getJson(`/${group.groupId}/products`))?.results ?? []));
+    await sleep(WAIT);
+    prices.push(...((await getJson(`/${group.groupId}/prices`))?.results ?? []));
+    await sleep(WAIT);
+  }
 
   const numberByProduct = new Map();
   for (const product of products) {
     const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
     if (!raw) continue;
-    const number = String(raw).split("/")[0].trim().replace(/^0+(?=\d)/, "");
+    // TCGplayer pads numbers after a letter ("H09/32" for "H9") and keeps
+    // the print run after a slash ("RC5/RC32" for "RC5").
+    const number = String(raw)
+      .split("/")[0]
+      .trim()
+      .replace(/^([A-Za-z]*?)0+(?=\d)/, "$1");
     const key = `${set.id}-${number}`;
     if (!known.get(set.id)?.has(key)) continue;
     const wanted = nameByKey.get(key) ?? "";
@@ -235,7 +268,8 @@ for (const set of needs) {
   const beforeLinks = existsSync(linkPath) ? JSON.parse(readFileSync(linkPath, "utf8")) : {};
   writeFileSync(linkPath, JSON.stringify({ ...beforeLinks, ...links }));
   filled += 1;
-  console.log(`${set.id.padEnd(8)} ${set.name}: ${Object.keys(rows).length} cards priced (group ${group.groupId} ${group.name})`);
+  const where = setGroups.map((group) => group.name).join(" + ");
+  console.log(`${set.id.padEnd(8)} ${set.name}: ${Object.keys(rows).length} cards priced (${where})`);
   await sleep(WAIT);
 }
 
