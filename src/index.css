@@ -3064,6 +3064,30 @@ h3 {
   width: 44px;
 }
 
+.hero-orb:nth-child(9) {
+  left: 82%;
+  top: 82%;
+  width: 56px;
+}
+
+.hero-orb:nth-child(10) {
+  left: 6%;
+  top: 62%;
+  width: 64px;
+}
+
+.hero-orb:nth-child(11) {
+  left: 62%;
+  top: 40%;
+  width: 62px;
+}
+
+.hero-orb:nth-child(12) {
+  left: 38%;
+  top: 14%;
+  width: 60px;
+}
+
 .hero-orb-tilt {
   display: block;
   width: 100%;
@@ -3244,9 +3268,7 @@ h3 {
     width: 68px;
   }
 
-  .hero-orb:nth-child(6),
-  .hero-orb:nth-child(7),
-  .hero-orb:nth-child(8) {
+  .hero-orb:nth-child(n + 6) {
     display: none;
   }
 }

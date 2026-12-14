@@ -11,16 +11,22 @@ import { href, navigate } from "../lib/router";
 import type { SetInfo } from "../lib/types";
 
 export function Home({ catalog, store, updateStore }: ViewProps) {
+  // The hero floats the newest sets first, then a few eras behind them.
   const showcase = useMemo(() => {
-    const wanted = ["sv3pt5", "swsh1", "sm1", "xy1", "bw1", "pl4", "dp1", "ex1"];
-    return wanted
-      .map((id) => catalog.sets.find((set) => set.id === id))
-      .filter((set): set is SetInfo => Boolean(set?.logo));
+    const wanted = ["me6", "me55", "me2pt5", "me5", "me4", "me3", "sv3pt5", "swsh1", "sm1", "xy1", "bw1", "pl4"];
+    return wanted.map((id) => catalog.sets.find((set) => set.id === id)).filter((set): set is SetInfo => Boolean(set));
   }, [catalog]);
 
-  // The band shows main sets from other eras, so it never repeats the hero logos.
+  // The band shows the newest sets and one main set from each older era, so it
+  // never repeats the floating hero logos.
   const band = useMemo(() => {
     const wanted = [
+      "me6",
+      "me55",
+      "me2pt5",
+      "me5",
+      "me4",
+      "me3",
       "sv1",
       "swsh4",
       "sm12",
@@ -33,9 +39,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
       "neo1",
       "base1",
     ];
-    return wanted
-      .map((id) => catalog.sets.find((set) => set.id === id))
-      .filter((set): set is SetInfo => Boolean(set?.logo));
+    return wanted.map((id) => catalog.sets.find((set) => set.id === id)).filter((set): set is SetInfo => Boolean(set));
   }, [catalog]);
 
   // The hero passes the pointer position to the floating logos.

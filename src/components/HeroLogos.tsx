@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { setLogoUrl } from "../lib/catalog";
 import type { SetInfo } from "../lib/types";
 
 // Depth, rotation and speed of each logo. Position and size live in the CSS,
@@ -12,7 +13,18 @@ const MOTION = [
   { depth: 1.2, rot: 8 },
   { depth: 0.8, rot: -5 },
   { depth: 1.9, rot: 9 },
+  { depth: 1.3, rot: -7 },
+  { depth: 1, rot: 4 },
+  { depth: 1.6, rot: 7 },
+  { depth: 1.4, rot: -3 },
 ];
+
+/** A set logo image. It disappears when no source has the file. */
+function Logo({ set }: { set: SetInfo }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return <img src={setLogoUrl(set)} alt="" decoding="async" onError={() => setFailed(true)} />;
+}
 
 /**
  * Set logos that float behind the hero text. The hero passes --mx and --my
@@ -37,7 +49,7 @@ export function HeroLogos({ sets }: { sets: SetInfo[] }) {
             }
           >
             <span className="hero-orb-tilt">
-              <img src={`https://images.pokemontcg.io/${set.id}/logo.png`} alt="" decoding="async" />
+              <Logo set={set} />
             </span>
           </span>
         );
@@ -54,7 +66,7 @@ export function LogoRibbon({ sets }: { sets: SetInfo[] }) {
   if (!sets.length) return null;
   const row = sets.map((set) => (
     <span className="ribbon-logo" key={set.id}>
-      <img src={`https://images.pokemontcg.io/${set.id}/logo.png`} alt="" decoding="async" />
+      <Logo set={set} />
     </span>
   ));
   return (
