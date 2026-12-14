@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Catalog, Card } from "../lib/types";
 import { cardArtUrl } from "../lib/catalog";
 import { cx, num } from "../lib/format";
+import { loadSetLinks, productUrl } from "../lib/prices";
 import { Icon, Modal, SearchField } from "./ui";
 
 function PickerThumb({ card }: { card: Card }) {
@@ -28,6 +29,7 @@ export function CardPicker({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [linksBySet, setLinksBySet] = useState<Record<string, Record<string, number>>>({});
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return [];
@@ -39,6 +41,31 @@ export function CardPicker({
     return out;
   }, [catalog, query]);
 
+  // Each set lends the product number of its cards, a few files at a time.
+  useEffect(() => {
+    const ids: string[] = [];
+    for (const card of results) {
+      if (!ids.includes(card.setId)) ids.push(card.setId);
+    }
+    const todo = ids.filter((id) => !(id in linksBySet)).slice(0, 24);
+    if (!todo.length) return;
+    let alive = true;
+    void (async () => {
+      const found: Record<string, Record<string, number>> = {};
+      for (let i = 0; i < todo.length; i += 6) {
+        const batch = todo.slice(i, i + 6);
+        const rows = await Promise.all(batch.map((id) => loadSetLinks(id)));
+        batch.forEach((id, index) => {
+          found[id] = rows[index] ?? {};
+        });
+      }
+      if (alive) setLinksBySet((prev) => ({ ...prev, ...found }));
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [results, linksBySet]);
+
   return (
     <Modal open onClose={onClose} title="Add cards" subtitle="Search by card name or number. Click a card to add or remove it." wide>
       <div className="picker">
@@ -48,24 +75,37 @@ export function CardPicker({
           {results.map((card) => {
             const set = catalog.sets.find((entry) => entry.id === card.setId);
             const active = selected.includes(card.key);
+            const url = productUrl(linksBySet[card.setId]?.[card.key]);
             return (
-              <button
-                key={card.key}
-                type="button"
-                className={cx("picker-row", active && "active")}
-                onClick={() => onToggle(card.key)}
-              >
-                <PickerThumb card={card} />
-                <span className="picker-name">
-                  <strong>{card.name}</strong>
-                  <em>
-                    {set?.name ?? card.setId} · #{card.number}
-                  </em>
-                </span>
-                <span className={cx("picker-check", active && "on")}>
-                  {active ? <Icon name="check" size={14} /> : <Icon name="plus" size={14} />}
-                </span>
-              </button>
+              <div className="picker-item" key={card.key}>
+                <button
+                  type="button"
+                  className={cx("picker-row", active && "active")}
+                  onClick={() => onToggle(card.key)}
+                >
+                  <PickerThumb card={card} />
+                  <span className="picker-name">
+                    <strong>{card.name}</strong>
+                    <em>
+                      {set?.name ?? card.setId} · #{card.number}
+                    </em>
+                  </span>
+                  <span className={cx("picker-check", active && "on")}>
+                    {active ? <Icon name="check" size={14} /> : <Icon name="plus" size={14} />}
+                  </span>
+                </button>
+                {url ? (
+                  <a
+                    className="picker-buy"
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={`Buy ${card.name} on TCGplayer`}
+                  >
+                    <Icon name="cart" size={15} />
+                  </a>
+                ) : null}
+              </div>
             );
           })}
           {!results.length ? (
