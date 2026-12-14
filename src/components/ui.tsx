@@ -24,6 +24,7 @@ export type IconName =
   | "grid"
   | "trash"
   | "external"
+  | "cart"
   | "minus"
   | "lock";
 
@@ -111,6 +112,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M14 4h6v6" />
       <path d="M20 4 10.5 13.5" />
       <path d="M18 14.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4.5" />
+    </>
+  ),
+  cart: (
+    <>
+      <path d="M3 4.5h2.2l2.4 10.2h9.8L19.6 7H6.2" />
+      <circle cx="9.6" cy="18.6" r="1.4" />
+      <circle cx="16.6" cy="18.6" r="1.4" />
     </>
   ),
   minus: <path d="M5 12h14" />,

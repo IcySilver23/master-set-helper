@@ -7,6 +7,18 @@ export interface SetPrices {
   updated: string;
   /** Card key ("sv1-8") to printing kind to US dollars. */
   prices: Record<string, Record<string, number>>;
+  /** Card key to the card's page on TCGplayer. */
+  links?: Record<string, string>;
+}
+
+/** A TCGplayer search for one card, for a card the price file cannot name. */
+export function tcgplayerSearch(name: string, setName: string): string {
+  return `https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(`${name} ${setName}`)}`;
+}
+
+/** The TCGplayer page of one card, or a search when no page is known. */
+export function cardLink(prices: SetPrices | null, cardKey: string, name: string, setName: string): string {
+  return prices?.links?.[cardKey] ?? tcgplayerSearch(name, setName);
 }
 
 const cache = new Map<string, Promise<SetPrices | null>>();

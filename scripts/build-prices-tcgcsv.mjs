@@ -203,12 +203,17 @@ for (const set of needs) {
     if (!known.get(set.id)?.has(key)) continue;
     const wanted = nameByKey.get(key) ?? "";
     if (wanted && !tidy(product.name).includes(wanted)) continue;
-    numberByProduct.set(product.productId, key);
+    numberByProduct.set(product.productId, { key, url: product.url });
+  }
+
+  const links = {};
+  for (const hit of numberByProduct.values()) {
+    if (hit.url && !links[hit.key]) links[hit.key] = hit.url;
   }
 
   const rows = {};
   for (const price of prices) {
-    const cardKey = numberByProduct.get(price.productId);
+    const cardKey = numberByProduct.get(price.productId)?.key;
     if (!cardKey) continue;
     const kind = KIND[String(price.subTypeName ?? "").toLowerCase()];
     if (!kind) continue;
@@ -219,9 +224,11 @@ for (const set of needs) {
   }
 
   const path = `${OUT}/${set.id}.json`;
-  const before = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : { prices: {} };
+  const before = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : { prices: {}, links: {} };
   const merged = { ...before.prices, ...rows };
-  writeFileSync(path, JSON.stringify({ updated: today, prices: merged }));
+  // The TCGplayer page of each card, so a tap goes straight to the card.
+  const mergedLinks = { ...before.links, ...links };
+  writeFileSync(path, JSON.stringify({ updated: today, prices: merged, links: mergedLinks }));
   filled += 1;
   console.log(`${set.id.padEnd(8)} ${set.name}: ${Object.keys(rows).length} cards priced (group ${group.groupId} ${group.name})`);
   await sleep(WAIT);

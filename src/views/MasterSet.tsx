@@ -586,6 +586,7 @@ export function MasterSet({
                       entry={entry}
                       store={store}
                       price={prices ? cardPrice(prices, entry.card.key) : null}
+                      url={prices?.links?.[entry.card.key]}
                       onOpen={() => setOpenKey(entry.renderKey)}
                     />
                   ))}
@@ -615,6 +616,7 @@ export function MasterSet({
                 store={store}
                 onOpen={() => setOpenKey(entry.renderKey)}
                 price={prices ? cardPrice(prices, entry.card.key) : null}
+                url={prices?.links?.[entry.card.key]}
                 onToggleVariant={(variant) => toggleVariant(entry.card.key, variant)}
                 onToggleWant={(variants, wanted) => {
                   const current = store.wants[entry.card.key] ?? [];

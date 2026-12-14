@@ -1642,6 +1642,41 @@ h3 {
   }
 }
 
+/* A pocket holds its card button plus a buy link in the corner. */
+.pocket-slot {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.pocket-slot > .pocket {
+  height: 100%;
+}
+
+.pocket-buy {
+  position: absolute;
+  right: 8px;
+  bottom: 30px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--text);
+  background: rgba(6, 9, 16, 0.8);
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  opacity: 0.72;
+  transition: opacity 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.pocket-buy:hover,
+.pocket-buy:focus-visible {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--accent) 80%, transparent);
+  transform: scale(1.08);
+}
+
 .pocket {
   position: relative;
   display: grid;
@@ -1921,6 +1956,23 @@ h3 {
   border-radius: 50%;
   color: var(--good);
   background: rgba(74, 216, 164, 0.12);
+}
+
+/* The cart beside a checklist row goes to the card's TCGplayer page. */
+.row-buy {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--dim);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.row-buy:hover,
+.row-buy:focus-visible {
+  color: var(--accent-2);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .row-owned .row-name {
