@@ -11,36 +11,42 @@ import { href, navigate } from "../lib/router";
 import type { SetInfo } from "../lib/types";
 
 export function Home({ catalog, store, updateStore }: ViewProps) {
-  // The hero floats the newest sets first, then a few eras behind them.
-  const showcase = useMemo(() => {
-    const wanted = ["me6", "me55", "me2pt5", "me5", "me4", "me3", "sv3pt5", "swsh1", "sm1", "xy1", "bw1", "pl4"];
-    return wanted.map((id) => catalog.sets.find((set) => set.id === id)).filter((set): set is SetInfo => Boolean(set));
-  }, [catalog]);
+  // The card data sorts by year only, so sort by the full date here to find
+  // the newest sets.
+  const byDate = useMemo(
+    () => [...catalog.sets].sort((a, b) => b.released.localeCompare(a.released)),
+    [catalog],
+  );
 
-  // The band shows the newest sets and one main set from each older era, so it
-  // never repeats the floating hero logos.
+  // The hero floats the newest sets, then one main set from each older era.
+  // A new set takes its place as soon as the card data has it.
+  const showcase = useMemo(() => {
+    const newest = byDate.slice(0, 6);
+    const seen = new Set(newest.map((set) => set.series));
+    const eras: SetInfo[] = [];
+    for (const set of byDate) {
+      if (eras.length === 6) break;
+      if (seen.has(set.series) || set.total < 60) continue;
+      seen.add(set.series);
+      eras.push(set);
+    }
+    return [...newest, ...eras];
+  }, [byDate]);
+
+  // The band starts with the newest sets, then one main set per era that the
+  // hero does not show. It also follows the card data, so no list to keep.
   const band = useMemo(() => {
-    const wanted = [
-      "me6",
-      "me55",
-      "me2pt5",
-      "me5",
-      "me4",
-      "me3",
-      "sv1",
-      "swsh4",
-      "sm12",
-      "xy5",
-      "bw11",
-      "hgss4",
-      "pl1",
-      "dp4",
-      "ecard1",
-      "neo1",
-      "base1",
-    ];
-    return wanted.map((id) => catalog.sets.find((set) => set.id === id)).filter((set): set is SetInfo => Boolean(set));
-  }, [catalog]);
+    const heroIds = new Set(showcase.map((set) => set.id));
+    const seen = new Set<string>();
+    const eras: SetInfo[] = [];
+    for (const set of byDate) {
+      if (eras.length === 14) break;
+      if (heroIds.has(set.id) || seen.has(set.series) || set.total < 60) continue;
+      seen.add(set.series);
+      eras.push(set);
+    }
+    return [...byDate.slice(0, 6), ...eras];
+  }, [byDate, showcase]);
 
   // The hero passes the pointer position to the floating logos.
   const onHeroMove = (event: ReactPointerEvent<HTMLElement>) => {
