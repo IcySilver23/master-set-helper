@@ -18,6 +18,26 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
       .filter((set): set is SetInfo => Boolean(set?.logo));
   }, [catalog]);
 
+  // The band shows main sets from other eras, so it never repeats the hero logos.
+  const band = useMemo(() => {
+    const wanted = [
+      "sv1",
+      "swsh4",
+      "sm12",
+      "xy5",
+      "bw11",
+      "hgss4",
+      "pl1",
+      "dp4",
+      "ecard1",
+      "neo1",
+      "base1",
+    ];
+    return wanted
+      .map((id) => catalog.sets.find((set) => set.id === id))
+      .filter((set): set is SetInfo => Boolean(set?.logo));
+  }, [catalog]);
+
   // The hero passes the pointer position to the floating logos.
   const onHeroMove = (event: ReactPointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -81,7 +101,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
         </div>
       </section>
 
-      <LogoRibbon sets={showcase} />
+      <LogoRibbon sets={band} />
 
       <section className="stats">
         <div className="stat panel">
