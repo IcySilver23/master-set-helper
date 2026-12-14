@@ -5,3 +5,4 @@ dist
 .freebuff
 master-set-backup-*.json
 *.local
+.env

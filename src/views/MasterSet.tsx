@@ -349,7 +349,7 @@ export function MasterSet({
                 {cost.unpriced ? ` · ${num(cost.unpriced)} not priced` : ""}
               </span>
             ) : null}
-            <span className="progress-note">TCGplayer market, {priceDate(prices.updated)}</span>
+            <span className="progress-note">Market price, {priceDate(prices.updated)}</span>
           </div>
         ) : null}
       </div>
