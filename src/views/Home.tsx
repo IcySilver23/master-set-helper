@@ -202,7 +202,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
           <div className="mini-grid">
             {fresh.map((set) => (
               <a className="mini-set panel" href={href.set(set.id)} key={set.id}>
-                <SetLogo id={set.id} logo={set.logo} />
+                <SetLogo set={set} />
                 <strong className="mini-name">{set.name}</strong>
                 <div className="mini-meta">
                   <span>{set.series}</span>

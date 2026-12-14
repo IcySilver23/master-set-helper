@@ -117,7 +117,7 @@ export function Sets({ catalog, store, updateStore }: ViewProps) {
             <article className="set-tile panel" key={set.id}>
               <a className="set-tile-hit" href={href.set(set.id)}>
                 <div className="set-tile-head">
-                  <SetLogo id={set.id} logo={set.logo} />
+                  <SetLogo set={set} />
                   {done ? <Ring value={done.pct} size={44} stroke={4} /> : null}
                 </div>
                 <h3 className="set-name">{set.name}</h3>

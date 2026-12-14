@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { accentColors } from "../lib/catalog";
+import { accentColors, setLogoUrl } from "../lib/catalog";
 import { pct } from "../lib/format";
+import type { SetInfo } from "../lib/types";
 
 export type IconName =
   | "home"
@@ -314,12 +315,13 @@ export function CardArt({
   );
 }
 
-export function SetLogo({ id, logo = true }: { id: string; logo?: boolean }) {
+export function SetLogo({ set }: { set: SetInfo }) {
   const [failed, setFailed] = useState(false);
-  if (failed || !logo) return null;
+  const src = setLogoUrl(set);
+  if (failed) return null;
   return (
     <div className="set-logo">
-      <img src={`https://images.pokemontcg.io/${id}/logo.png`} alt="" loading="lazy" onError={() => setFailed(true)} />
+      <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
     </div>
   );
 }

@@ -18,6 +18,16 @@ const BASE_URL = import.meta.env.BASE_URL;
 export const cardImage = (setId: string, number: string) =>
   `https://images.pokemontcg.io/${setId}/${encodeURIComponent(number)}.png`;
 
+/**
+ * The logo image for a set. images.pokemontcg.io has no logo file for the
+ * newest sets, so those fall back to the Scrydex image host, which the
+ * pokemontcg.io API itself uses.
+ */
+export function setLogoUrl(set: SetInfo): string {
+  if (set.logo) return `https://images.pokemontcg.io/${set.id}/logo.png`;
+  return `https://images.scrydex.com/pokemon/${set.id}-logo/logo`;
+}
+
 /** The picture for a card, or null when no image source has it. */
 export function cardArtUrl(card: Card, large = false): string | null {
   if (card.img === "") return null;

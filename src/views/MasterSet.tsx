@@ -192,7 +192,7 @@ export function MasterSet({
 
       <header className="master-head">
         <div className="master-title">
-          {set ? <SetLogo id={set.id} logo={set.logo} /> : null}
+          {set ? <SetLogo set={set} /> : null}
           <div>
             <h1>{list.title}</h1>
             <p className="master-sub">
