@@ -9,7 +9,6 @@
     "preview": "vite preview",
     "data": "node scripts/build-catalog.mjs",
     "prices": "node scripts/build-prices.mjs",
-    "prices:new": "node scripts/build-prices-justtcg.mjs",
     "prices:csv": "node scripts/build-prices-tcgcsv.mjs",
     "images": "node scripts/check-images.mjs"
   },

@@ -1,6 +1,7 @@
 // Prices from TCGCSV, a free daily copy of TCGplayer prices. No key, no daily
 // limit. It fills the sets the other two sources cannot price.
 // Run: npm run prices:csv                 (every set without prices)
+//      npm run prices:csv -- all          (every set again, for a fresh date)
 //      npm run prices:csv -- me6 me55     (only these sets)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -31,6 +32,7 @@ const tidy = (name) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/&/g, "and")
     .replace(/[^a-z0-9]/g, "");
 const plain = (name) => String(name ?? "").replace(/^[A-Z0-9]{1,6}:\s*/, "");
 
@@ -52,7 +54,9 @@ async function getJson(path, tries = 4) {
 }
 
 const catalog = JSON.parse(readFileSync("public/data/catalog.json", "utf8"));
-const only = process.argv.slice(2);
+const args = process.argv.slice(2);
+const every = args.includes("all");
+const only = args.filter((arg) => arg !== "all");
 
 const setIdOfIndex = new Map(catalog.sets.map((set) => [set.index, set.id]));
 const known = new Map();
@@ -70,26 +74,41 @@ for (const row of catalog.cards) {
 
 // TCGplayer sells these sets under another name, or two halves as one group.
 const ALIAS = {
+  base1: 604, // Base Set, not the shadowless print run
+  basep: 1418, // WoTC Promo
+  bp: 1455, // Best of Promos
+  np: 1423, // Nintendo Promos
+  dpp: 1421, // Diamond and Pearl Promos
+  hsp: 1453, // HGSS Promos
+  bwp: 1407, // Black and White Promos
+  xyp: 1451, // XY Promos
+  sm1: 1863, // SM Base Set
+  mcd17: 2148,
+  mcd21: 2782, // McDonald's 25th Anniversary Promos
+  smp: 1861, // SM Promos
+  swshp: 2545, // SWSH: Sword & Shield Promo Cards
+  svp: 22872, // SV: Scarlet & Violet Promo Cards
+  mcd11: 1401,
+  mcd12: 1427,
+  mcd14: 1692,
+  mcd15: 1694,
+  mcd16: 3087,
+  mcd18: 2364,
+  mcd19: 2555,
+  mcd22: 3150,
   tk1a: 1543,
   tk1b: 1543,
   tk2a: 1542,
   tk2b: 1542,
-  mcd15: 1694,
-  mcd16: 3087,
-  mcd18: 2364,
 };
 
 const needs = catalog.sets.filter((set) => {
+  if (every) return true;
   if (only.length) return only.includes(set.id);
   const path = `${OUT}/${set.id}.json`;
   if (!existsSync(path)) return true;
   return Object.keys(JSON.parse(readFileSync(path, "utf8")).prices ?? {}).length === 0;
 });
-
-if (!needs.length) {
-  console.log("Every set already has prices.");
-  process.exit(0);
-}
 
 const groups = (await getJson("/groups"))?.results ?? [];
 if (!groups.length) {
@@ -117,14 +136,47 @@ function groupOf(set) {
     const hit = byName.get(key);
     if (hit) return hit;
   }
-  // A set with another name still shares its release day and size.
-  return (
-    groups.find(
-      (group) =>
-        String(group.publishedOn ?? "").slice(0, 10) === set.released &&
-        Math.abs(Number(group.name?.match(/\d+/)?.[0] ?? 0) - set.total) <= 3,
-    ) ?? null
-  );
+  // TCGplayer adds a code in front ("SM - Guardians Rising") or "Base Set"
+  // after ("Sword & Shield Base Set"). Take the nearest set with such a name.
+  const keysOf = (name) => {
+    const withSuffix = tidy(name);
+    const withoutSuffix = tidy(String(name ?? "").replace(/\s*base set$/i, ""));
+    return [withSuffix, withoutSuffix, withSuffix.replace(/and/g, ""), withoutSuffix.replace(/and/g, "")].filter(Boolean);
+  };
+  const want = keysOf(set.name);
+  const day = Date.parse(set.released);
+  let best = null;
+  let bestGap = Infinity;
+  for (const group of groups) {
+    const gap = Math.abs(Date.parse(group.publishedOn) - day);
+    if (gap >= bestGap || gap > 500 * 864e5) continue;
+    const hit = keysOf(group.name).some((name) =>
+      want.some(
+        (key) =>
+          name.length >= 2 &&
+          key.length >= 2 &&
+          (name.endsWith(key) || key.endsWith(name) || name.startsWith(key) || key.startsWith(name)),
+      ),
+    );
+    if (!hit) continue;
+    best = group;
+    bestGap = gap;
+  }
+  return best;
+}
+
+// `-- list` shows which TCGplayer set each set will read, and writes nothing.
+if (args.includes("list")) {
+  for (const set of catalog.sets) {
+    const group = groupOf(set);
+    console.log(`${set.id.padEnd(8)} ${set.name.padEnd(38)} -> ${group ? `${group.groupId} ${group.name}` : "(no TCGplayer set)"}`);
+  }
+  process.exit(0);
+}
+
+if (!needs.length) {
+  console.log("Every set already has prices.");
+  process.exit(0);
 }
 
 mkdirSync(OUT, { recursive: true });
@@ -171,7 +223,7 @@ for (const set of needs) {
   const merged = { ...before.prices, ...rows };
   writeFileSync(path, JSON.stringify({ updated: today, prices: merged }));
   filled += 1;
-  console.log(`${set.id.padEnd(8)} ${set.name}: ${Object.keys(rows).length} cards priced (group ${group.groupId})`);
+  console.log(`${set.id.padEnd(8)} ${set.name}: ${Object.keys(rows).length} cards priced (group ${group.groupId} ${group.name})`);
   await sleep(WAIT);
 }
 
