@@ -169,18 +169,8 @@ for (const set of needs) {
   await sleep(7000);
 }
 
-// Rebuild the index over every saved set.
-const indexSets = {};
-let newest = "";
-for (const set of catalog.sets) {
+const without = catalog.sets.filter((set) => {
   const path = `${OUT}/${set.id}.json`;
-  if (!existsSync(path)) continue;
-  const file = JSON.parse(readFileSync(path, "utf8"));
-  if ((file.updated ?? "") > newest) newest = file.updated;
-  const full = Object.values(file.prices).reduce((sum, row) => sum + Math.min(...Object.values(row)), 0);
-  indexSets[set.id] = { priced: Object.keys(file.prices).length, cards: set.total, full: cents(full) };
-}
-writeFileSync(`${OUT}/index.json`, JSON.stringify({ updated: newest, sets: indexSets }));
-
-const unpriced = catalog.sets.filter((set) => !indexSets[set.id]).length;
-console.log(`done: ${requests} requests, ${Object.keys(indexSets).length} sets with prices, ${unpriced} without`);
+  return !existsSync(path) || Object.keys(JSON.parse(readFileSync(path, "utf8")).prices ?? {}).length === 0;
+}).length;
+console.log(`done: ${requests} requests, ${catalog.sets.length - without} sets with prices, ${without} without`);

@@ -110,19 +110,5 @@ async function worker(queue) {
 const queue = [...sets];
 await Promise.all(Array.from({ length: WORKERS }, () => worker(queue)));
 
-// The index covers every saved set, so a run for a few sets keeps the rest.
-const indexSets = {};
-let newest = "";
-for (const set of catalog.sets) {
-  const path = `${OUT}/${set.id}.json`;
-  if (!existsSync(path)) continue;
-  const file = JSON.parse(readFileSync(path, "utf8"));
-  if (file.updated > newest) newest = file.updated;
-  const full = Object.values(file.prices).reduce((sum, row) => sum + Math.min(...Object.values(row)), 0);
-  indexSets[set.id] = { priced: Object.keys(file.prices).length, cards: set.total, full: cents(full) };
-}
-writeFileSync(`${OUT}/index.json`, JSON.stringify({ updated: newest, sets: indexSets }));
-
-const withPrices = Object.keys(indexSets).length;
-const missing = catalog.sets.length - withPrices;
-console.log(`done: ${withPrices} sets with prices, ${kept} failed this run, ${missing} sets still without`);
+const missing = catalog.sets.filter((set) => !existsSync(`${OUT}/${set.id}.json`)).length;
+console.log(`done: ${catalog.sets.length - missing} sets with prices, ${kept} failed this run, ${missing} sets still without`);
