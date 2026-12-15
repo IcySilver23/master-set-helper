@@ -324,14 +324,16 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
       const rarity = rule.rarity ? new RegExp(rule.rarity, "i") : null;
       const name = rule.name ? new RegExp(rule.name, "i") : null;
       const since = rule.since ?? null;
+      const cameos = rule.cameos?.length ? new Set(rule.cameos) : null;
       cards = catalog.cards.filter(
         (card) =>
-          (!keys || keys.has(card.key)) &&
-          (!sets || sets.has(card.setId)) &&
-          (!number || number.test(card.number)) &&
-          (!rarity || rarity.test(card.rarity)) &&
-          (!name || name.test(card.name)) &&
-          (!since || setOf(catalog, card).released >= since),
+          ((!keys || keys.has(card.key)) &&
+            (!sets || sets.has(card.setId)) &&
+            (!number || number.test(card.number)) &&
+            (!rarity || rarity.test(card.rarity)) &&
+            (!name || name.test(card.name)) &&
+            (!since || setOf(catalog, card).released >= since)) ||
+          !!cameos?.has(card.key),
       );
       break;
     }

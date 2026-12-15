@@ -66,6 +66,8 @@ export interface ListRule {
   name?: string;
   /** Earliest set release date to read, as YYYY-MM-DD. */
   since?: string;
+  /** Card keys whose art shows the subject, when the name does not. */
+  cameos?: string[];
 }
 export type Layout = "grid" | "list";
 export type SortMode = "number" | "name" | "rarity" | "progress";
