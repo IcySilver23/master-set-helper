@@ -34,30 +34,23 @@ const scrydexCard = (card: Card, large: boolean) =>
 // The old TCGdex promo folders have missing scans. Scrydex has them all.
 const TCGDEX_PROMO = ["https://assets.tcgdex.net/en/me/mep/", "https://assets.tcgdex.net/en/sv/svp/"];
 
-function imageBaseUrl(card: Card, large: boolean): string | null {
-  const base = card.img ?? "";
-  if (base === "") return null;
-  if (TCGDEX_PROMO.some((prefix) => base.startsWith(prefix))) return scrydexCard(card, large);
-  // A saved scan, a TCGdex folder, or a card host name without a suffix.
-  if (/\.(png|jpe?g|webp)$/i.test(base)) return base.startsWith("http") ? base : `${BASE_URL}${base}`;
-  if (base.startsWith("https://images.pokemontcg.io/")) return `${base}${large ? "_hires" : ""}.png`;
-  if (base.startsWith("https://images.scrydex.com/")) return `${base}/${large ? "large" : "small"}`;
-  return `${base}/${large ? "high" : "low"}.png`;
-}
-
 /** The picture URLs to try for a card, best first. A second host covers a broken picture. */
 export function cardArtSources(card: Card, large = false): string[] {
-  const primary = imageBaseUrl(card, large);
-  if (!primary) return [];
-  const base = card.img ?? "";
-  if (
-    base === "" ||
-    base.startsWith("https://images.scrydex.com/") ||
-    TCGDEX_PROMO.some((prefix) => base.startsWith(prefix))
-  )
-    return [primary];
-  const fallback = scrydexCard(card, large);
-  return fallback === primary ? [primary] : [primary, fallback];
+  // An undefined image base uses the default card host. An empty string means
+  // the card has no picture, so it must not fall through to that host.
+  if (card.img === undefined) return [cardImage(card.setId, card.number), scrydexCard(card, large)];
+  if (card.img === "") return [];
+  const base = card.img;
+  const promo = TCGDEX_PROMO.some((prefix) => base.startsWith(prefix));
+  const scrydex = base.startsWith("https://images.scrydex.com/");
+  let primary: string;
+  if (promo) primary = scrydexCard(card, large);
+  else if (scrydex) primary = `${base}/${large ? "large" : "small"}`;
+  // A saved scan, a TCGdex folder, or a card host name without a suffix.
+  else if (/\.(png|jpe?g|webp)$/i.test(base)) primary = base.startsWith("http") ? base : `${BASE_URL}${base}`;
+  else if (base.startsWith("https://images.pokemontcg.io/")) primary = `${base}${large ? "_hires" : ""}.png`;
+  else primary = `${base}/${large ? "high" : "low"}.png`;
+  return promo || scrydex ? [primary] : [primary, scrydexCard(card, large)];
 }
 
 /* ------------------------------------------------------------------- load */
