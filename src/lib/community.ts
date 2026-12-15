@@ -345,6 +345,18 @@ export const COMMUNITY: CommunitySet[] = [
     kind: "recipe",
     rule: { rarity: "^Rare Holo Star$" },
   },
+  {
+    id: "community-n",
+    title: "N, Every Card",
+    subtitle: "The Team Plasma leader, card by card",
+    description:
+      "Every card of N or with N in its name: his Supporter cards, N's Resolve, N's Plan, N's Castle and N's PP Up, plus his Pokémon such as N's Zoroark, N's Reshiram and N's Zekrom.",
+    author: "Plasma Binder",
+    likes: 187,
+    accent: "mono",
+    kind: "recipe",
+    rule: { name: "^N(?![a-z])" },
+  },
 ];
 
 export function listFromCommunity(set: CommunitySet): MasterList {
