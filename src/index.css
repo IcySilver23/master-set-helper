@@ -2934,10 +2934,6 @@ h3 {
   line-height: 1;
 }
 
-.provider-google {
-  color: #4285f4;
-}
-
 .provider-github {
   color: var(--text);
 }
