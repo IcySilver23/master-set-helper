@@ -5,7 +5,8 @@
 // its product. Run after a catalog update: npm run reverse
 //
 // The output is small: one list of card numbers for each set, holding only the
-// cards with a reverse holo.
+// cards with a reverse holo, plus the few cards that exist only as a reverse
+// holo (such as the six reverse holofoil cards of Southern Islands).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const API = "https://tcgcsv.com/tcgplayer/3";
@@ -221,7 +222,7 @@ for (const row of catalog.cards) {
 }
 
 const reverse = {};
-const report = { sets: 0, noGroup: [], noProducts: [], cardsWithReverse: 0, unmatched: [], ambiguous: [] };
+const report = { sets: 0, noGroup: [], noProducts: [], cardsWithReverse: 0, unmatched: [], ambiguous: [], reverseOnly: [] };
 const unknownSubtypes = new Set();
 
 for (const set of catalog.sets) {
@@ -279,6 +280,7 @@ for (const set of catalog.sets) {
 
   const hasReverse = new Set();
   const matched = new Set();
+  const kindsByCard = new Map();
   const productById = new Map();
   for (const product of products) {
     const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
@@ -307,21 +309,32 @@ for (const set of catalog.sets) {
       continue;
     }
     matched.add(card.key);
-    if (kindsByProduct.get(product.productId)?.has("reverse")) hasReverse.add(card.key);
+    const kinds = kindsByCard.get(card.key) ?? new Set();
+    for (const kind of kindsByProduct.get(product.productId) ?? []) kinds.add(kind);
+    kindsByCard.set(card.key, kinds);
+    if (kinds.has("reverse")) hasReverse.add(card.key);
   }
 
   // Pinned products keep their own printing list.
   for (const [key, id] of Object.entries(PRODUCT_OVERRIDE)) {
     if (!key.startsWith(`${set.id}-`) || !productById.has(id)) continue;
-    if (kindsByProduct.get(id)?.has("reverse")) hasReverse.add(key);
+    const kinds = kindsByCard.get(key) ?? new Set();
+    for (const kind of kindsByProduct.get(id) ?? []) kinds.add(kind);
+    kindsByCard.set(key, kinds);
+    if (kinds.has("reverse")) hasReverse.add(key);
     matched.add(key);
   }
 
   const numbers = [];
   for (const card of cardsBySet.get(set.id) ?? []) {
     const row = cardRows.get(card.key);
-    if (hasReverse.has(card.key)) numbers.push(card.number);
-    else if (!matched.has(card.key)) report.unmatched.push(`${card.key}:${row?.rarity ?? "?"}`);
+    if (hasReverse.has(card.key)) {
+      numbers.push(card.number);
+      const kinds = kindsByCard.get(card.key);
+      if (kinds && !kinds.has("normal") && !kinds.has("holofoil") && !kinds.has("firstEdition")) {
+        report.reverseOnly.push(card.key);
+      }
+    } else if (!matched.has(card.key)) report.unmatched.push(`${card.key}:${row?.rarity ?? "?"}`);
   }
   if (numbers.length) reverse[set.id] = numbers;
   report.cardsWithReverse += numbers.length;
@@ -329,13 +342,15 @@ for (const set of catalog.sets) {
 
 const today = new Date().toISOString().slice(0, 10);
 mkdirSync("public/data", { recursive: true });
-writeFileSync(OUT, JSON.stringify({ updated: today, sets: reverse }));
+writeFileSync(OUT, JSON.stringify({ updated: today, sets: reverse, onlyReverse: report.reverseOnly }));
 
 console.log(`reverse.json: ${report.cardsWithReverse} cards in ${Object.keys(reverse).length} sets`);
 if (report.noGroup.length) console.log(`sets with no TCGplayer group: ${report.noGroup.join(" ")}`);
 if (report.noProducts.length) console.log(`sets with no products: ${report.noProducts.join(" ")}`);
 console.log(`cards with no matched product: ${report.unmatched.length}`);
 if (report.unmatched.length) console.log(`  ${report.unmatched.slice(0, 400).join(" ")}`);
+console.log(`cards with only a reverse holo printing: ${report.reverseOnly.length}`);
+if (report.reverseOnly.length) console.log(`  ${report.reverseOnly.join(" ")}`);
 console.log(`products with an unclear card: ${report.ambiguous.length}`);
 if (report.ambiguous.length) console.log(`  ${report.ambiguous.slice(0, 40).join(" ; ")}`);
 if (unknownSubtypes.size) console.log(`unmapped printing names: ${[...unknownSubtypes].join(", ")}`);

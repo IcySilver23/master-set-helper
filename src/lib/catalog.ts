@@ -52,6 +52,7 @@ let pending: Promise<Catalog> | null = null;
 interface RawReverse {
   updated?: string;
   sets?: Record<string, string[]>;
+  onlyReverse?: string[];
 }
 
 export function loadCatalog(): Promise<Catalog> {
@@ -102,6 +103,7 @@ function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
         ),
       )
     : null;
+  const reverseOnlyKeys = reverse?.sets ? new Set(reverse.onlyReverse ?? []) : null;
 
   const cards: Card[] = [];
   const byKey = new Map<string, Card>();
@@ -127,6 +129,7 @@ function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
       sort: numberSort(number, i),
       img: imageBase === "" ? "" : imageBase || undefined,
       reverse: reverseKeys ? reverseKeys.has(`${set.id}-${number}`) : undefined,
+      reverseOnly: reverseOnlyKeys ? reverseOnlyKeys.has(`${set.id}-${number}`) : undefined,
     };
     cards.push(card);
     byKey.set(card.key, card);
@@ -256,13 +259,19 @@ function isUltra(rarity: string): boolean {
 
 /** The printing slots a card is likely to have in a master set. */
 export function baseVariants(card: Card, set: SetInfo): string[] {
-  const out: string[] = [isHoloRarity(card.rarity) ? "holofoil" : "normal"];
-  if (card.reverse === true) {
+  const out: string[] = [];
+  if (card.reverseOnly === true) {
+    // Cards like Mew from Southern Islands exist only as a reverse holo.
     out.push("reverse");
-  } else if (card.reverse === undefined && hasReverse(set)) {
-    // No reverse holo list loaded. Keep the older set and rarity rule as a guess.
-    const year = Number(set.released.slice(0, 4));
-    if (!isUltra(card.rarity) && (year < 2011 || !isHoloRarity(card.rarity))) out.push("reverse");
+  } else {
+    out.push(isHoloRarity(card.rarity) ? "holofoil" : "normal");
+    if (card.reverse === true) {
+      out.push("reverse");
+    } else if (card.reverse === undefined && hasReverse(set)) {
+      // No reverse holo list loaded. Keep the older set and rarity rule as a guess.
+      const year = Number(set.released.slice(0, 4));
+      if (!isUltra(card.rarity) && (year < 2011 || !isHoloRarity(card.rarity))) out.push("reverse");
+    }
   }
   if (hasFirstEdition(set)) out.push("firstEdition");
   return out;
