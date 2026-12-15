@@ -357,6 +357,66 @@ export const COMMUNITY: CommunitySet[] = [
     kind: "recipe",
     rule: { name: "^N(?![a-z])" },
   },
+  {
+    id: "community-lillie",
+    title: "Lillie, Every Card",
+    subtitle: "The Alola friend of Nebby, card by card",
+    description:
+      "Every card of Lillie or with Lillie in its name: her Supporter cards, Lillie's Full Force, Lillie's Poké Doll, and her Pokémon such as Lillie's Clefairy ex and Lillie's Ribombee.",
+    author: "Alola Binder",
+    likes: 214,
+    accent: "bloom",
+    kind: "recipe",
+    rule: { name: "^Lillie(?![a-z])" },
+  },
+  {
+    id: "community-cynthia",
+    title: "Cynthia, Every Card",
+    subtitle: "The Sinnoh Champion, card by card",
+    description:
+      "Every card of Cynthia or with Cynthia in its name: her Supporter cards, Cynthia's Feelings, Cynthia's Ambition, Cynthia & Caitlin, and her Pokémon such as Cynthia's Garchomp.",
+    author: "Sinnoh Binder",
+    likes: 298,
+    accent: "mono",
+    kind: "recipe",
+    rule: { name: "^Cynthia(?![a-z])" },
+  },
+  {
+    id: "community-marnie",
+    title: "Marnie, Every Card",
+    subtitle: "The Spikemuth trainer, card by card",
+    description:
+      "Every card of Marnie or with Marnie in its name: her Supporter cards, Marnie's Pride, and her Pokémon such as Marnie's Purrloin and Marnie's Scrafty.",
+    author: "Galar Binder",
+    likes: 176,
+    accent: "violet",
+    kind: "recipe",
+    rule: { name: "^Marnie(?![a-z])" },
+  },
+  {
+    id: "community-hop",
+    title: "Hop, Every Card",
+    subtitle: "The Galar rival, card by card",
+    description:
+      "Every card of Hop or with Hop in its name: his Supporter cards and his Pokémon, such as Hop's Corviknight, Hop's Snorlax and Hop's Zacian ex.",
+    author: "Galar Binder",
+    likes: 163,
+    accent: "tide",
+    kind: "recipe",
+    rule: { name: "^Hop(?![a-z])" },
+  },
+  {
+    id: "community-iono",
+    title: "Iono, Every Card",
+    subtitle: "The Levincia streamer, card by card",
+    description:
+      "Every card of Iono or with Iono in its name: her Supporter cards and her Pokémon, such as Iono's Voltorb, Iono's Wattrel and Iono's Bellibolt ex.",
+    author: "Paldea Binder",
+    likes: 241,
+    accent: "ember",
+    kind: "recipe",
+    rule: { name: "^Iono(?![a-z])" },
+  },
 ];
 
 export function listFromCommunity(set: CommunitySet): MasterList {
