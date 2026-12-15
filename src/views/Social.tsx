@@ -289,7 +289,7 @@ export function Social({ account, openAccount }: ViewProps) {
               const name = nameOf(item.authorId, item.authorName);
               const avatar = avatarOf(item.authorId, item.authorAvatar);
               const liked = !!me && item.likedBy.includes(me.id);
-              const mine = !!me && item.authorId === me.id;
+              const mine = !!me && (item.authorId === me.id || account.moderator);
               const list = comments[item.id] ?? [];
               return (
                 <article className="panel post" key={item.id}>
@@ -329,7 +329,7 @@ export function Social({ account, openAccount }: ViewProps) {
                         list.map((entry) => {
                           const cName = nameOf(entry.authorId, entry.authorName);
                           const cAvatar = avatarOf(entry.authorId, entry.authorAvatar);
-                          const own = !!me && entry.authorId === me.id;
+                          const own = !!me && (entry.authorId === me.id || account.moderator);
                           return (
                             <div className="comment" key={entry.id}>
                               <a href={href.profile(entry.authorId)} aria-label={`${cName} profile`}>

@@ -109,7 +109,7 @@ service cloud.firestore {
         );
       allow delete: if isPostAuthor() || isSiteOwner();
 
-      // Comments live under their post. The post author or site owner can remove any.
+      // Comments live under their post. The comment author or the site owner can remove a comment.
       match /comments/{commentId} {
         allow read: if true;
         allow create: if signedIn()

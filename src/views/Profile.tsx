@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CardPicker } from "../components/Picker";
 import { Bar, Icon } from "../components/ui";
 import { cardArtUrl, computeStats, listCards } from "../lib/catalog";
-import { initials, num, pct as pctOf } from "../lib/format";
+import { initials, num, pct as pctOf, plural } from "../lib/format";
 import { shrinkImage } from "../lib/image";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
@@ -271,7 +271,9 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
               <p className={`profile-bio${bio ? "" : " muted"}`}>{bio || "No bio yet."}</p>
             ) : null}
             <div className="profile-stats">
-              <span className="chip">{num(followState.followerCount)} followers</span>
+              <span className="chip">
+                {num(followState.followerCount)} {plural(followState.followerCount, "follower")}
+              </span>
               <span className="chip">{num(followState.followingCount)} following</span>
             </div>
           </div>
