@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ListCard } from "../components/ListCard";
 import { Chip, Icon, SearchField } from "../components/ui";
-import { computeStats, listCards } from "../lib/catalog";
+import { computeStats, listCards, trainerCardCounts } from "../lib/catalog";
 import { TRAINER_CAMEOS } from "../lib/cameos";
 import { TRAINER_PEOPLE } from "../lib/people";
 import { num } from "../lib/format";
@@ -25,6 +25,13 @@ export function Trainers({ catalog, store }: ViewProps) {
       .filter((entry) => wanted.has(entry.name))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [catalog.trainers]);
+
+  // Count every card in the character's master set, not only the cards named
+  // exactly after the character.
+  const counts = useMemo(
+    () => trainerCardCounts(catalog, people.map((entry) => entry.name)),
+    [catalog, people],
+  );
 
   const trainers = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -71,21 +78,27 @@ export function Trainers({ catalog, store }: ViewProps) {
       </div>
 
       <div className="trainer-grid">
-        {trainers.map((entry) => (
-          <a className="trainer-tile panel" key={entry.name} href={href.trainer(entry.name)}>
-            <span className="trainer-icon">
-              <Icon name="users" size={16} />
-            </span>
-            <span className="trainer-name">{entry.name}</span>
-            <span className="trainer-count">{num(entry.count)} cards</span>
-            {TRAINER_CAMEOS[entry.name] ? <Chip tone="accent">{TRAINER_CAMEOS[entry.name].length} in art</Chip> : null}
-            {trackedNames.has(entry.name) ? (
-              <Chip tone="good">Following</Chip>
-            ) : (
-              <Icon name="right" size={14} />
-            )}
-          </a>
-        ))}
+        {trainers.map((entry) => {
+          const count = counts.get(entry.name) ?? 0;
+          const artCount = TRAINER_CAMEOS[entry.name]?.length ?? 0;
+          return (
+            <a className="trainer-tile panel" key={entry.name} href={href.trainer(entry.name)}>
+              <span className="trainer-icon">
+                <Icon name="users" size={16} />
+              </span>
+              <span className="trainer-name">{entry.name}</span>
+              <span className="trainer-count">
+                {num(count)} {count === 1 ? "card" : "cards"}
+              </span>
+              {artCount ? <Chip tone="accent">{artCount} in art</Chip> : null}
+              {trackedNames.has(entry.name) ? (
+                <Chip tone="good">Following</Chip>
+              ) : (
+                <Icon name="right" size={14} />
+              )}
+            </a>
+          );
+        })}
       </div>
 
       {!trainers.length ? (

@@ -314,6 +314,49 @@ export function isSecret(card: Card, set: SetInfo): boolean {
 
 /* ------------------------------------------------------------ list resolve */
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function trainerProbe(name: string) {
+  const safe = escapeRegExp(name);
+  return {
+    cameo: TRAINER_CAMEOS[name] ?? [],
+    own: new RegExp(`^${safe}['’]s `, "i"),
+    word: new RegExp(`(^|[^a-z0-9])${safe}([^a-z0-9]|$)`, "i"),
+  };
+}
+
+/** True when a card belongs to a character's Trainer master set by name. */
+function trainerNameMatch(probe: ReturnType<typeof trainerProbe>, card: Card): boolean {
+  return probe.own.test(card.name) || (card.supertype === "T" && probe.word.test(card.name));
+}
+
+/** Number of cards in each named character's Trainer master set. */
+export function trainerCardCounts(catalog: Catalog, names: string[]): Map<string, number> {
+  const probes = names.map((name) => ({ name, ...trainerProbe(name) }));
+  const counts = new Map(names.map((name) => [name, 0]));
+  const cameoOwners = new Map<string, string[]>();
+  for (const probe of probes) {
+    for (const key of probe.cameo) {
+      const owners = cameoOwners.get(key) ?? [];
+      owners.push(probe.name);
+      cameoOwners.set(key, owners);
+    }
+  }
+  const possessive = /['’]s /i;
+  for (const card of catalog.cards) {
+    const cameo = cameoOwners.get(card.key);
+    if (!cameo && card.supertype !== "T" && !possessive.test(card.name)) continue;
+    const matched = new Set<string>(cameo ?? []);
+    for (const probe of probes) {
+      if (trainerNameMatch(probe, card)) matched.add(probe.name);
+    }
+    for (const name of matched) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export function listCards(catalog: Catalog, list: MasterList, store?: Store): ResolvedCard[] {
   const excluded = new Set(list.exclude ?? []);
   let cards: Card[] = [];
@@ -331,20 +374,11 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
       // A Trainer list holds the Trainer cards of that name, the cards named
       // after the character (such as N's Zorua), and the cards where the
       // character stands in the art.
-      const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const probes = (list.names ?? []).map(trainerProbe);
       const cameo = new Set<string>();
-      const probes = (list.names ?? []).map((name) => {
-        (TRAINER_CAMEOS[name] ?? []).forEach((key) => cameo.add(key));
-        const safe = escape(name);
-        return {
-          word: new RegExp(`(^|[^a-z0-9])${safe}([^a-z0-9]|$)`, "i"),
-          own: new RegExp(`^${safe}['’]s `, "i"),
-        };
-      });
+      probes.forEach((probe) => probe.cameo.forEach((key) => cameo.add(key)));
       cards = catalog.cards.filter(
-        (card) =>
-          cameo.has(card.key) ||
-          probes.some(({ word, own }) => own.test(card.name) || (card.supertype === "T" && word.test(card.name))),
+        (card) => cameo.has(card.key) || probes.some((probe) => trainerNameMatch(probe, card)),
       );
       break;
     }

@@ -40,7 +40,7 @@ export function previewForTrainer(catalog: Catalog, name: string): MasterList | 
     kind: "trainer",
     names: [name],
     title: name,
-    subtitle: "Every printing of this Trainer card",
+    subtitle: "Every card for this character: Trainer cards, named cards and art cards",
     exclude: [],
     config: defaultConfig("moss"),
     createdAt: 0,
