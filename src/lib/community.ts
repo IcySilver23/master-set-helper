@@ -447,6 +447,60 @@ export const COMMUNITY: CommunitySet[] = [
     kind: "recipe",
     rule: { name: "^Iono(?![a-z])" },
   },
+  {
+    id: "community-steven",
+    title: "Steven, Every Card",
+    subtitle: "The Hoenn Champion, card by card",
+    description:
+      "Every card of Steven or with Steven in its name: his Supporter cards, Steven's Advice, Steven's Resolve, and his Pokémon such as Steven's Metagross. It also holds the card where Steven stands in the art: Metagross from Celestial Storm.",
+    author: "Hoenn Binder",
+    likes: 152,
+    accent: "tide",
+    kind: "recipe",
+    rule: { name: "^Steven(?![a-z])", cameos: ["sm7-95"] },
+  },
+  {
+    id: "community-acerola",
+    title: "Acerola, Every Card",
+    subtitle: "The Alola Ghost trial captain, card by card",
+    description:
+      "Every card of Acerola or with Acerola in its name: her Supporter cards, Acerola's Premonition and Acerola's Mischief. It also holds the cards where Acerola stands in the art: the Mimikyu Secret from Cosmic Eclipse, and the Mimikyu V and Mimikyu VMAX from the Brilliant Stars Trainer Gallery.",
+    author: "Alola Binder",
+    likes: 138,
+    accent: "violet",
+    kind: "recipe",
+    rule: {
+      name: "^Acerola(?![a-z])",
+      cameos: ["sm12-245", "swsh9tg-TG16", "swsh9tg-TG17"],
+    },
+  },
+  {
+    id: "community-cheren",
+    title: "Cheren, Every Card",
+    subtitle: "The Unova teacher, card by card",
+    description:
+      "Every card of Cheren or with Cheren in its name: his Supporter cards and Cheren's Care. It also holds the cards where Cheren stands in the art: the Stoutland Secret from Cosmic Eclipse and the Castform from the Lost Origin Trainer Gallery.",
+    author: "Unova Binder",
+    likes: 121,
+    accent: "moss",
+    kind: "recipe",
+    rule: { name: "^Cheren(?![a-z])", cameos: ["sm12-248", "swsh11tg-TG11"] },
+  },
+  {
+    id: "community-arven",
+    title: "Arven, Every Card",
+    subtitle: "The Paldea cook, card by card",
+    description:
+      "Every card of Arven or with Arven in his name: his Supporter cards, Arven's Sandwich, and his Pokémon such as Arven's Mabosstiff ex. It also holds the cards where Arven stands in the art: the Mabosstiff Illustration Rare, and Friends in Paldea.",
+    author: "Paldea Binder",
+    likes: 204,
+    accent: "ember",
+    kind: "recipe",
+    rule: {
+      name: "^Arven(?![a-z])",
+      cameos: ["sv1-218", "sv8pt5-109", "sv8pt5-137"],
+    },
+  },
 ];
 
 export function listFromCommunity(set: CommunitySet): MasterList {
