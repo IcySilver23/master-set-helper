@@ -12,6 +12,16 @@ import type { MasterList } from "../lib/types";
 
 type ShelfGroup = "all" | "species" | "trainer" | "era" | "recipe";
 
+// Only show a group button when at least one shelf belongs to that group.
+const GROUPS = (
+  [
+    { value: "recipe", label: "Subsets" },
+    { value: "species", label: "Pokémon" },
+    { value: "trainer", label: "Trainers" },
+    { value: "era", label: "Eras" },
+  ] as { value: ShelfGroup; label: string }[]
+).filter((entry) => COMMUNITY.some((pick) => pick.kind === entry.value));
+
 export function Community({ catalog, store, updateStore, account, shelves: shared, openAccount }: ViewProps) {
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
@@ -133,13 +143,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
           <Segmented
             value={group}
             onChange={setGroup}
-            options={[
-              { value: "all", label: "All", count: COMMUNITY.length },
-              { value: "recipe", label: "Subsets" },
-              { value: "species", label: "Pokémon" },
-              { value: "trainer", label: "Trainers" },
-              { value: "era", label: "Eras" },
-            ]}
+            options={[{ value: "all", label: "All", count: COMMUNITY.length }, ...GROUPS]}
           />
         </div>
         {!recipes.length ? <p className="shelf-empty">No shelf matches that search.</p> : null}
