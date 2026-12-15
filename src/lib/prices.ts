@@ -68,10 +68,18 @@ export function loadPriceBook(setIds: string[]): Promise<SetPrices | null> {
   return task;
 }
 
-/** The market price of one printing, or null when no source has one. */
+/**
+ * The market price of one printing, or null when no source has one. When the
+ * source has no price for this printing kind, the price of the card's cheapest
+ * printing is used. Many promo and older cards are always holo, so a card with
+ * one price still shows it on every printing slot.
+ */
 export function printingPrice(prices: SetPrices | null, cardKey: string, variant: string): number | null {
-  const value = prices?.prices[cardKey]?.[variant];
-  return typeof value === "number" && value > 0 ? value : null;
+  const row = prices?.prices[cardKey];
+  if (!row) return null;
+  const value = row[variant];
+  if (typeof value === "number" && value > 0) return value;
+  return cardPrice(prices, cardKey);
 }
 
 /** The cheapest printing of one card, or null when it has no price. */
