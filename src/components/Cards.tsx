@@ -1,6 +1,6 @@
 import { useState, type PointerEvent } from "react";
 import type { CardActions } from "../lib/actions";
-import { baseVariants, cardArtUrl, variantLabel } from "../lib/catalog";
+import { baseVariants, variantLabel } from "../lib/catalog";
 import { cx, num, pct, shortDate } from "../lib/format";
 import { money, printingPrice, tcgplayerSearch, type SetPrices } from "../lib/prices";
 import type { ResolvedCard, Store } from "../lib/types";
@@ -72,7 +72,7 @@ export function CardRow({
     <div className={cx("row", ownedAny && "row-owned")}>
       <button type="button" className="row-open" onClick={onOpen}>
         <div className="thumb">
-          <CardArt src={cardArtUrl(entry.card)} number={entry.card.number} name={entry.card.name} />
+          <CardArt card={entry.card} />
         </div>
         <div className="row-main">
           <div className="row-title">
@@ -181,7 +181,7 @@ export function Pocket({
       onPointerLeave={untilt}
       title={entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : undefined}
     >
-      <CardArt src={cardArtUrl(entry.card)} number={entry.card.number} name={entry.card.name} />
+      <CardArt card={entry.card} />
       <span className="pocket-glare" aria-hidden="true" />
       {typeof price === "number" ? (
         <span className="pocket-price" title="Market price of the cheapest printing">
@@ -321,7 +321,7 @@ export function CardSheet({
       <div className="sheet">
         <div className="sheet-visual">
           <div className="sheet-art">
-            <CardArt src={cardArtUrl(entry.card, true)} number={entry.card.number} name={entry.card.name} large />
+            <CardArt card={entry.card} large />
           </div>
           <div className="sheet-progress">
             <Ring value={pct(ownedSlots, entry.variants.length)} size={46} stroke={4} />

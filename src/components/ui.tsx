@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { accentColors, setLogoUrl } from "../lib/catalog";
+import { accentColors, cardArtSources, setLogoUrl } from "../lib/catalog";
 import { pct } from "../lib/format";
-import type { SetInfo } from "../lib/types";
+import type { Card, SetInfo } from "../lib/types";
 
 export type IconName =
   | "home"
@@ -298,31 +298,33 @@ export function Empty({ icon, title, children, action }: { icon?: IconName; titl
   );
 }
 
-export function CardArt({
-  src,
-  number,
-  name,
-  large,
-}: {
-  src: string | null;
-  number: string;
-  name: string;
-  large?: boolean;
-}) {
-  const [failed, setFailed] = useState(false);
+/** The current picture URL for a card, with one retry on a second host after an error. */
+export function useCardArt(card: Card, large = false): { src: string | null; onError: () => void } {
+  const sources = cardArtSources(card, large);
+  const key = sources.join("|");
+  const [state, setState] = useState({ key, step: 0, failed: false });
+  // A new card starts again from its first picture in the same render.
+  if (state.key !== key) setState({ key, step: 0, failed: false });
+  const current = state.key === key ? state : { key, step: 0, failed: false };
+  const src = current.failed ? null : (sources[current.step] ?? null);
+  const onError = () => {
+    setState((prev) => {
+      const base = prev.key === key ? prev : { key, step: 0, failed: false };
+      if (base.step + 1 < sources.length) return { key, step: base.step + 1, failed: false };
+      return { key, step: base.step, failed: true };
+    });
+  };
+  return { src, onError };
+}
 
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-
+export function CardArt({ card, large }: { card: Card; large?: boolean }) {
+  const { src, onError } = useCardArt(card, large);
   return (
     <div className="art">
-      {src && !failed ? (
-        <img src={src} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
-      ) : null}
+      {src ? <img src={src} alt={card.name} loading="lazy" decoding="async" onError={onError} /> : null}
       <div className="art-blank">
-        <span>{number}</span>
-        <strong>{name}</strong>
+        <span>{card.number}</span>
+        <strong>{card.name}</strong>
       </div>
       {large ? <div className="art-sheen" /> : null}
     </div>

@@ -1,20 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Catalog, Card } from "../lib/types";
-import { cardArtUrl } from "../lib/catalog";
+
 import { cx, num } from "../lib/format";
 import { cardPrice, loadSetPrices, loadSetLinks, money, productUrl, type SetPrices } from "../lib/prices";
-import { Icon, Modal, SearchField } from "./ui";
+import { Icon, Modal, SearchField, useCardArt } from "./ui";
 
 function PickerThumb({ card }: { card: Card }) {
-  const src = cardArtUrl(card);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-
-  if (!src || failed) return <span className="picker-blank">{card.number}</span>;
-  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  const { src, onError } = useCardArt(card);
+  if (!src) return <span className="picker-blank">{card.number}</span>;
+  return <img src={src} alt="" loading="lazy" onError={onError} />;
 }
 
 export function CardPicker({

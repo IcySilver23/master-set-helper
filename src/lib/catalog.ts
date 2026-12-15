@@ -29,19 +29,35 @@ export function setLogoUrl(set: SetInfo): string {
   return `https://images.scrydex.com/pokemon/${set.id}-logo/logo`;
 }
 
-/** The picture for a card, or null when no image source has it. */
-export function cardArtUrl(card: Card, large = false): string | null {
-  if (card.img === "") return null;
-  if (card.img) {
-    // A saved scan, a TCGdex folder, or a card host name without a suffix.
-    if (/\.(png|jpe?g|webp)$/i.test(card.img))
-      return card.img.startsWith("http") ? card.img : `${BASE_URL}${card.img}`;
-    if (card.img.startsWith("https://images.pokemontcg.io/"))
-      return `${card.img}${large ? "_hires" : ""}.png`;
-    if (card.img.startsWith("https://images.scrydex.com/")) return `${card.img}/${large ? "large" : "small"}`;
-    return `${card.img}/${large ? "high" : "low"}.png`;
-  }
-  return cardImage(card.setId, card.number);
+const scrydexCard = (card: Card, large: boolean) =>
+  `https://images.scrydex.com/pokemon/${card.key}/${large ? "large" : "small"}`;
+// The old TCGdex promo folders have missing scans. Scrydex has them all.
+const TCGDEX_PROMO = ["https://assets.tcgdex.net/en/me/mep/", "https://assets.tcgdex.net/en/sv/svp/"];
+
+function imageBaseUrl(card: Card, large: boolean): string | null {
+  const base = card.img ?? "";
+  if (base === "") return null;
+  if (TCGDEX_PROMO.some((prefix) => base.startsWith(prefix))) return scrydexCard(card, large);
+  // A saved scan, a TCGdex folder, or a card host name without a suffix.
+  if (/\.(png|jpe?g|webp)$/i.test(base)) return base.startsWith("http") ? base : `${BASE_URL}${base}`;
+  if (base.startsWith("https://images.pokemontcg.io/")) return `${base}${large ? "_hires" : ""}.png`;
+  if (base.startsWith("https://images.scrydex.com/")) return `${base}/${large ? "large" : "small"}`;
+  return `${base}/${large ? "high" : "low"}.png`;
+}
+
+/** The picture URLs to try for a card, best first. A second host covers a broken picture. */
+export function cardArtSources(card: Card, large = false): string[] {
+  const primary = imageBaseUrl(card, large);
+  if (!primary) return [];
+  const base = card.img ?? "";
+  if (
+    base === "" ||
+    base.startsWith("https://images.scrydex.com/") ||
+    TCGDEX_PROMO.some((prefix) => base.startsWith(prefix))
+  )
+    return [primary];
+  const fallback = scrydexCard(card, large);
+  return fallback === primary ? [primary] : [primary, fallback];
 }
 
 /* ------------------------------------------------------------------- load */

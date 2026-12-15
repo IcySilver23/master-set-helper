@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CardPicker } from "../components/Picker";
-import { Bar, Icon } from "../components/ui";
-import { cardArtUrl, computeStats, listCards } from "../lib/catalog";
+import { Bar, Icon, useCardArt } from "../components/ui";
+import { computeStats, listCards } from "../lib/catalog";
 import { initials, num, pct as pctOf, plural } from "../lib/format";
 import { shrinkImage } from "../lib/image";
 import type { ViewProps } from "../lib/props";
@@ -23,13 +23,12 @@ function message(cause: unknown): string {
 }
 
 function FavCard({ card }: { card: Card }) {
-  const [failed, setFailed] = useState(false);
-  const src = cardArtUrl(card);
+  const { src, onError } = useCardArt(card);
   return (
     <a className="fav-card" href={href.set(card.setId)} title={`${card.name} · open set`}>
       <div className="fav-art">
-        {src && !failed ? <img src={src} alt={card.name} loading="lazy" onError={() => setFailed(true)} /> : null}
-        {!src || failed ? (
+        {src ? <img src={src} alt={card.name} loading="lazy" onError={onError} /> : null}
+        {!src ? (
           <div className="fav-blank">
             <span>#{card.number}</span>
             <strong>{card.name}</strong>
