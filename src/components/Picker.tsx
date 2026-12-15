@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Catalog, Card } from "../lib/types";
 import { cardArtUrl } from "../lib/catalog";
 import { cx, num } from "../lib/format";
-import { loadSetLinks, productUrl } from "../lib/prices";
+import { cardPrice, loadSetPrices, loadSetLinks, money, productUrl, type SetPrices } from "../lib/prices";
 import { Icon, Modal, SearchField } from "./ui";
 
 function PickerThumb({ card }: { card: Card }) {
@@ -30,6 +30,7 @@ export function CardPicker({
 }) {
   const [query, setQuery] = useState("");
   const [linksBySet, setLinksBySet] = useState<Record<string, Record<string, number>>>({});
+  const [prices, setPrices] = useState<SetPrices | null>(null);
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return [];
@@ -66,6 +67,33 @@ export function CardPicker({
     };
   }, [results, linksBySet]);
 
+  // The price of each result: read the price files of the sets on screen.
+  useEffect(() => {
+    let alive = true;
+    const ids: string[] = [];
+    for (const card of results) {
+      if (!ids.includes(card.setId)) ids.push(card.setId);
+    }
+    if (!ids.length) {
+      setPrices(null);
+      return;
+    }
+    void (async () => {
+      const rows = await Promise.all(ids.map((id) => loadSetPrices(id)));
+      if (!alive) return;
+      const merged: SetPrices = { updated: "", prices: {} };
+      for (const row of rows) {
+        if (!row) continue;
+        if (row.updated > merged.updated) merged.updated = row.updated;
+        Object.assign(merged.prices, row.prices);
+      }
+      setPrices(Object.keys(merged.prices).length ? merged : null);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [results]);
+
   return (
     <Modal open onClose={onClose} title="Add cards" subtitle="Search by card name or number. Click a card to add or remove it." wide>
       <div className="picker">
@@ -76,6 +104,7 @@ export function CardPicker({
             const set = catalog.sets.find((entry) => entry.id === card.setId);
             const active = selected.includes(card.key);
             const url = productUrl(linksBySet[card.setId]?.[card.key]);
+            const price = prices ? cardPrice(prices, card.key) : null;
             return (
               <div className="picker-item" key={card.key}>
                 <button
@@ -88,6 +117,7 @@ export function CardPicker({
                     <strong>{card.name}</strong>
                     <em>
                       {set?.name ?? card.setId} · #{card.number}
+                      {price ? ` · ${money(price)}` : ""}
                     </em>
                   </span>
                   <span className={cx("picker-check", active && "on")}>

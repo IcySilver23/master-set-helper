@@ -61,21 +61,36 @@ export function MasterSet({
   const entries = useMemo(() => listCards(catalog, list, store), [catalog, list, store.overrides]);
   const stats = useMemo(() => computeStats(entries, store), [entries, store]);
 
-  // Prices arrive per set, so a list that spans sets shows none.
+  // Prices arrive per set. Every list shows prices, so a list that spans sets
+  // reads the price file of each set it holds and joins them into one book.
   // Card links come from a small file per set, so a list can read many.
   const [prices, setPrices] = useState<SetPrices | null>(null);
   const [linksBySet, setLinksBySet] = useState<Record<string, Record<string, number>>>({});
+  const priceSets = useMemo(() => {
+    const ids: string[] = [];
+    for (const entry of entries) if (!ids.includes(entry.set.id)) ids.push(entry.set.id);
+    return ids;
+  }, [entries]);
+
   useEffect(() => {
-    setPrices(null);
-    if (list.kind !== "set" || !list.setId) return;
     let alive = true;
-    loadSetPrices(list.setId).then((next) => {
-      if (alive) setPrices(next);
-    });
+    setPrices(null);
+    if (!priceSets.length) return;
+    void (async () => {
+      const rows = await Promise.all(priceSets.map((id) => loadSetPrices(id)));
+      if (!alive) return;
+      const merged: SetPrices = { updated: "", prices: {} };
+      for (const row of rows) {
+        if (!row) continue;
+        if (row.updated > merged.updated) merged.updated = row.updated;
+        Object.assign(merged.prices, row.prices);
+      }
+      setPrices(Object.keys(merged.prices).length ? merged : null);
+    })();
     return () => {
       alive = false;
     };
-  }, [list.kind, list.setId]);
+  }, [priceSets]);
 
   // What the printings you still need cost at market price, and the whole set.
   const cost = useMemo(() => {
@@ -379,11 +394,11 @@ export function MasterSet({
             <span className="progress-note">
               {cost && cost.priced
                 ? `Market price of the ${num(cost.missingSlots)} printings you still need`
-                : "No prices for this set yet"}
+                : "No prices for these cards yet"}
             </span>
             {cost && cost.priced ? (
               <span className="progress-note">
-                Whole set ≈ {money(cost.full)}
+                Whole {list.kind === "set" ? "set" : "list"} ≈ {money(cost.full)}
                 {cost.unpriced ? ` · ${num(cost.unpriced)} not priced` : ""}
               </span>
             ) : null}
