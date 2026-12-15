@@ -2942,26 +2942,6 @@ h3 {
   color: var(--text);
 }
 
-.provider-microsoft {
-  color: #00a4ef;
-}
-
-.provider-facebook {
-  color: #1877f2;
-}
-
-.provider-twitter {
-  color: var(--text);
-}
-
-.provider-yahoo {
-  color: #9b7bff;
-}
-
-.provider-apple {
-  color: var(--text);
-}
-
 .auth-sep {
   display: flex;
   align-items: center;

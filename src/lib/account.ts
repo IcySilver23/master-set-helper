@@ -10,9 +10,7 @@ import {
   signInWithProvider,
   signOutMember,
   signUpMember,
-  socialProviders,
   type Member,
-  type ProviderInfo,
   type SocialProvider,
   type UploadRow,
 } from "./backend";
@@ -26,8 +24,6 @@ export interface AccountState {
   moderator: boolean;
   busy: boolean;
   error: string | null;
-  /** Social sign-in buttons to show. */
-  providers: ProviderInfo[];
   signIn: (email: string, password: string) => Promise<boolean>;
   signUp: (email: string, password: string, name: string) => Promise<boolean>;
   signInWith: (provider: SocialProvider) => Promise<boolean>;
@@ -136,7 +132,7 @@ export function useAccount(): AccountState {
   const moderator = !!user && !!adminEmail && user.email.toLowerCase() === adminEmail;
 
   return useMemo(
-    () => ({ ready: backendReady, user, moderator, busy, error, providers: socialProviders, signIn, signUp, signInWith, signOut, clearError }),
+    () => ({ ready: backendReady, user, moderator, busy, error, signIn, signUp, signInWith, signOut, clearError }),
     [user, moderator, busy, error, signIn, signUp, signInWith, signOut, clearError],
   );
 }

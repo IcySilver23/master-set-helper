@@ -52,25 +52,27 @@ export function AccountModal({
         </div>
       ) : (
         <>
-          {account.providers.length ? (
-            <>
-              <div className="auth-options">
-                {account.providers.map((provider) => (
-                  <button
-                    key={provider.id}
-                    type="button"
-                    className="btn auth-provider"
-                    onClick={() => void account.signInWith(provider.id)}
-                    disabled={account.busy}
-                  >
-                    <span className={`provider-mark provider-${provider.id}`}>{provider.mark}</span>
-                    Continue with {provider.label}
-                  </button>
-                ))}
-              </div>
-              <div className="auth-sep">or use email</div>
-            </>
-          ) : null}
+          <div className="auth-options">
+            <button
+              type="button"
+              className="btn auth-provider"
+              onClick={() => void account.signInWith("google")}
+              disabled={account.busy}
+            >
+              <span className="provider-mark provider-google">G</span>
+              Continue with Google
+            </button>
+            <button
+              type="button"
+              className="btn auth-provider"
+              onClick={() => void account.signInWith("github")}
+              disabled={account.busy}
+            >
+              <span className="provider-mark provider-github">GH</span>
+              Continue with GitHub
+            </button>
+          </div>
+          <div className="auth-sep">or use email</div>
           <form
             className="form"
             onSubmit={(event) => {
