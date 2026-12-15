@@ -3,8 +3,11 @@
 // the signed-in person's own session, and Firestore rules guard each row.
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import {
+  FacebookAuthProvider,
   GithubAuthProvider,
   GoogleAuthProvider,
+  OAuthProvider,
+  TwitterAuthProvider,
   createUserWithEmailAndPassword,
   getAuth,
   signInWithEmailAndPassword,
@@ -107,6 +110,7 @@ function explain(cause: unknown): string {
   if (code.includes("too-many-requests")) return "Too many tries. Wait a few minutes and try again.";
   if (code.includes("operation-not-allowed") || code.includes("configuration-not-found"))
     return "That sign-in option is not turned on in Firebase yet.";
+  if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request")) return "cancelled-popup";
   if (code.includes("unauthorized-domain"))
     return "This site's address is not on the Firebase sign-in domain list yet.";
   if (code.includes("popup-blocked")) return "Your browser blocked the sign-in window. Let pop-ups show for this site and try again.";
@@ -196,17 +200,59 @@ export async function signUpMember(email: string, password: string, name: string
   }
 }
 
-export type SocialProvider = "google" | "github";
+export type SocialProvider = "google" | "github" | "microsoft" | "facebook" | "twitter" | "yahoo" | "apple";
 
-/** Sign in with a Google or GitHub account in a small pop-up window. */
+export interface ProviderInfo {
+  id: SocialProvider;
+  label: string;
+  /** Short mark shown before the label. */
+  mark: string;
+}
+
+const PROVIDER_INFO: Record<SocialProvider, ProviderInfo> = {
+  google: { id: "google", label: "Google", mark: "G" },
+  github: { id: "github", label: "GitHub", mark: "GH" },
+  microsoft: { id: "microsoft", label: "Microsoft", mark: "MS" },
+  facebook: { id: "facebook", label: "Facebook", mark: "f" },
+  twitter: { id: "twitter", label: "X", mark: "X" },
+  yahoo: { id: "yahoo", label: "Yahoo", mark: "y!" },
+  apple: { id: "apple", label: "Apple", mark: "A" },
+};
+
+/** Sign-in buttons shown in the account window, in this order. */
+export const socialProviders: ProviderInfo[] = String(env.VITE_AUTH_PROVIDERS ?? "google,github")
+  .split(",")
+  .map((name) => name.trim().toLowerCase())
+  .filter((name): name is SocialProvider => name in PROVIDER_INFO)
+  .map((name) => PROVIDER_INFO[name]);
+
+function providerFor(provider: SocialProvider) {
+  switch (provider) {
+    case "google": {
+      const choice = new GoogleAuthProvider();
+      choice.setCustomParameters({ prompt: "select_account" });
+      return choice;
+    }
+    case "github":
+      return new GithubAuthProvider();
+    case "facebook":
+      return new FacebookAuthProvider();
+    case "twitter":
+      return new TwitterAuthProvider();
+    case "microsoft":
+      return new OAuthProvider("microsoft.com");
+    case "yahoo":
+      return new OAuthProvider("yahoo.com");
+    case "apple":
+      return new OAuthProvider("apple.com");
+  }
+}
+
+/** Sign in with a social account in a small pop-up window. */
 export async function signInWithProvider(provider: SocialProvider): Promise<Member> {
   const service = needAuth();
   try {
-    const choice = provider === "google" ? new GoogleAuthProvider() : new GithubAuthProvider();
-    if (provider === "google") {
-      choice.setCustomParameters({ prompt: "select_account" });
-    }
-    const result = await signInWithPopup(service, choice);
+    const result = await signInWithPopup(service, providerFor(provider));
     return memberOf(result.user);
   } catch (cause) {
     return fail(cause);

@@ -2927,9 +2927,9 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
+  min-width: 18px;
   height: 18px;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
 }
@@ -2939,6 +2939,26 @@ h3 {
 }
 
 .provider-github {
+  color: var(--text);
+}
+
+.provider-microsoft {
+  color: #00a4ef;
+}
+
+.provider-facebook {
+  color: #1877f2;
+}
+
+.provider-twitter {
+  color: var(--text);
+}
+
+.provider-yahoo {
+  color: #9b7bff;
+}
+
+.provider-apple {
   color: var(--text);
 }
 
