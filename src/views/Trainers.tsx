@@ -3,6 +3,7 @@ import { ListCard } from "../components/ListCard";
 import { Chip, Icon, SearchField } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
 import { TRAINER_CAMEOS } from "../lib/cameos";
+import { TRAINER_PEOPLE } from "../lib/people";
 import { num } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
@@ -17,11 +18,18 @@ export function Trainers({ catalog, store }: ViewProps) {
     return set;
   }, [tracked]);
 
+  // Only named characters, not items or generic Trainer classes.
+  const people = useMemo(() => {
+    const wanted = new Set(TRAINER_PEOPLE);
+    return catalog.trainers
+      .filter((entry) => wanted.has(entry.name))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [catalog.trainers]);
+
   const trainers = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = q ? catalog.trainers.filter((entry) => entry.name.toLowerCase().includes(q)) : catalog.trainers;
-    return list.slice(0, 60);
-  }, [catalog.trainers, query]);
+    return q ? people.filter((entry) => entry.name.toLowerCase().includes(q)) : people;
+  }, [people, query]);
 
   const trackedCards = useMemo(
     () => tracked.map((list) => ({ list, stats: computeStats(listCards(catalog, list, store), store) })),
@@ -32,10 +40,10 @@ export function Trainers({ catalog, store }: ViewProps) {
     <div className="page">
       <header className="page-head">
         <span className="eyebrow">Trainer master sets</span>
-        <h1>Every Trainer, every art</h1>
+        <h1>Every character, every card</h1>
         <p>
-          Supporters, Items and Stadiums across every set. Follow Boss's Orders, Professor's Research, or any Trainer
-          name you like.
+          The Trainers who are named characters. Each one holds the Trainer cards, the cards named after the character
+          and the cards where the character stands in the art. Follow Iono, Cynthia, N, or any character you like.
         </p>
       </header>
 
@@ -56,9 +64,9 @@ export function Trainers({ catalog, store }: ViewProps) {
       ) : null}
 
       <div className="toolbar">
-        <SearchField value={query} onChange={setQuery} placeholder="Search Trainer card names" />
+        <SearchField value={query} onChange={setQuery} placeholder="Search characters" />
         <div className="controls">
-          <span className="result-count">{num(catalog.trainers.length)} Trainer names</span>
+          <span className="result-count">{num(people.length)} characters</span>
         </div>
       </div>
 
