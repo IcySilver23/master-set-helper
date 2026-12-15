@@ -109,7 +109,7 @@ service cloud.firestore {
         );
       allow delete: if isPostAuthor() || isSiteOwner();
 
-      // Comments live under their post. The comment author or the site owner can remove a comment.
+      // Comments live under their post. The comment author, the post author and the site owner can remove a comment.
       match /comments/{commentId} {
         allow read: if true;
         allow create: if signedIn()
@@ -124,7 +124,9 @@ service cloud.firestore {
           && request.resource.data.createdAt is number;
         allow delete: if signedIn()
           && (resource.data.authorId == request.auth.uid
-            || request.auth.token.email == 'cschaffer007@gmail.com');
+            || request.auth.token.email == 'cschaffer007@gmail.com'
+            || (exists(/databases/$(database)/documents/posts/$(postId))
+              && get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid));
       }
     }
 

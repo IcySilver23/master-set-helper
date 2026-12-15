@@ -200,7 +200,14 @@ export async function createPost(
 
 export async function deletePost(postId: string): Promise<void> {
   try {
-    await deleteDoc(doc(db(), POSTS, postId));
+    const store = db();
+    // Remove the post's comments first. The rules let the post author delete
+    // comments on their own post while the post still exists.
+    const snap = await getDocs(query(collection(store, POSTS, postId, "comments"), limit(500)));
+    for (const item of snap.docs) {
+      await deleteDoc(doc(store, POSTS, postId, "comments", item.id));
+    }
+    await deleteDoc(doc(store, POSTS, postId));
   } catch (cause) {
     fail(cause);
   }
