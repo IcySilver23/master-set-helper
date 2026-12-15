@@ -345,174 +345,6 @@ export const COMMUNITY: CommunitySet[] = [
     kind: "recipe",
     rule: { rarity: "^Rare Holo Star$" },
   },
-  {
-    id: "community-n",
-    title: "N, Every Card",
-    subtitle: "The Team Plasma leader, card by card",
-    description:
-      "Every card of N or with N in its name: his Supporter cards, N's Resolve, N's Plan, N's Castle and N's PP Up, plus his Pokémon such as N's Zoroark, N's Reshiram and N's Zekrom. It also holds the cards where N stands in the art: Reshiram & Zekrom-GX and the Brilliant Stars Zekrom.",
-    author: "Plasma Binder",
-    likes: 187,
-    accent: "mono",
-    kind: "recipe",
-    rule: {
-      name: "^N(?![a-z])",
-      cameos: ["sm12-157", "sm12-222", "sm12-259", "swsh9tg-TG05"],
-    },
-  },
-  {
-    id: "community-lillie",
-    title: "Lillie, Every Card",
-    subtitle: "The Alola friend of Nebby, card by card",
-    description:
-      "Every card of Lillie or with Lillie in its name: her Supporter cards, Lillie's Full Force, Lillie's Poké Doll, and her Pokémon such as Lillie's Clefairy ex and Lillie's Ribombee. It also holds the cards where Lillie stands in the art: Solgaleo & Lunala-GX, and Cosmog, Cosmoem, Lunala and Solgaleo from Celebrations.",
-    author: "Alola Binder",
-    likes: 214,
-    accent: "bloom",
-    kind: "recipe",
-    rule: {
-      name: "^Lillie(?![a-z])",
-      cameos: [
-        "sm12-75",
-        "sm12-216",
-        "sm12-254",
-        "cel25-13",
-        "cel25-14",
-        "cel25-15",
-        "cel25-21",
-      ],
-    },
-  },
-  {
-    id: "community-cynthia",
-    title: "Cynthia, Every Card",
-    subtitle: "The Sinnoh Champion, card by card",
-    description:
-      "Every card of Cynthia or with Cynthia in its name: her Supporter cards, Cynthia's Feelings, Cynthia's Ambition, Cynthia & Caitlin, and her Pokémon such as Cynthia's Garchomp. It also holds the cards where Cynthia stands in the art: Garchomp from Ultra Prism and Forbidden Light, Garchomp V from the Astral Radiance Trainer Gallery, and Friends in Sinnoh.",
-    author: "Sinnoh Binder",
-    likes: 298,
-    accent: "mono",
-    kind: "recipe",
-    rule: {
-      name: "^Cynthia(?![a-z])",
-      cameos: ["sm5-99", "sm6-62", "swsh10tg-TG23", "swsh12pt5-131", "swsh12pt5-149"],
-    },
-  },
-  {
-    id: "community-marnie",
-    title: "Marnie, Every Card",
-    subtitle: "The Spikemuth trainer, card by card",
-    description:
-      "Every card of Marnie or with Marnie in its name: her Supporter cards, Marnie's Pride, and her Pokémon such as Marnie's Purrloin and Marnie's Scrafty. It also holds the cards where Marnie stands in the art: Friends in Galar and the four Morpeko V-UNION promos.",
-    author: "Galar Binder",
-    likes: 176,
-    accent: "violet",
-    kind: "recipe",
-    rule: {
-      name: "^Marnie(?![a-z])",
-      cameos: [
-        "swsh9-140",
-        "swsh12tg-TG23",
-        "swshp-SWSH287",
-        "swshp-SWSH288",
-        "swshp-SWSH289",
-        "swshp-SWSH290",
-      ],
-    },
-  },
-  {
-    id: "community-hop",
-    title: "Hop, Every Card",
-    subtitle: "The Galar rival, card by card",
-    description:
-      "Every card of Hop or with Hop in its name: his Supporter cards and his Pokémon, such as Hop's Corviknight, Hop's Snorlax and Hop's Zacian ex. It also holds the cards where Hop stands in the art: Friends in Galar, and Zacian V and Zamazenta V from the Astral Radiance Trainer Gallery.",
-    author: "Galar Binder",
-    likes: 163,
-    accent: "tide",
-    kind: "recipe",
-    rule: {
-      name: "^Hop(?![a-z])",
-      cameos: ["swsh9-140", "swsh12tg-TG23", "swsh10tg-TG21", "swsh10tg-TG22"],
-    },
-  },
-  {
-    id: "community-iono",
-    title: "Iono, Every Card",
-    subtitle: "The Levincia streamer, card by card",
-    description:
-      "Every card of Iono or with Iono in its name: her Supporter cards and her Pokémon, such as Iono's Voltorb, Iono's Wattrel and Iono's Bellibolt ex.",
-    author: "Paldea Binder",
-    likes: 241,
-    accent: "ember",
-    kind: "recipe",
-    rule: { name: "^Iono(?![a-z])" },
-  },
-  {
-    id: "community-steven",
-    title: "Steven, Every Card",
-    subtitle: "The Hoenn Champion, card by card",
-    description:
-      "Every card of Steven or with Steven in its name: his Supporter cards, Steven's Advice, Steven's Resolve, and his Pokémon such as Steven's Metagross. It also holds the card where Steven stands in the art: Metagross from Celestial Storm.",
-    author: "Hoenn Binder",
-    likes: 152,
-    accent: "tide",
-    kind: "recipe",
-    rule: { name: "^Steven(?![a-z])", cameos: ["sm7-95"] },
-  },
-  {
-    id: "community-acerola",
-    title: "Acerola, Every Card",
-    subtitle: "The Alola Ghost trial captain, card by card",
-    description:
-      "Every card of Acerola or with Acerola in its name: her Supporter cards, Acerola's Premonition and Acerola's Mischief. It also holds the cards where Acerola stands in the art: the Mimikyu Secret from Cosmic Eclipse, and the Mimikyu V and Mimikyu VMAX from the Brilliant Stars Trainer Gallery.",
-    author: "Alola Binder",
-    likes: 138,
-    accent: "violet",
-    kind: "recipe",
-    rule: {
-      name: "^Acerola(?![a-z])",
-      cameos: ["sm12-245", "swsh9tg-TG16", "swsh9tg-TG17"],
-    },
-  },
-  {
-    id: "community-cheren",
-    title: "Cheren, Every Card",
-    subtitle: "The Unova teacher, card by card",
-    description:
-      "Every card of Cheren or with Cheren in its name: his Supporter cards and Cheren's Care. It also holds the cards where Cheren stands in the art: the Stoutland Secret from Cosmic Eclipse and the Castform from the Lost Origin Trainer Gallery.",
-    author: "Unova Binder",
-    likes: 121,
-    accent: "moss",
-    kind: "recipe",
-    rule: { name: "^Cheren(?![a-z])", cameos: ["sm12-248", "swsh11tg-TG11"] },
-  },
-  {
-    id: "community-arven",
-    title: "Arven, Every Card",
-    subtitle: "The Paldea cook, card by card",
-    description:
-      "Every card of Arven or with Arven in his name: his Supporter cards, Arven's Sandwich, and his Pokémon such as Arven's Mabosstiff ex. It also holds the cards where Arven stands in the art: the Mabosstiff Illustration Rare, and Friends in Paldea.",
-    author: "Paldea Binder",
-    likes: 204,
-    accent: "ember",
-    kind: "recipe",
-    rule: {
-      name: "^Arven(?![a-z])",
-      cameos: ["sv1-218", "sv8pt5-109", "sv8pt5-137"],
-    },
-  },
-  {
-    id: "community-bianca",
-    title: "Bianca, Every Card",
-    subtitle: "The Unova friend, card by card",
-    description:
-      "Every card of Bianca or with Bianca in its name: her Supporter cards and Bianca's Devotion. It also holds the card where Bianca stands in the art: the Secret print of Random Receiver from Plasma Storm.",
-    author: "Unova Binder",
-    likes: 108,
-    accent: "moss",
-    kind: "recipe",
-    rule: { name: "^Bianca(?![a-z])", cameos: ["bw8-138"] },
-  },
 ];
 
 export function listFromCommunity(set: CommunitySet): MasterList {
@@ -534,6 +366,11 @@ export function listFromCommunity(set: CommunitySet): MasterList {
     config: defaultConfig(set.accent),
     createdAt: Date.now(),
   };
+}
+
+/** A shelf opened for a look, before it is added to the saved lists. */
+export function shelfPreview(set: CommunitySet): MasterList {
+  return { ...listFromCommunity(set), id: `preview:${set.id}`, createdAt: 0 };
 }
 
 /**

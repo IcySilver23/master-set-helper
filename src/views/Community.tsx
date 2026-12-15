@@ -147,6 +147,9 @@ export function Community({ catalog, store, updateStore }: ViewProps) {
               </div>
               <div className="community-foot">
                 <span className="author">by {pick.author}</span>
+                <a className="btn small" href={href.shelf(pick.id)}>
+                  Preview
+                </a>
                 {added ? (
                   <a className="btn small" href={href.list(added.id)}>
                     Open

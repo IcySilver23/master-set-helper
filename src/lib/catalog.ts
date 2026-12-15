@@ -1,3 +1,4 @@
+import { TRAINER_CAMEOS } from "./cameos";
 import type {
   Card,
   Catalog,
@@ -305,9 +306,23 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
       break;
     }
     case "trainer": {
-      const names = (list.names ?? []).map((n) => n.toLowerCase());
+      // A Trainer list holds the Trainer cards of that name, the cards named
+      // after the character (such as N's Zorua), and the cards where the
+      // character stands in the art.
+      const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const cameo = new Set<string>();
+      const probes = (list.names ?? []).map((name) => {
+        (TRAINER_CAMEOS[name] ?? []).forEach((key) => cameo.add(key));
+        const safe = escape(name);
+        return {
+          word: new RegExp(`(^|[^a-z0-9])${safe}([^a-z0-9]|$)`, "i"),
+          own: new RegExp(`^${safe}['’]s `, "i"),
+        };
+      });
       cards = catalog.cards.filter(
-        (card) => card.supertype === "T" && names.some((name) => card.name.toLowerCase().includes(name)),
+        (card) =>
+          cameo.has(card.key) ||
+          probes.some(({ word, own }) => own.test(card.name) || (card.supertype === "T" && word.test(card.name))),
       );
       break;
     }

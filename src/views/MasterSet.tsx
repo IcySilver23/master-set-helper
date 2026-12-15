@@ -48,7 +48,8 @@ export function MasterSet({
   updateStore,
   list,
   tracked,
-}: ViewProps & { list: MasterList; tracked: boolean }) {
+  onFollow,
+}: ViewProps & { list: MasterList; tracked: boolean; onFollow?: () => void }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(150);
@@ -303,8 +304,8 @@ export function MasterSet({
 
       <div className="master-actions">
         {!tracked ? (
-          <button type="button" className="btn primary" onClick={track}>
-            <Icon name="plus" size={15} /> Follow this master set
+          <button type="button" className="btn primary" onClick={onFollow ?? track}>
+            <Icon name="plus" size={15} /> {onFollow ? "Add this list" : "Follow this master set"}
           </button>
         ) : null}
         <button type="button" className="btn" onClick={() => updateStore((state) => wantMissing(state, entries))}>

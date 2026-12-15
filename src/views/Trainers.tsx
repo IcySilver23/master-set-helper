@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ListCard } from "../components/ListCard";
 import { Chip, Icon, SearchField } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
+import { TRAINER_CAMEOS } from "../lib/cameos";
 import { num } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
@@ -69,6 +70,7 @@ export function Trainers({ catalog, store }: ViewProps) {
             </span>
             <span className="trainer-name">{entry.name}</span>
             <span className="trainer-count">{num(entry.count)} cards</span>
+            {TRAINER_CAMEOS[entry.name] ? <Chip tone="accent">{TRAINER_CAMEOS[entry.name].length} in art</Chip> : null}
             {trackedNames.has(entry.name) ? (
               <Chip tone="good">Following</Chip>
             ) : (

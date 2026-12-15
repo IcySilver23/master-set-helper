@@ -8,15 +8,16 @@ import {
   hidePrinting,
   loadStore,
   saveStore,
+  setList,
   setNote,
   setQty,
   toggleOwned,
   toggleWant,
 } from "./lib/collection";
-import { refreshShelves } from "./lib/community";
+import { COMMUNITY, listFromCommunity, refreshShelves, shelfPreview } from "./lib/community";
 import { num } from "./lib/format";
 import { previewForSet, previewForSpecies, previewForTrainer, trackedSet, trackedSpecies, trackedTrainer } from "./lib/preview";
-import { href, useRoute } from "./lib/router";
+import { href, navigate, useRoute } from "./lib/router";
 import type { Catalog, Store } from "./lib/types";
 import { Community } from "./views/Community";
 import { Home } from "./views/Home";
@@ -147,6 +148,25 @@ export default function App() {
     case "community":
       view = <Community {...props} />;
       break;
+    case "shelf": {
+      const pick = COMMUNITY.find((entry) => entry.id === route.id);
+      view = pick ? (
+        <MasterSet
+          key={`preview:${pick.id}`}
+          {...props}
+          list={shelfPreview(pick)}
+          tracked={false}
+          onFollow={() => {
+            const list = listFromCommunity(pick);
+            updateStore((state) => setList(state, list));
+            navigate(href.list(list.id));
+          }}
+        />
+      ) : (
+        <NotFound title="Shelf not found" text="That shelf is not in the community list." />
+      );
+      break;
+    }
     case "list": {
       const list = store.lists.find((entry) => entry.id === route.id);
       view = list ? (
