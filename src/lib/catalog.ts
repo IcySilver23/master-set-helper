@@ -318,12 +318,14 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
     }
     case "recipe": {
       const rule = list.rule ?? {};
+      const keys = rule.cards?.length ? new Set(rule.cards) : null;
       const sets = rule.sets?.length ? new Set(rule.sets) : null;
       const number = rule.number ? new RegExp(rule.number, "i") : null;
       const rarity = rule.rarity ? new RegExp(rule.rarity, "i") : null;
       const name = rule.name ? new RegExp(rule.name, "i") : null;
       cards = catalog.cards.filter(
         (card) =>
+          (!keys || keys.has(card.key)) &&
           (!sets || sets.has(card.setId)) &&
           (!number || number.test(card.number)) &&
           (!rarity || rarity.test(card.rarity)) &&

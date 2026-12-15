@@ -54,6 +54,8 @@ export type ListKind = "set" | "species" | "trainer" | "era" | "recipe" | "custo
 
 /** A pattern that picks cards for a subset list, such as every rainbow rare. */
 export interface ListRule {
+  /** Card keys to take, for a list of hand-checked cards. */
+  cards?: string[];
   /** Set ids to read. Every set when empty. */
   sets?: string[];
   /** Card number pattern, for example "^RC" for the Radiant Collection. */
