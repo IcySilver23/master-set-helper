@@ -47,5 +47,100 @@ service cloud.firestore {
       // The person who uploaded a list can delete it. The site owner can delete any.
       allow delete: if isOwner() || isModerator();
     }
+
+    // Collector profiles: anyone can read. Only the owner can write their own.
+    match /profiles/{uid} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      allow read: if true;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 60
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 500
+        && request.resource.data.avatar is string
+        && request.resource.data.avatar.size() <= 250000
+        && request.resource.data.banner is string
+        && request.resource.data.banner.size() <= 450000
+        && request.resource.data.favorites is list
+        && request.resource.data.favorites.size() <= 12
+        && request.resource.data.showcase is list
+        && request.resource.data.showcase.size() <= 4
+        && request.resource.data.updatedAt is number;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Posts: anyone can read. A signed-in person posts as themself and can like any post.
+    match /posts/{postId} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      function isPostAuthor() {
+        return signedIn() && resource.data.authorId == request.auth.uid;
+      }
+      function isSiteOwner() {
+        return signedIn() && request.auth.token.email == 'cschaffer007@gmail.com';
+      }
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 60
+        && request.resource.data.authorAvatar is string
+        && request.resource.data.authorAvatar.size() <= 250000
+        && request.resource.data.likedBy is list
+        && request.resource.data.likedBy.size() == 0
+        && request.resource.data.createdAt is number;
+      // A like adds or removes only your own user id.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy'])
+        && (
+          (request.resource.data.likedBy.hasAll(resource.data.likedBy)
+            && request.resource.data.likedBy.hasAll([request.auth.uid])
+            && request.resource.data.likedBy.size() == resource.data.likedBy.size() + 1)
+          || (resource.data.likedBy.hasAll(request.resource.data.likedBy)
+            && !request.resource.data.likedBy.hasAny([request.auth.uid])
+            && request.resource.data.likedBy.size() == resource.data.likedBy.size() - 1)
+        );
+      allow delete: if isPostAuthor() || isSiteOwner();
+
+      // Comments live under their post. The post author or site owner can remove any.
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 600
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() <= 60
+          && request.resource.data.authorAvatar is string
+          && request.resource.data.authorAvatar.size() <= 250000
+          && request.resource.data.createdAt is number;
+        allow delete: if signedIn()
+          && (resource.data.authorId == request.auth.uid
+            || request.auth.token.email == 'cschaffer007@gmail.com');
+      }
+    }
+
+    // Follows: one doc per follow, with id followerId_followingId.
+    match /follows/{followId} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.followerId == request.auth.uid
+        && request.resource.data.followingId is string
+        && request.resource.data.followingId != request.auth.uid
+        && followId == request.resource.data.followerId + '_' + request.resource.data.followingId
+        && request.resource.data.createdAt is number;
+      allow delete: if signedIn() && resource.data.followerId == request.auth.uid;
+    }
   }
 }

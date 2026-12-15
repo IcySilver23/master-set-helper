@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { AccountState } from "../lib/account";
+import { href } from "../lib/router";
 import { Modal } from "./ui";
 
 export function AccountModal({
@@ -42,6 +43,9 @@ export function AccountModal({
             {account.moderator ? <span className="account-role">Can approve Community uploads</span> : null}
           </div>
           <div className="form-actions">
+            <a className="btn" href={href.profile()} onClick={onClose}>
+              View my profile
+            </a>
             <button type="button" className="btn ghost" onClick={onClose}>
               Close
             </button>

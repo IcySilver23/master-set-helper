@@ -114,7 +114,7 @@ function explain(cause: unknown): string {
   if (code.includes("account-exists-with-different-credential"))
     return "That email already has an account with another sign-in method. Use that method instead.";
   if (code.includes("permission-denied"))
-    return "Firebase did not allow that action. Check the Firestore rules for the shelves collection.";
+    return "Firebase did not allow that action. Check that the latest Firestore rules are published.";
   if (code.includes("failed-precondition"))
     return "Firebase needs an index for this list. Check the site's Firestore rules and indexes.";
   if (message.includes("not set up")) return message;
@@ -125,7 +125,7 @@ function explain(cause: unknown): string {
   return clean || "Something went wrong. Try again.";
 }
 
-function fail(cause: unknown): never {
+export function fail(cause: unknown): never {
   throw new Error(explain(cause));
 }
 
@@ -136,6 +136,11 @@ function needAuth(): Auth {
 
 function needDb(): Firestore {
   if (!db) throw new Error("Accounts are not set up on this site yet.");
+  return db;
+}
+
+/** Shared Firestore handle for the social pages, or null when not set up. */
+export function socialStore(): Firestore | null {
   return db;
 }
 

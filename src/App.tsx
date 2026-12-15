@@ -26,8 +26,10 @@ import { Home } from "./views/Home";
 import { MasterSet } from "./views/MasterSet";
 import { MySets } from "./views/MySets";
 import { Pokemon } from "./views/Pokemon";
+import { Profile } from "./views/Profile";
 import { Sets } from "./views/Sets";
 import { Settings } from "./views/Settings";
+import { Social } from "./views/Social";
 import { Trainers } from "./views/Trainers";
 
 const NAV: { key: string; label: string; icon: IconName; href: string; match: string[] }[] = [
@@ -37,6 +39,7 @@ const NAV: { key: string; label: string; icon: IconName; href: string; match: st
   { key: "pokemon", label: "Pokémon", icon: "ball", href: href.pokemon, match: ["pokemon", "species"] },
   { key: "trainers", label: "Trainers", icon: "users", href: href.trainers, match: ["trainers", "trainer"] },
   { key: "community", label: "Community", icon: "sparkle", href: href.community, match: ["community", "list"] },
+  { key: "social", label: "Social", icon: "message", href: href.social, match: ["social", "profile"] },
   { key: "settings", label: "Settings", icon: "sliders", href: href.settings, match: ["settings"] },
 ];
 
@@ -157,6 +160,12 @@ export default function App() {
     }
     case "community":
       view = <Community {...props} />;
+      break;
+    case "social":
+      view = <Social {...props} />;
+      break;
+    case "profile":
+      view = <Profile key={route.id || "me"} {...props} id={route.id} />;
       break;
     case "shelf": {
       const pick =

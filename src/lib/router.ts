@@ -11,6 +11,8 @@ export type Route =
   | { name: "trainer"; trainer: string }
   | { name: "community" }
   | { name: "shelf"; id: string }
+  | { name: "social" }
+  | { name: "profile"; id: string }
   | { name: "list"; id: string }
   | { name: "settings" };
 
@@ -31,6 +33,10 @@ export function parseHash(hash: string): Route {
       return parts[1] ? { name: "list", id: parts[1] } : { name: "community" };
     case "community":
       return parts[1] ? { name: "shelf", id: parts[1] } : { name: "community" };
+    case "social":
+      return { name: "social" };
+    case "profile":
+      return parts[1] ? { name: "profile", id: parts[1] } : { name: "profile", id: "" };
     case "settings":
       return { name: "settings" };
     default:
@@ -63,6 +69,8 @@ export const href = {
   trainer: (name: string) => `#/trainers/${encodeURIComponent(name)}`,
   community: "#/community",
   shelf: (id: string) => `#/community/${encodeURIComponent(id)}`,
+  social: "#/social",
+  profile: (id?: string) => (id ? `#/profile/${encodeURIComponent(id)}` : "#/profile"),
   list: (id: string) => `#/lists/${encodeURIComponent(id)}`,
   settings: "#/settings",
 };

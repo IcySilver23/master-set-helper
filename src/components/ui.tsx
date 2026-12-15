@@ -26,7 +26,8 @@ export type IconName =
   | "external"
   | "cart"
   | "minus"
-  | "lock";
+  | "lock"
+  | "message";
 
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z" />,
@@ -112,6 +113,11 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M14 4h6v6" />
       <path d="M20 4 10.5 13.5" />
       <path d="M18 14.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4.5" />
+    </>
+  ),
+  message: (
+    <>
+      <path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5 6 15.2A7.5 7.5 0 1 1 20 11.5Z" />
     </>
   ),
   cart: (
