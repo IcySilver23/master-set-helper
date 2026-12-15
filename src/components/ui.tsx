@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { accentColors, cardArtSources, setLogoUrl } from "../lib/catalog";
 import { pct } from "../lib/format";
 import type { Card, SetInfo } from "../lib/types";
@@ -28,6 +28,7 @@ export type IconName =
   | "cart"
   | "minus"
   | "lock"
+  | "menu"
   | "message";
 
 const PATHS: Record<IconName, ReactNode> = {
@@ -135,6 +136,7 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   minus: <path d="M5 12h14" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   lock: (
     <>
       <rect x="4.5" y="10" width="15" height="10" rx="2" />
@@ -257,24 +259,68 @@ export function Modal({
   wide?: boolean;
   sheet?: boolean;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const root = dialogRef.current;
+      if (!root) return;
+      const items = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.getClientRects().length > 0);
+      if (!items.length) {
+        event.preventDefault();
+        root.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const current = document.activeElement;
+      if (event.shiftKey) {
+        if (current === first || current === root || !root.contains(current)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (current === last || !root.contains(current)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.body.classList.add("modal-open");
+    dialogRef.current?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
+      document.body.classList.remove("modal-open");
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (
     <div className="backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className={`modal${wide ? " modal-wide" : ""}${sheet ? " modal-sheet" : ""}`} role="dialog" aria-modal="true">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`modal${wide ? " modal-wide" : ""}${sheet ? " modal-sheet" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title ?? "Dialog"}
+      >
         <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
           <Icon name="x" size={18} />
         </button>
@@ -389,7 +435,15 @@ export function SearchField({
   return (
     <label className="search">
       <Icon name="search" size={16} />
-      <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} spellCheck={false} />
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        enterKeyHint="search"
+        autoComplete="off"
+        spellCheck={false}
+      />
       {value ? (
         <button type="button" onClick={() => onChange("")} aria-label="Clear search">
           <Icon name="x" size={14} />

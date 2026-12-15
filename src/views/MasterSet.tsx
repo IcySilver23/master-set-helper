@@ -629,14 +629,15 @@ export function MasterSet({
             { value: "dupes", label: "Dupes", count: counts.dupes },
           ]}
         />
-        <SearchField value={query} onChange={setQuery} placeholder="Search this list" />
-        <div className="controls">
+        <div className="toolbar-top">
+          <SearchField value={query} onChange={setQuery} placeholder="Search this list" />
           <div className="view-toggle">
             <button
               type="button"
               className={list.config.layout === "grid" ? "active" : ""}
               onClick={() => tracked && updateStore((state) => patchListConfig(state, list.id, { layout: "grid" }))}
               aria-label="Binder view"
+              title="Binder view"
             >
               <Icon name="grid" size={16} />
             </button>
@@ -645,6 +646,7 @@ export function MasterSet({
               className={list.config.layout === "list" ? "active" : ""}
               onClick={() => tracked && updateStore((state) => patchListConfig(state, list.id, { layout: "list" }))}
               aria-label="Checklist view"
+              title="Checklist view"
             >
               <Icon name="list" size={16} />
             </button>
@@ -676,6 +678,7 @@ export function MasterSet({
                 <span>Page</span>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={pageCount}
                   value={pageIndex + 1}

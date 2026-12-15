@@ -78,10 +78,12 @@ export function Trainers({ catalog, store }: ViewProps) {
                 <Icon name="users" size={16} />
               </span>
               <span className="trainer-name">{name}</span>
-              <span className="trainer-count">
-                {num(count)} {count === 1 ? "card" : "cards"}
+              <span className="trainer-meta">
+                <span className="trainer-count">
+                  {num(count)} {count === 1 ? "card" : "cards"}
+                </span>
+                {artCount ? <Chip tone="accent">{artCount} in art</Chip> : null}
               </span>
-              {artCount ? <Chip tone="accent">{artCount} in art</Chip> : null}
               {trackedNames.has(name) ? (
                 <Chip tone="good">Following</Chip>
               ) : (

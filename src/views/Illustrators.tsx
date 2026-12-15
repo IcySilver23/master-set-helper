@@ -75,8 +75,10 @@ export function Illustrators({ catalog, store }: ViewProps) {
               <Icon name="brush" size={16} />
             </span>
             <span className="trainer-name">{entry.name}</span>
-            <span className="trainer-count">
-              {num(entry.count)} {entry.count === 1 ? "card" : "cards"}
+            <span className="trainer-meta">
+              <span className="trainer-count">
+                {num(entry.count)} {entry.count === 1 ? "card" : "cards"}
+              </span>
             </span>
             {trackedNames.has(entry.name) ? (
               <Chip tone="good">Following</Chip>

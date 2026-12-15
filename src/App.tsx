@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccountModal } from "./components/Account";
 import type { CardActions } from "./lib/actions";
-import { accentStyle, Icon, type IconName } from "./components/ui";
+import { accentStyle, Icon, Modal, type IconName } from "./components/ui";
 import { useAccount, useShelves } from "./lib/account";
 import { loadCatalog } from "./lib/catalog";
 import {
@@ -45,14 +45,31 @@ import { Trainers } from "./views/Trainers";
 const NAV: { key: string; label: string; icon: IconName; href: string; match: string[] }[] = [
   { key: "home", label: "Home", icon: "home", href: href.home, match: ["home"] },
   { key: "sets", label: "Sets", icon: "layers", href: href.sets, match: ["sets", "set"] },
-  { key: "mine", label: "My Sets", icon: "grid", href: href.mine, match: ["mine"] },
+  { key: "mine", label: "My Sets", icon: "grid", href: href.mine, match: ["mine", "list"] },
   { key: "pokemon", label: "Pokémon", icon: "ball", href: href.pokemon, match: ["pokemon", "species"] },
   { key: "trainers", label: "Trainers", icon: "users", href: href.trainers, match: ["trainers", "trainer"] },
   { key: "illustrators", label: "Illustrators", icon: "brush", href: href.illustrators, match: ["illustrators", "illustrator"] },
-  { key: "community", label: "Community", icon: "sparkle", href: href.community, match: ["community", "list"] },
+  { key: "community", label: "Community", icon: "sparkle", href: href.community, match: ["community", "shelf"] },
   { key: "social", label: "Social", icon: "message", href: href.social, match: ["social", "profile"] },
   { key: "settings", label: "Settings", icon: "sliders", href: href.settings, match: ["settings"] },
 ];
+
+const MOBILE_TABS: { key: string; label: string; icon: IconName; href: string }[] = [
+  { key: "home", label: "Home", icon: "home", href: href.home },
+  { key: "sets", label: "Sets", icon: "layers", href: href.sets },
+  { key: "mine", label: "My Sets", icon: "grid", href: href.mine },
+];
+
+const MORE_KEYS = ["pokemon", "trainers", "illustrators", "community", "social", "settings"];
+const MORE_LINKS = NAV.filter((item) => MORE_KEYS.includes(item.key));
+const MORE_DESC: Record<string, string> = {
+  pokemon: "Follow one species across every set.",
+  trainers: "Named characters and the art they appear in.",
+  illustrators: "Every card drawn by an artist.",
+  community: "Official lists, custom lists and shared shelves.",
+  social: "Posts, comments and collector profiles.",
+  settings: "Accent, binder size, backup and reset.",
+};
 
 export default function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -61,6 +78,7 @@ export default function App() {
   const account = useAccount();
   const shelves = useShelves(account.user, account.moderator);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const route = useRoute();
   const routeKey = useRef("");
   const currentKey = JSON.stringify(route);
@@ -78,6 +96,7 @@ export default function App() {
   useEffect(() => {
     if (routeKey.current !== currentKey) {
       routeKey.current = currentKey;
+      setMoreOpen(false);
       window.scrollTo({ top: 0 });
     }
   }, [currentKey]);
@@ -101,6 +120,7 @@ export default function App() {
   const wants = Object.values(store.wants).reduce((sum, variants) => sum + variants.length, 0);
   const setsTracked = store.lists.filter((list) => list.kind === "set").length;
   const active = NAV.find((item) => item.match.includes(route.name))?.key ?? "home";
+  const moreActive = MORE_LINKS.some((item) => item.key === active);
 
   if (error) {
     return (
@@ -273,7 +293,94 @@ export default function App() {
           <p className="foot-note">Saved in this browser only.</p>
         </div>
       </aside>
+      <header className="mobile-top">
+        <a className="brand" href={href.home} aria-label="Master Set Helper home">
+          <span className="brand-mark">
+            <Icon name="ball" size={19} />
+          </span>
+          <span className="brand-text">
+            <strong>Master Set</strong>
+            <span>Helper</span>
+          </span>
+        </a>
+        {account.ready ? (
+          <button
+            type="button"
+            className="account-chip mobile-account"
+            onClick={() => setAccountOpen(true)}
+            title="Account"
+            aria-label={account.user ? `Account: ${account.user.name}` : "Sign in"}
+          >
+            <Icon name="users" size={16} />
+            <span>{account.user ? account.user.name.split(" ")[0] : "Sign in"}</span>
+          </button>
+        ) : null}
+      </header>
       <main className="main">{view}</main>
+      <nav className="mobile-nav" aria-label="Mobile main">
+        {MOBILE_TABS.map((item) => (
+          <a
+            key={item.key}
+            href={item.href}
+            className={`mobile-tab${active === item.key ? " active" : ""}`}
+            aria-current={active === item.key ? "page" : undefined}
+          >
+            <Icon name={item.icon} size={22} />
+            <span>{item.label}</span>
+            {item.key === "mine" && store.lists.length ? (
+              <span className="mobile-tab-badge">{store.lists.length > 99 ? "99+" : store.lists.length}</span>
+            ) : null}
+          </a>
+        ))}
+        <button
+          type="button"
+          className={`mobile-tab${moreActive || moreOpen ? " active" : ""}`}
+          onClick={() => setMoreOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+        >
+          <Icon name="menu" size={22} />
+          <span>More</span>
+        </button>
+      </nav>
+      <Modal
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title="More"
+        subtitle="Browse by collection type and open your tools."
+      >
+        <nav className="more-menu" aria-label="More pages">
+          {MORE_LINKS.map((item) => (
+            <a
+              key={item.key}
+              href={item.href}
+              className={`more-link${active === item.key ? " active" : ""}`}
+              onClick={() => setMoreOpen(false)}
+              aria-current={active === item.key ? "page" : undefined}
+            >
+              <span className="more-icon">
+                <Icon name={item.icon} size={19} />
+              </span>
+              <span className="more-text">
+                <strong>{item.label}</strong>
+                <span>{MORE_DESC[item.key]}</span>
+              </span>
+              <Icon name="right" size={16} />
+            </a>
+          ))}
+        </nav>
+        <div className="more-summary">
+          <div>
+            <strong>{num(printings)}</strong>
+            <span>printings owned</span>
+          </div>
+          <div>
+            <strong>{num(wants)}</strong>
+            <span>on the want list</span>
+          </div>
+        </div>
+        <p className="more-note">Saved in this browser only.</p>
+      </Modal>
     </div>
     <AccountModal open={accountOpen} account={account} onClose={() => setAccountOpen(false)} />
     </>
