@@ -38,6 +38,34 @@ const tidy = (name) =>
     .replace(/[^a-z0-9]/g, "");
 const plain = (name) => String(name ?? "").replace(/^[A-Z0-9]{1,6}:\s*/, "");
 
+// TCGplayer shortens some names ("Fairy Charm G" for "Fairy Charm Grass").
+// Each word of the shorter name must start the matching word of the longer
+// one, and the longer name may only add words at the end.
+// The number without its letter suffix ("111a" gives "111"). A number that
+// has no digit keeps its letters ("R" is the card number here).
+const baseOf = (number) => (/[0-9]/.test(number) ? number.replace(/[a-z]+$/i, "") : number);
+
+// A few names differ by one letter between the two sources.
+const SPOKEN = { impostor: "imposter" };
+
+const words = (name) =>
+  String(name ?? "")
+    // TCGplayer puts the number at the end of some names: "Boss's Orders - 172/193".
+    .replace(/\s*[-–]\s*[A-Za-z]*\d+(\s*\/\s*\d+)?\s*$/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => SPOKEN[word] ?? word);
+
+function sameName(productName, cardName) {
+  const short = words(productName);
+  const long = words(cardName);
+  if (!short.length || !long.length || short.length > long.length) return false;
+  return short.every((word, i) => long[i].startsWith(word));
+}
+
 // TCGCSV blocks plain script agents, and asks for one sync a day.
 const HEADERS = { "User-Agent": "MasterSetHelper/1.0 (+https://github.com/IcySilver23/master-set-helper)" };
 
@@ -65,6 +93,8 @@ const known = new Map();
 // Card key to a tidy card name, so a same-number product in another half of a
 // shared group cannot take the spot.
 const nameByKey = new Map();
+// The card name as printed, for the word by word name check.
+const rawNameByKey = new Map();
 for (const row of catalog.cards) {
   const setId = setIdOfIndex.get(row[0]);
   if (!setId) continue;
@@ -72,6 +102,7 @@ for (const row of catalog.cards) {
   const key = `${setId}-${row[1]}`;
   known.get(setId).add(key);
   nameByKey.set(key, tidy(row[2]));
+  rawNameByKey.set(key, String(row[2] ?? ""));
 }
 
 // TCGplayer sells these sets under another name, or two halves as one group.
@@ -226,6 +257,37 @@ for (const set of needs) {
     await sleep(WAIT);
   }
 
+  // Cards of this set, grouped by the number without its letter ("111" and
+  // "111a" share "111"). The plain number comes first, so it takes the first
+  // product of that number.
+  const cardsByBase = new Map();
+  for (const key of known.get(set.id) ?? []) {
+    const number = key.slice(set.id.length + 1);
+    const base = baseOf(number);
+    const list = cardsByBase.get(base) ?? [];
+    list.push({ key, number, name: rawNameByKey.get(key) ?? "" });
+    cardsByBase.set(base, list);
+  }
+  for (const list of cardsByBase.values()) {
+    list.sort((a, b) => a.number.length - b.number.length || a.number.localeCompare(b.number));
+  }
+
+  // A number can hold more than one product when TCGplayer adds a letter
+  // ("074a" and "074b"). Such a number is not clear enough to pick a card.
+  const productsPerBase = new Map();
+  for (const product of products) {
+    const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
+    if (!raw) continue;
+    const base = baseOf(
+      String(raw)
+        .split("/")[0]
+        .trim()
+        .replace(/^([A-Za-z]*?)0+(?=\d)/, "$1"),
+    );
+    productsPerBase.set(base, (productsPerBase.get(base) ?? 0) + 1);
+  }
+
+  const used = new Set();
   const numberByProduct = new Map();
   for (const product of products) {
     const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
@@ -236,11 +298,25 @@ for (const set of needs) {
       .split("/")[0]
       .trim()
       .replace(/^([A-Za-z]*?)0+(?=\d)/, "$1");
-    const key = `${set.id}-${number}`;
-    if (!known.get(set.id)?.has(key)) continue;
-    const wanted = nameByKey.get(key) ?? "";
-    if (wanted && !tidy(product.name).includes(wanted)) continue;
-    numberByProduct.set(product.productId, { key, id: product.productId });
+    const base = baseOf(number);
+    const typed = /[0-9]/.test(number) && /[a-z]+$/i.test(number);
+    // A lettered product number may only take a card with the same letter, or
+    // the plain number when that number has a single product.
+    const free = (cardsByBase.get(base) ?? []).filter((card) => {
+      if (used.has(card.key)) return false;
+      if (!typed) return true;
+      if (card.number.replace(/^\D*/, "") === number.replace(/^\D*/, "")) return true;
+      return productsPerBase.get(base) === 1 && !/[a-z]+$/i.test(card.number);
+    });
+    if (!free.length) continue;
+    // The full name first, then a shortened name such as "Fairy Charm G".
+    const wanted = tidy(product.name);
+    const card =
+      free.find((entry) => entry.name && wanted.includes(tidy(entry.name))) ??
+      free.find((entry) => entry.name && sameName(product.name, entry.name));
+    if (!card) continue;
+    used.add(card.key);
+    numberByProduct.set(product.productId, { key: card.key, id: product.productId });
   }
 
   const links = {};
