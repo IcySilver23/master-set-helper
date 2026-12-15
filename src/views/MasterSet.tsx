@@ -11,7 +11,7 @@ import {
   wantMissing,
 } from "../lib/collection";
 import { download, num, pct } from "../lib/format";
-import { cardPrice, loadSetLinks, loadSetPrices, money, priceDate, printingPrice, productUrl, type SetPrices } from "../lib/prices";
+import { cardPrice, finishCost, loadSetLinks, loadSetPrices, money, priceDate, productUrl, type SetPrices } from "../lib/prices";
 import { kindLabel, type ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
 import type { MasterList, ResolvedCard, Store } from "../lib/types";
@@ -101,19 +101,14 @@ export function MasterSet({
     let unpriced = 0;
     let missingSlots = 0;
     for (const entry of entries) {
-      const own = store.collection[entry.card.key] ?? {};
-      for (const variant of entry.variants) {
-        const owned = (own[variant] ?? 0) > 0;
-        if (!owned) missingSlots += 1;
-        const price = printingPrice(prices, entry.card.key, variant);
-        if (price === null) {
-          unpriced += 1;
-          continue;
-        }
-        priced += 1;
-        full += price;
-        if (!owned) missing += price;
-      }
+      const own = store.collection[entry.card.key];
+      const need = finishCost(prices, entry.card.key, entry.variants, own);
+      const whole = finishCost(prices, entry.card.key, entry.variants, null);
+      missing += need.missing;
+      full += whole.missing;
+      priced += need.priced;
+      unpriced += need.unpriced;
+      missingSlots += need.priced + need.unpriced;
     }
     return { missing, full, priced, unpriced, missingSlots };
   }, [prices, entries, store.collection]);

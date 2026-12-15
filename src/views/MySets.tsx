@@ -3,7 +3,7 @@ import { ListCard, type ListCost } from "../components/ListCard";
 import { Segmented } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
 import { num, pct } from "../lib/format";
-import { loadPriceBook, printingPrice, type SetPrices } from "../lib/prices";
+import { finishCost, loadPriceBook, type SetPrices } from "../lib/prices";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
 
@@ -80,17 +80,10 @@ export function MySets({ catalog, store }: ViewProps) {
       let priced = 0;
       let unpriced = 0;
       for (const entry of item.entries) {
-        const own = store.collection[entry.card.key] ?? {};
-        for (const variant of entry.variants) {
-          if ((own[variant] ?? 0) > 0) continue;
-          const price = printingPrice(prices, entry.card.key, variant);
-          if (price === null) {
-            unpriced += 1;
-            continue;
-          }
-          priced += 1;
-          missing += price;
-        }
+        const need = finishCost(prices, entry.card.key, entry.variants, store.collection[entry.card.key]);
+        missing += need.missing;
+        priced += need.priced;
+        unpriced += need.unpriced;
       }
       out.set(item.list.id, { missing, priced, unpriced });
     }

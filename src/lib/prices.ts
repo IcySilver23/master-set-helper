@@ -90,6 +90,70 @@ export function cardPrice(prices: SetPrices | null, cardKey: string): number | n
   return values.length ? Math.min(...values) : null;
 }
 
+export interface FinishCost {
+  /** Market price of the printings you still need. */
+  missing: number;
+  /** Printings you still need that have a price. */
+  priced: number;
+  /** Printings you still need with no price at all. */
+  unpriced: number;
+}
+
+/**
+ * What one card's unowned printings cost at market price. When the source lists
+ * fewer priced printings than the app shows, each price is added once: a card
+ * the source lists as holo only is charged once for its Normal and Reverse Holo
+ * slots, not twice. A price per card is never counted twice.
+ */
+export function finishCost(
+  prices: SetPrices | null,
+  cardKey: string,
+  variants: string[],
+  owned: Record<string, number> | null | undefined,
+): FinishCost {
+  const out: FinishCost = { missing: 0, priced: 0, unpriced: 0 };
+  const missing = variants.filter((variant) => (owned?.[variant] ?? 0) <= 0);
+  if (!missing.length) return out;
+  const row = prices?.prices[cardKey];
+  if (!row) {
+    out.unpriced = missing.length;
+    return out;
+  }
+  const kinds = Object.keys(row)
+    .filter((kind) => row[kind] > 0)
+    .sort((a, b) => row[a] - row[b]);
+  if (!kinds.length) {
+    out.unpriced = missing.length;
+    return out;
+  }
+  out.priced = missing.length;
+  let charged = 0;
+  // A printing with its own price pays that price.
+  for (const variant of missing) {
+    const price = row[variant];
+    if (typeof price === "number" && price > 0) {
+      out.missing += price;
+      charged += 1;
+    }
+  }
+  // A printing with no price of its own takes the cheapest price that no slot
+  // uses yet, so one price never adds up twice for the same card.
+  const spare = kinds.filter((kind) => !variants.includes(kind));
+  let next = 0;
+  for (const variant of missing) {
+    const price = row[variant];
+    if (typeof price === "number" && price > 0) continue;
+    if (next >= spare.length) break;
+    out.missing += row[spare[next]];
+    next += 1;
+    charged += 1;
+  }
+  // Every priced kind has its own slot, and only slots without a price are
+  // missing: the card's cheapest price is paid once.
+  if (!charged) out.missing += row[kinds[0]];
+  return out;
+}
+
 /** "2026-10-15" as "15 Oct 2026", without a time zone surprise. */
 export function priceDate(iso: string): string {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
