@@ -316,6 +316,21 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
       cards = catalog.cards.filter((card) => series.has(setOf(catalog, card).series));
       break;
     }
+    case "recipe": {
+      const rule = list.rule ?? {};
+      const sets = rule.sets?.length ? new Set(rule.sets) : null;
+      const number = rule.number ? new RegExp(rule.number, "i") : null;
+      const rarity = rule.rarity ? new RegExp(rule.rarity, "i") : null;
+      const name = rule.name ? new RegExp(rule.name, "i") : null;
+      cards = catalog.cards.filter(
+        (card) =>
+          (!sets || sets.has(card.setId)) &&
+          (!number || number.test(card.number)) &&
+          (!rarity || rarity.test(card.rarity)) &&
+          (!name || name.test(card.name)),
+      );
+      break;
+    }
     case "custom":
       cards = (list.keys ?? []).map((key) => catalog.byKey.get(key)).filter((card): card is Card => !!card);
       break;

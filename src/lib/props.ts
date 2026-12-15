@@ -13,6 +13,7 @@ export const KIND_LABEL: Record<ListKind, string> = {
   species: "Pokémon master set",
   trainer: "Trainer master set",
   era: "Era master set",
+  recipe: "Subset list",
   custom: "Custom list",
 };
 

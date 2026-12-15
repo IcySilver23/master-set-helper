@@ -78,7 +78,7 @@ export function Community({ catalog, store, updateStore }: ViewProps) {
         <div className="section-head">
           <div>
             <h2>Curated shelves</h2>
-            <p>Seven lists the community keeps coming back to.</p>
+            <p>{num(COMMUNITY.length)} lists the community keeps coming back to.</p>
           </div>
         </div>
         <div className="community-grid">
@@ -86,7 +86,13 @@ export function Community({ catalog, store, updateStore }: ViewProps) {
             <article className="community-card panel" key={pick.id}>
               <div className="community-top">
                 <Chip tone="accent">
-                  {pick.kind === "species" ? "Pokémon" : pick.kind === "trainer" ? "Trainers" : "Era"}
+                  {pick.kind === "species"
+                    ? "Pokémon"
+                    : pick.kind === "trainer"
+                      ? "Trainers"
+                      : pick.kind === "recipe"
+                        ? "Subset"
+                        : "Era"}
                 </Chip>
                 <span className="likes">
                   <Icon name="star-fill" size={12} /> {num(pick.likes)}

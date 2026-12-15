@@ -50,7 +50,19 @@ export interface Catalog {
   trainers: TrainerEntry[];
 }
 
-export type ListKind = "set" | "species" | "trainer" | "era" | "custom";
+export type ListKind = "set" | "species" | "trainer" | "era" | "recipe" | "custom";
+
+/** A pattern that picks cards for a subset list, such as every rainbow rare. */
+export interface ListRule {
+  /** Set ids to read. Every set when empty. */
+  sets?: string[];
+  /** Card number pattern, for example "^RC" for the Radiant Collection. */
+  number?: string;
+  /** Rarity pattern, for example "^Rare Rainbow$". */
+  rarity?: string;
+  /** Card name pattern. */
+  name?: string;
+}
 export type Layout = "grid" | "list";
 export type SortMode = "number" | "name" | "rarity" | "progress";
 
@@ -78,6 +90,7 @@ export interface MasterList {
   names?: string[];
   series?: string[];
   keys?: string[];
+  rule?: ListRule;
   recipeId?: string;
   exclude: string[];
   config: ListConfig;

@@ -1,4 +1,4 @@
-import type { MasterList } from "./types";
+import type { ListRule, MasterList } from "./types";
 import { defaultConfig, makeId } from "./collection";
 
 export interface CommunitySet {
@@ -14,6 +14,7 @@ export interface CommunitySet {
   dex?: number[];
   names?: string[];
   series?: string[];
+  rule?: ListRule;
 }
 
 const range = (start: number, end: number) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
@@ -104,6 +105,102 @@ export const COMMUNITY: CommunitySet[] = [
     kind: "trainer",
     names: ["Brock", "Misty", "Lt. Surge", "Erika", "Koga", "Sabrina", "Blaine", "Giovanni"],
   },
+  {
+    id: "community-rainbow-rares",
+    title: "Rainbow Rares",
+    subtitle: "Every rainbow rare from Sun & Moon to today",
+    description:
+      "The rainbow secret rare of every set that has one. One shelf for the cards most collectors chase last.",
+    author: "Prism Binder",
+    likes: 268,
+    accent: "violet",
+    kind: "recipe",
+    rule: { rarity: "^Rare Rainbow$" },
+  },
+  {
+    id: "community-radiant-collection",
+    title: "Radiant Collection",
+    subtitle: "The two mini sets inside Generations and Legendary Treasures",
+    description:
+      "Every RC-numbered card. These shiny mini sets came one per booster pack and sit apart from the main set numbers.",
+    author: "Shiny Shelf",
+    likes: 176,
+    accent: "bloom",
+    kind: "recipe",
+    rule: { sets: ["bw11", "g1"], number: "^RC" },
+  },
+  {
+    id: "community-radiant-pokemon",
+    title: "Radiant Pokémon",
+    subtitle: "One Radiant card per set, from Astral Radiance on",
+    description:
+      "The silver-bordered Radiant cards. Each set had a small number of them, so the list stays short and sharp.",
+    author: "Radiant Row",
+    likes: 154,
+    accent: "ember",
+    kind: "recipe",
+    rule: { rarity: "^Radiant Rare$" },
+  },
+  {
+    id: "community-trainer-galleries",
+    title: "Trainer Galleries",
+    subtitle: "The four Sword & Shield galleries",
+    description:
+      "Brilliant Stars through Silver Tempest. Every Trainer Gallery card that closed out a Sword & Shield set.",
+    author: "Gallery Keeper",
+    likes: 189,
+    accent: "tide",
+    kind: "recipe",
+    rule: { sets: ["swsh9tg", "swsh10tg", "swsh11tg", "swsh12tg"] },
+  },
+  {
+    id: "community-shiny-vaults",
+    title: "Shiny Vaults",
+    subtitle: "Hidden Fates and Shining Fates, every shiny",
+    description:
+      "The two Shiny Vault mini sets in full. The shiny Charizard from Hidden Fates is the card most people stop at.",
+    author: "Shiny Shelf",
+    likes: 241,
+    accent: "violet",
+    kind: "recipe",
+    rule: { sets: ["sma", "swsh45sv"] },
+  },
+  {
+    id: "community-special-illustration",
+    title: "Special Illustration Rares",
+    subtitle: "The full-art chase cards of the modern era",
+    description:
+      "Every Special Illustration Rare in the app, from Scarlet & Violet base set to the newest release. The art shelf.",
+    author: "Art Binder",
+    likes: 322,
+    accent: "bloom",
+    kind: "recipe",
+    rule: { rarity: "^Special Illustration Rare$" },
+  },
+  {
+    id: "community-ace-spec",
+    title: "ACE SPEC Cards",
+    subtitle: "The one-per-deck Trainer cards",
+    description:
+      "Every ACE SPEC Trainer, old and new. Each deck can hold only one, so these cards stay in demand.",
+    author: "Deck Lab",
+    likes: 118,
+    accent: "mono",
+    kind: "recipe",
+    rule: { rarity: "ace spec|rare ace" },
+  },
+  {
+    id: "community-classic-collection",
+    title: "Classic Collection",
+    subtitle: "The reprint mini sets of Celebrations and the 30th set",
+    description:
+      "Both Classic Collections in one shelf. Base Set art on modern cards, with the original card numbers kept.",
+    author: "Era Keeper",
+    likes: 205,
+    accent: "moss",
+    kind: "recipe",
+    rule: { sets: ["cel25c", "me55c"] },
+  },
 ];
 
 export function listFromCommunity(set: CommunitySet): MasterList {
@@ -119,6 +216,7 @@ export function listFromCommunity(set: CommunitySet): MasterList {
     dex: set.dex,
     names: set.names,
     series: set.series,
+    rule: set.rule,
     recipeId: set.id,
     exclude: [],
     config: defaultConfig(set.accent),

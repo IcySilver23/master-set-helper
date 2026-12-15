@@ -241,7 +241,15 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
             return (
               <article className="community-card panel" key={pick.id}>
                 <div className="community-top">
-                  <Chip tone="accent">{pick.kind === "species" ? "Pokémon" : pick.kind === "trainer" ? "Trainers" : "Era"}</Chip>
+                  <Chip tone="accent">
+                    {pick.kind === "species"
+                      ? "Pokémon"
+                      : pick.kind === "trainer"
+                        ? "Trainers"
+                        : pick.kind === "recipe"
+                          ? "Subset"
+                          : "Era"}
+                  </Chip>
                   <span className="likes">
                     <Icon name="star-fill" size={12} /> {pick.likes}
                   </span>
