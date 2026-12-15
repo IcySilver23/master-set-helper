@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
-import { ListCard } from "../components/ListCard";
+import { useEffect, useMemo, useState } from "react";
+import { ListCard, type ListCost } from "../components/ListCard";
 import { Segmented } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
 import { num, pct } from "../lib/format";
+import { loadPriceBook, printingPrice, type SetPrices } from "../lib/prices";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
 
@@ -14,7 +15,10 @@ export function MySets({ catalog, store }: ViewProps) {
   const mine = useMemo(
     () =>
       store.lists
-        .map((list) => ({ list, stats: computeStats(listCards(catalog, list, store), store) }))
+        .map((list) => {
+          const entries = listCards(catalog, list, store);
+          return { list, entries, stats: computeStats(entries, store) };
+        })
         .map((item) => {
           const value = pct(item.stats.ownedSlots, item.stats.slots);
           const state: Shelf =
@@ -44,6 +48,54 @@ export function MySets({ catalog, store }: ViewProps) {
       ),
     [mine],
   );
+
+  // The price files of every set in these lists, joined into one book.
+  const setIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const item of mine) for (const entry of item.entries) if (!ids.includes(entry.set.id)) ids.push(entry.set.id);
+    return ids;
+  }, [mine]);
+
+  const [prices, setPrices] = useState<SetPrices | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (!setIds.length) {
+      setPrices(null);
+      return;
+    }
+    loadPriceBook(setIds).then((next) => {
+      if (alive) setPrices(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [setIds]);
+
+  // What each followed list still costs at market price.
+  const costs = useMemo(() => {
+    const out = new Map<string, ListCost>();
+    if (!prices) return out;
+    for (const item of mine) {
+      let missing = 0;
+      let priced = 0;
+      let unpriced = 0;
+      for (const entry of item.entries) {
+        const own = store.collection[entry.card.key] ?? {};
+        for (const variant of entry.variants) {
+          if ((own[variant] ?? 0) > 0) continue;
+          const price = printingPrice(prices, entry.card.key, variant);
+          if (price === null) {
+            unpriced += 1;
+            continue;
+          }
+          priced += 1;
+          missing += price;
+        }
+      }
+      out.set(item.list.id, { missing, priced, unpriced });
+    }
+    return out;
+  }, [prices, mine, store.collection]);
 
   const shown = shelf === "all" ? mine : mine.filter((item) => item.state === shelf);
 
@@ -108,7 +160,12 @@ export function MySets({ catalog, store }: ViewProps) {
           {shown.length ? (
             <div className="list-grid">
               {shown.map((item) => (
-                <ListCard key={item.list.id} list={item.list} stats={item.stats} />
+                <ListCard
+                  key={item.list.id}
+                  list={item.list}
+                  stats={item.stats}
+                  cost={costs.get(item.list.id) ?? null}
+                />
               ))}
             </div>
           ) : (

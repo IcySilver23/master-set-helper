@@ -36,6 +36,7 @@ export function tcgplayerSearch(name: string, setName: string): string {
 }
 
 const cache = new Map<string, Promise<SetPrices | null>>();
+const bookCache = new Map<string, Promise<SetPrices | null>>();
 
 /** Load one set's prices. The result is kept, so a page turn is instant. */
 export function loadSetPrices(setId: string): Promise<SetPrices | null> {
@@ -45,6 +46,25 @@ export function loadSetPrices(setId: string): Promise<SetPrices | null> {
     .then((res) => (res.ok ? (res.json() as Promise<SetPrices>) : null))
     .catch(() => null);
   cache.set(setId, task);
+  return task;
+}
+
+/** Join the price files of many sets into one book. Card keys are unique to a set. */
+export function loadPriceBook(setIds: string[]): Promise<SetPrices | null> {
+  const ids = [...new Set(setIds)].sort();
+  const key = ids.join(",");
+  const hit = bookCache.get(key);
+  if (hit) return hit;
+  const task = Promise.all(ids.map((id) => loadSetPrices(id))).then((rows) => {
+    const merged: SetPrices = { updated: "", prices: {} };
+    for (const row of rows) {
+      if (!row) continue;
+      if (row.updated > merged.updated) merged.updated = row.updated;
+      Object.assign(merged.prices, row.prices);
+    }
+    return Object.keys(merged.prices).length ? merged : null;
+  });
+  bookCache.set(key, task);
   return task;
 }
 

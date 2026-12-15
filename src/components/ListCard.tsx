@@ -2,9 +2,19 @@ import { href } from "../lib/router";
 import { accentStyle, Bar, Ring } from "./ui";
 import { kindLabel } from "../lib/props";
 import { num, pct } from "../lib/format";
+import { money } from "../lib/prices";
 import type { ListStats, MasterList } from "../lib/types";
 
-export function ListCard({ list, stats }: { list: MasterList; stats: ListStats }) {
+export interface ListCost {
+  /** Market price of the printings you still need. */
+  missing: number;
+  /** Missing printings that have a price. */
+  priced: number;
+  /** Missing printings with no price from the source. */
+  unpriced: number;
+}
+
+export function ListCard({ list, stats, cost = null }: { list: MasterList; stats: ListStats; cost?: ListCost | null }) {
   const value = pct(stats.ownedSlots, stats.slots);
   return (
     <a className="list-card" href={href.list(list.id)} style={accentStyle(list.config.accent)}>
@@ -15,6 +25,15 @@ export function ListCard({ list, stats }: { list: MasterList; stats: ListStats }
       <h3>{list.title}</h3>
       <p className="list-card-sub">{list.subtitle ?? `${num(stats.cards)} cards`}</p>
       <Bar owned={stats.ownedSlots} total={stats.slots} />
+      {cost ? (
+        <div className="list-card-cost">
+          <span>To finish</span>
+          <strong>
+            {cost.priced ? money(cost.missing) : "—"}
+            {cost.unpriced ? <em>{num(cost.unpriced)} not priced</em> : null}
+          </strong>
+        </div>
+      ) : null}
       <div className="list-card-foot">
         <span>
           {num(stats.ownedSlots)} / {num(stats.slots)} printings
