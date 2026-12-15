@@ -7,9 +7,11 @@ import {
   loadMyUploads,
   loadPendingUploads,
   signInMember,
+  signInWithProvider,
   signOutMember,
   signUpMember,
   type Member,
+  type SocialProvider,
   type UploadRow,
 } from "./backend";
 import { shelfFromUpload, type CommunitySet } from "./community";
@@ -24,6 +26,7 @@ export interface AccountState {
   error: string | null;
   signIn: (email: string, password: string) => Promise<boolean>;
   signUp: (email: string, password: string, name: string) => Promise<boolean>;
+  signInWith: (provider: SocialProvider) => Promise<boolean>;
   signOut: () => Promise<void>;
   clearError: () => void;
 }
@@ -87,6 +90,22 @@ export function useAccount(): AccountState {
     }
   }, []);
 
+  const signInWith = useCallback(async (provider: SocialProvider) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setUser(await signInWithProvider(provider));
+      return true;
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      if (/popup-closed-by-user|cancelled-popup-request|popup-closed/i.test(message)) return false;
+      setError(explain(cause));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
   const signUp = useCallback(async (email: string, password: string, name: string) => {
     setBusy(true);
     setError(null);
@@ -113,8 +132,8 @@ export function useAccount(): AccountState {
   const moderator = !!user && !!adminEmail && user.email.toLowerCase() === adminEmail;
 
   return useMemo(
-    () => ({ ready: backendReady, user, moderator, busy, error, signIn, signUp, signOut, clearError }),
-    [user, moderator, busy, error, signIn, signUp, signOut, clearError],
+    () => ({ ready: backendReady, user, moderator, busy, error, signIn, signUp, signInWith, signOut, clearError }),
+    [user, moderator, busy, error, signIn, signUp, signInWith, signOut, clearError],
   );
 }
 

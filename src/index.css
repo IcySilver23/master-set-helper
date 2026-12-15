@@ -2913,6 +2913,52 @@ h3 {
   color: var(--danger);
 }
 
+.auth-options {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-provider {
+  justify-content: center;
+  width: 100%;
+}
+
+.provider-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.provider-google {
+  color: #4285f4;
+}
+
+.provider-github {
+  color: var(--text);
+}
+
+.auth-sep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.auth-sep::before,
+.auth-sep::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
 .master-notice {
   display: flex;
   align-items: center;

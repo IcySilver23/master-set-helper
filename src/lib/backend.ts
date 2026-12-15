@@ -3,9 +3,12 @@
 // the signed-in person's own session, and Firestore rules guard each row.
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import {
+  GithubAuthProvider,
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   getAuth,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type Auth,
@@ -103,7 +106,12 @@ function explain(cause: unknown): string {
     return "Could not reach the account server. Check your connection and try again.";
   if (code.includes("too-many-requests")) return "Too many tries. Wait a few minutes and try again.";
   if (code.includes("operation-not-allowed") || code.includes("configuration-not-found"))
-    return "Email sign-in is not turned on in Firebase yet.";
+    return "That sign-in option is not turned on in Firebase yet.";
+  if (code.includes("unauthorized-domain"))
+    return "This site's address is not on the Firebase sign-in domain list yet.";
+  if (code.includes("popup-blocked")) return "Your browser blocked the sign-in window. Let pop-ups show for this site and try again.";
+  if (code.includes("account-exists-with-different-credential"))
+    return "That email already has an account with another sign-in method. Use that method instead.";
   if (code.includes("permission-denied"))
     return "Firebase did not allow that action. Check the Firestore rules for the shelves collection.";
   if (code.includes("failed-precondition"))
@@ -182,6 +190,23 @@ export async function signUpMember(email: string, password: string, name: string
         /* the account works without the display name */
       }
     }
+    return memberOf(result.user);
+  } catch (cause) {
+    return fail(cause);
+  }
+}
+
+export type SocialProvider = "google" | "github";
+
+/** Sign in with a Google or GitHub account in a small pop-up window. */
+export async function signInWithProvider(provider: SocialProvider): Promise<Member> {
+  const service = needAuth();
+  try {
+    const choice = provider === "google" ? new GoogleAuthProvider() : new GithubAuthProvider();
+    if (provider === "google") {
+      choice.setCustomParameters({ prompt: "select_account" });
+    }
+    const result = await signInWithPopup(service, choice);
     return memberOf(result.user);
   } catch (cause) {
     return fail(cause);
