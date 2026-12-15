@@ -264,6 +264,102 @@ export const COMMUNITY: CommunitySet[] = [
       ],
     },
   },
+  {
+    id: "community-gold-secrets",
+    title: "Gold Secret Rares",
+    subtitle: "The gold-bordered cards past the set number",
+    description:
+      "Every gold card from Black & White to today. The old sets call them Rare Secret, the new sets call them Hyper Rare.",
+    author: "Gold Binder",
+    likes: 287,
+    accent: "ember",
+    kind: "recipe",
+    rule: { rarity: "^(Rare Secret|Hyper Rare|Mega Hyper Rare)$", since: "2011-04-25" },
+  },
+  {
+    id: "community-illustration-rares",
+    title: "Illustration Rares",
+    subtitle: "The full-art cards of the Scarlet & Violet era",
+    description:
+      "Every Illustration Rare in the app. The art cards that sit just past the set number in each modern set.",
+    author: "Art Binder",
+    likes: 341,
+    accent: "bloom",
+    kind: "recipe",
+    rule: { rarity: "^Illustration Rare$" },
+  },
+  {
+    id: "community-prism-stars",
+    title: "Prism Stars",
+    subtitle: "One prism card per Sun & Moon set",
+    description:
+      "Every Prism Star card, from Ultra Sun to Team Up. Each one goes to the discard pile when it leaves play.",
+    author: "Prism Binder",
+    likes: 132,
+    accent: "tide",
+    kind: "recipe",
+    rule: { rarity: "^Rare Prism Star$" },
+  },
+  {
+    id: "community-shiny-pokemon",
+    title: "Shiny Pokémon",
+    subtitle: "Every shiny card, from Call of Legends on",
+    description:
+      "The shiny cards of the Shiny Vault sets and the shiny rares of the older eras, all on one shelf.",
+    author: "Shiny Shelf",
+    likes: 258,
+    accent: "violet",
+    kind: "recipe",
+    rule: { rarity: "shiny" },
+  },
+  {
+    id: "community-amazing-rares",
+    title: "Amazing Rares",
+    subtitle: "The colourful trio of the Sword & Shield era",
+    description:
+      "Every Amazing Rare. These short sets gave one colourful card to each type.",
+    author: "Colour Keeper",
+    likes: 96,
+    accent: "bloom",
+    kind: "recipe",
+    rule: { rarity: "^Amazing Rare$" },
+  },
+  {
+    id: "community-level-x",
+    title: "LV.X Cards",
+    subtitle: "The Diamond & Pearl era upgrades",
+    description:
+      "Every LV.X card. They level up a Pokémon already in play, and they carry the big art of that era.",
+    author: "Era Keeper",
+    likes: 143,
+    accent: "mono",
+    kind: "recipe",
+    rule: { rarity: "lv\\.x$" },
+  },
+  {
+    id: "community-prime",
+    title: "Prime Cards",
+    subtitle: "The strong cards of the HeartGold & SoulSilver era",
+    description:
+      "Every Prime card. The diamond pattern and the two attacks made these the chase cards of 2010 and 2011.",
+    author: "Era Keeper",
+    likes: 118,
+    accent: "moss",
+    kind: "recipe",
+    rule: { rarity: "^Rare Prime$" },
+  },
+  {
+    id: "community-gold-star",
+    title: "Gold Star Cards",
+    subtitle: "The shining stars of the EX era",
+    description:
+      "Every Gold Star card, from EX Team Rocket Returns to Power Keepers. One star card came in a case of cards.",
+    author: "Star Chaser",
+    likes: 304,
+    accent: "ember",
+    kind: "recipe",
+    rule: { rarity: "^Rare Holo Star$" },
+  },
 ];
 
 export function listFromCommunity(set: CommunitySet): MasterList {

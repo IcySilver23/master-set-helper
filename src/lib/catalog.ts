@@ -323,13 +323,15 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
       const number = rule.number ? new RegExp(rule.number, "i") : null;
       const rarity = rule.rarity ? new RegExp(rule.rarity, "i") : null;
       const name = rule.name ? new RegExp(rule.name, "i") : null;
+      const since = rule.since ?? null;
       cards = catalog.cards.filter(
         (card) =>
           (!keys || keys.has(card.key)) &&
           (!sets || sets.has(card.setId)) &&
           (!number || number.test(card.number)) &&
           (!rarity || rarity.test(card.rarity)) &&
-          (!name || name.test(card.name)),
+          (!name || name.test(card.name)) &&
+          (!since || setOf(catalog, card).released >= since),
       );
       break;
     }

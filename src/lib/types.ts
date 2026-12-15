@@ -64,6 +64,8 @@ export interface ListRule {
   rarity?: string;
   /** Card name pattern. */
   name?: string;
+  /** Earliest set release date to read, as YYYY-MM-DD. */
+  since?: string;
 }
 export type Layout = "grid" | "list";
 export type SortMode = "number" | "name" | "rarity" | "progress";
