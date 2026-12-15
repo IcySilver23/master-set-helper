@@ -142,8 +142,8 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
             <h2>Your master sets</h2>
             <p>Progress counts every printing in the list.</p>
           </div>
-          <a className="link" href={href.community}>
-            All lists <Icon name="right" size={14} />
+          <a className="link" href={href.mine}>
+            All my sets <Icon name="right" size={14} />
           </a>
         </div>
         {tracked.length ? (

@@ -22,6 +22,7 @@ import type { Catalog, Store } from "./lib/types";
 import { Community } from "./views/Community";
 import { Home } from "./views/Home";
 import { MasterSet } from "./views/MasterSet";
+import { MySets } from "./views/MySets";
 import { Pokemon } from "./views/Pokemon";
 import { Sets } from "./views/Sets";
 import { Settings } from "./views/Settings";
@@ -30,6 +31,7 @@ import { Trainers } from "./views/Trainers";
 const NAV: { key: string; label: string; icon: IconName; href: string; match: string[] }[] = [
   { key: "home", label: "Home", icon: "home", href: href.home, match: ["home"] },
   { key: "sets", label: "Sets", icon: "layers", href: href.sets, match: ["sets", "set"] },
+  { key: "mine", label: "My Sets", icon: "grid", href: href.mine, match: ["mine"] },
   { key: "pokemon", label: "Pokémon", icon: "ball", href: href.pokemon, match: ["pokemon", "species"] },
   { key: "trainers", label: "Trainers", icon: "users", href: href.trainers, match: ["trainers", "trainer"] },
   { key: "community", label: "Community", icon: "sparkle", href: href.community, match: ["community", "list"] },
@@ -111,6 +113,9 @@ export default function App() {
   switch (route.name) {
     case "sets":
       view = <Sets {...props} />;
+      break;
+    case "mine":
+      view = <MySets {...props} />;
       break;
     case "set": {
       const list = trackedSet(store, route.id) ?? previewForSet(catalog, route.id);
@@ -207,6 +212,7 @@ export default function App() {
               <Icon name={item.icon} size={17} />
               <span>{item.label}</span>
               {item.key === "sets" && setsTracked ? <em>{setsTracked}</em> : null}
+              {item.key === "mine" && store.lists.length ? <em>{store.lists.length}</em> : null}
             </a>
           ))}
         </nav>

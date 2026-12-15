@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 export type Route =
   | { name: "home" }
+  | { name: "mine" }
   | { name: "sets" }
   | { name: "set"; id: string }
   | { name: "pokemon" }
@@ -18,6 +19,8 @@ export function parseHash(hash: string): Route {
   const parts = clean.split("/").filter(Boolean).map(decodeURIComponent);
   if (!parts.length) return { name: "home" };
   switch (parts[0]) {
+    case "mine":
+      return { name: "mine" };
     case "sets":
       return parts[1] ? { name: "set", id: parts[1] } : { name: "sets" };
     case "pokemon":
@@ -51,6 +54,7 @@ export function navigate(path: string): void {
 
 export const href = {
   home: "#/",
+  mine: "#/mine",
   sets: "#/sets",
   set: (id: string) => `#/sets/${encodeURIComponent(id)}`,
   pokemon: "#/pokemon",
