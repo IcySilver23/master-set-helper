@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Chip, Icon } from "../components/ui";
+import { Chip, Icon, Segmented } from "../components/ui";
 import { initials } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
@@ -56,6 +56,7 @@ export function Social({ account, openAccount }: ViewProps) {
   const [commentDraft, setCommentDraft] = useState("");
   const [commentBusy, setCommentBusy] = useState(false);
   const [following, setFollowing] = useState<string[]>([]);
+  const [feed, setFeed] = useState<"all" | "following">("all");
   const [tick, setTick] = useState(0);
 
   const reload = () => setTick((value) => value + 1);
@@ -106,6 +107,16 @@ export function Social({ account, openAccount }: ViewProps) {
         .sort((a, b) => b.updatedAt - a.updatedAt)
         .slice(0, 12),
     [profiles, me?.id],
+  );
+
+  const followingPosts = useMemo(
+    () => posts.filter((item) => following.includes(item.authorId)),
+    [posts, following],
+  );
+  const shownPosts = feed === "following" ? followingPosts : posts;
+  const shownOthers = useMemo(
+    () => (feed === "following" ? others.filter((entry) => following.includes(entry.uid)) : others),
+    [others, following, feed],
   );
 
   const submitPost = async () => {
@@ -280,12 +291,32 @@ export function Social({ account, openAccount }: ViewProps) {
         <div className="section-head">
           <div>
             <h2>Posts</h2>
-            <p>{loading && !posts.length ? "Loading posts…" : posts.length ? `${posts.length} recent posts` : "Nothing here yet."}</p>
+            <p>
+              {loading && !posts.length
+                ? "Loading posts…"
+                : feed === "following"
+                  ? !me
+                    ? "Sign in to see posts from people you follow."
+                    : following.length
+                      ? `${followingPosts.length} post${followingPosts.length === 1 ? "" : "s"} from people you follow.`
+                      : "You are not following anyone yet."
+                  : posts.length
+                    ? `${posts.length} recent posts`
+                    : "Nothing here yet."}
+            </p>
           </div>
+          <Segmented
+            value={feed}
+            onChange={setFeed}
+            options={[
+              { value: "all", label: "All", count: posts.length },
+              { value: "following", label: "Following", count: followingPosts.length },
+            ]}
+          />
         </div>
-        {posts.length ? (
+        {shownPosts.length ? (
           <div className="post-list">
-            {posts.map((item) => {
+            {shownPosts.map((item) => {
               const name = nameOf(item.authorId, item.authorName);
               const avatar = avatarOf(item.authorId, item.authorAvatar);
               const liked = !!me && item.likedBy.includes(me.id);
@@ -395,7 +426,17 @@ export function Social({ account, openAccount }: ViewProps) {
             })}
           </div>
         ) : (
-          <p className="page-note">{loading ? "Loading posts…" : "No posts yet. Be the first to say hello."}</p>
+          <p className="page-note">
+            {loading
+              ? "Loading posts…"
+              : feed === "following"
+                ? !me
+                  ? "Sign in to follow collectors and see their posts here."
+                  : following.length
+                    ? "No posts from people you follow yet."
+                    : "Follow collectors below to see their posts here."
+                : "No posts yet. Be the first to say hello."}
+          </p>
         )}
       </section>
 
@@ -403,12 +444,18 @@ export function Social({ account, openAccount }: ViewProps) {
         <div className="section-head">
           <div>
             <h2>Collectors</h2>
-            <p>People on Master Set Helper. Follow them to connect.</p>
+            <p>
+              {feed === "following"
+                ? !me
+                  ? "Sign in to see the collectors you follow."
+                  : "Collectors you follow."
+                : "People on Master Set Helper. Follow them to connect."}
+            </p>
           </div>
         </div>
-        {others.length ? (
+        {shownOthers.length ? (
           <div className="people-grid">
-            {others.map((entry) => {
+            {shownOthers.map((entry) => {
               const isFollowing = following.includes(entry.uid);
               return (
                 <article className="panel person" key={entry.uid}>
@@ -438,7 +485,15 @@ export function Social({ account, openAccount }: ViewProps) {
             })}
           </div>
         ) : (
-          <p className="page-note">No other profiles yet. Set up your profile and share your link with friends.</p>
+          <p className="page-note">
+            {feed === "following"
+              ? !me
+                ? "Sign in to follow collectors."
+                : following.length
+                  ? "The people you follow have not set up a profile yet."
+                  : "You are not following anyone yet. Switch to All to find collectors."
+              : "No other profiles yet. Set up your profile and share your link with friends."}
+          </p>
         )}
       </section>
     </div>
