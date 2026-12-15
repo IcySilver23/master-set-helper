@@ -13,6 +13,7 @@ import {
   toggleOwned,
   toggleWant,
 } from "./lib/collection";
+import { refreshShelves } from "./lib/community";
 import { num } from "./lib/format";
 import { previewForSet, previewForSpecies, previewForTrainer, trackedSet, trackedSpecies, trackedTrainer } from "./lib/preview";
 import { href, useRoute } from "./lib/router";
@@ -37,7 +38,7 @@ const NAV: { key: string; label: string; icon: IconName; href: string; match: st
 export default function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [store, setStore] = useState<Store>(loadStore);
+  const [store, setStore] = useState<Store>(() => refreshShelves(loadStore()));
   const route = useRoute();
   const routeKey = useRef("");
   const currentKey = JSON.stringify(route);

@@ -1,4 +1,4 @@
-import type { ListRule, MasterList } from "./types";
+import type { ListRule, MasterList, Store } from "./types";
 import { defaultConfig, makeId } from "./collection";
 
 export interface CommunitySet {
@@ -366,4 +366,36 @@ export function listFromCommunity(set: CommunitySet): MasterList {
     config: defaultConfig(set.accent),
     createdAt: Date.now(),
   };
+}
+
+/**
+ * A saved shelf copy follows the shelf as it is now. When a shelf gains or
+ * changes cards, the saved list shows the new cards and keeps its own progress,
+ * layout and accent.
+ */
+export function refreshShelves(store: Store): Store {
+  let changed = false;
+  const lists = store.lists.map((list) => {
+    if (!list.recipeId) return list;
+    const pick = COMMUNITY.find((entry) => entry.id === list.recipeId);
+    if (!pick) return list;
+    const fresh = listFromCommunity(pick);
+    const next: MasterList = {
+      ...list,
+      kind: fresh.kind,
+      title: fresh.title,
+      subtitle: fresh.subtitle,
+      description: fresh.description,
+      author: fresh.author,
+      likes: fresh.likes,
+      setId: fresh.setId,
+      dex: fresh.dex,
+      names: fresh.names,
+      series: fresh.series,
+      rule: fresh.rule,
+    };
+    if (JSON.stringify(next) !== JSON.stringify(list)) changed = true;
+    return next;
+  });
+  return changed ? { ...store, lists } : store;
 }
