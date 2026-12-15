@@ -105,7 +105,30 @@ for (const row of catalog.cards) {
   rawNameByKey.set(key, String(row[2] ?? ""));
 }
 
-// TCGplayer sells these sets under another name, or two halves as one group.
+// Cards whose TCGplayer product sits outside their set's group, or whose group
+// number points at the wrong printing. TCGdex gives the product id of these
+// two; the third shares its number with another card.
+const PRODUCT_OVERRIDE = {
+  "mep-28": 681244, // Celebratory Fanfare, the regular promo, not the Asia Championship print
+  "mep-Museum": 678659, // Pikachu at the Museum, kept under Jumbo Cards on TCGplayer
+};
+
+// The price of one product, from TCGplayer's own product record. It serves the
+// few cards that TCGCSV does not list.
+async function productPrice(id) {
+  try {
+    const res = await fetch(`https://mp-search-api.tcgplayer.com/v1/product/${id}/details`, {
+      headers: { accept: "application/json", "User-Agent": HEADERS["User-Agent"] },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const value = data.marketPrice ?? data.medianPrice ?? data.lowestPrice;
+    return typeof value === "number" && value > 0 ? cents(value) : null;
+  } catch {
+    return null;
+  }
+}
+
 // TCGplayer sells a small set inside a set as its own group, with the main
 // name first and a word such as "Radiant Collection" after it. Only these
 // words mark a second half of the same set.
@@ -323,6 +346,9 @@ for (const set of needs) {
   for (const hit of numberByProduct.values()) {
     if (hit.id && links[hit.key] === undefined) links[hit.key] = hit.id;
   }
+  // A pinned product wins over the one the group number gave.
+  const pinned = Object.entries(PRODUCT_OVERRIDE).filter(([key]) => known.get(set.id)?.has(key));
+  for (const [key, id] of pinned) links[key] = id;
 
   const rows = {};
   for (const price of prices) {
@@ -334,6 +360,14 @@ for (const set of needs) {
     if (typeof value !== "number" || value <= 0) continue;
     if (!rows[cardKey]) rows[cardKey] = {};
     if (rows[cardKey][kind] === undefined || value < rows[cardKey][kind]) rows[cardKey][kind] = cents(value);
+  }
+
+  // A pinned product that sits in no group still has a price of its own.
+  for (const [key, id] of pinned) {
+    if (rows[key]) continue;
+    const value = await productPrice(id);
+    if (value) rows[key] = { promo: value };
+    await sleep(WAIT);
   }
 
   const path = `${OUT}/${set.id}.json`;
