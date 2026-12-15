@@ -228,8 +228,8 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
       <section className="section">
         <div className="section-head">
           <div>
-            <h2>Community picks</h2>
-            <p>Popular master sets from the community shelf.</p>
+            <h2>Official picks</h2>
+            <p>Lists made by Master Set Helper.</p>
           </div>
           <a className="link" href={href.community}>
             All lists <Icon name="right" size={14} />
@@ -241,15 +241,22 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
             return (
               <article className="community-card panel" key={pick.id}>
                 <div className="community-top">
-                  <Chip tone="accent">
-                    {pick.kind === "species"
-                      ? "Pokémon"
-                      : pick.kind === "trainer"
-                        ? "Trainers"
-                        : pick.kind === "recipe"
-                          ? "Subset"
-                          : "Era"}
-                  </Chip>
+                  <div className="community-tags">
+                    <Chip tone="accent">
+                      {pick.kind === "species"
+                        ? "Pokémon"
+                        : pick.kind === "trainer"
+                          ? "Trainers"
+                          : pick.kind === "recipe"
+                            ? "Subset"
+                            : "Era"}
+                    </Chip>
+                    {pick.official ? (
+                      <Chip className="chip-official">
+                        <Icon name="check" size={11} /> Official
+                      </Chip>
+                    ) : null}
+                  </div>
                   <span className="likes">
                     <Icon name="star-fill" size={12} /> {pick.likes}
                   </span>

@@ -120,11 +120,11 @@ export function Community({ catalog, store, updateStore, account, shelves: share
       <section className="section">
         <div className="section-head">
           <div>
-            <h2>Curated shelves</h2>
+            <h2>Official lists</h2>
             <p>
               {shelves.length === COMMUNITY.length
-                ? `${num(COMMUNITY.length)} lists the community keeps coming back to.`
-                : `${num(shelves.length)} of ${num(COMMUNITY.length)} lists.`}
+                ? `Made by Master Set Helper. ${num(COMMUNITY.length)} lists for your binder.`
+                : `${num(shelves.length)} of ${num(COMMUNITY.length)} official lists.`}
             </p>
           </div>
         </div>
@@ -147,15 +147,22 @@ export function Community({ catalog, store, updateStore, account, shelves: share
           {recipes.map(({ pick, stats, added, cards }) => (
             <article className="community-card panel" key={pick.id}>
               <div className="community-top">
-                <Chip tone="accent">
-                  {pick.kind === "species"
-                    ? "Pokémon"
-                    : pick.kind === "trainer"
-                      ? "Trainers"
-                      : pick.kind === "recipe"
-                        ? "Subset"
-                        : "Era"}
-                </Chip>
+                <div className="community-tags">
+                  <Chip tone="accent">
+                    {pick.kind === "species"
+                      ? "Pokémon"
+                      : pick.kind === "trainer"
+                        ? "Trainers"
+                        : pick.kind === "recipe"
+                          ? "Subset"
+                          : "Era"}
+                  </Chip>
+                  {pick.official ? (
+                    <Chip className="chip-official">
+                      <Icon name="check" size={11} /> Official
+                    </Chip>
+                  ) : null}
+                </div>
                 <span className="likes">
                   <Icon name="star-fill" size={12} /> {num(pick.likes)}
                 </span>

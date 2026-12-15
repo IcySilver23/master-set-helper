@@ -17,11 +17,16 @@ export interface CommunitySet {
   rule?: ListRule;
   /** Card keys of a custom list. */
   keys?: string[];
+  /** True for a built-in list made by the site, not by a user. */
+  official?: boolean;
   /** True for a list a person uploaded, not a built-in shelf. */
   uploaded?: boolean;
   /** The user id of the person who uploaded the list, when known. */
   ownerId?: string;
 }
+
+/** The author name shown on lists the site made itself. */
+export const OFFICIAL_AUTHOR = "Master Set Helper";
 
 const range = (start: number, end: number) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
@@ -32,7 +37,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "Every Kanto Pokémon in the Scarlet & Violet era",
     description:
       "All 151 Kanto species from Scarlet & Violet sets, printing by printing. The 151 set and Paldean Fates do the heavy lifting, but every modern Kanto card counts.",
-    author: "Professor Binder",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 412,
     accent: "violet",
     kind: "species",
@@ -45,7 +51,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "Nine evolutions, every printing",
     description:
       "Eevee and all eight Eeveelutions across every era. Alt arts, ex cards, and the vintage Eevee promos all live here.",
-    author: "UmbreonOnly",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 289,
     accent: "bloom",
     kind: "species",
@@ -57,7 +64,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The mascot in all his printings",
     description:
       "Base Set Pikachu through the latest special illustration rare. The classic single-species master set, and the one most binders start with.",
-    author: "Volt Tackle",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 356,
     accent: "ember",
     kind: "species",
@@ -69,7 +77,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "Every Charizard card ever printed",
     description:
       "From Base Set to the newest Mega Evolution sets. The most hunted master set in the hobby, with the deepest list of variants.",
-    author: "DragonVault",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 501,
     accent: "ember",
     kind: "species",
@@ -81,7 +90,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "All 25 main and promo sets of the era",
     description:
       "The full Sword & Shield run, from Sword & Shield base through Crown Zenith and the Galarian Gallery. Follow the print run end to end.",
-    author: "Era Keeper",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 198,
     accent: "tide",
     kind: "era",
@@ -93,7 +103,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The modern era, every set",
     description:
       "Every Scarlet & Violet set so far, including the special sets and promos. Built to grow as new sets come out.",
-    author: "Era Keeper",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 233,
     accent: "violet",
     kind: "era",
@@ -105,7 +116,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "Brock, Misty, Sabrina and the rest",
     description:
       "Every Trainer card tied to the eight Kanto gym leaders, from the Gym Heroes era to modern full arts.",
-    author: "Binder League",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 142,
     accent: "moss",
     kind: "trainer",
@@ -117,7 +129,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "Every rainbow rare from Sun & Moon to today",
     description:
       "The rainbow secret rare of every set that has one. One shelf for the cards most collectors chase last.",
-    author: "Prism Binder",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 268,
     accent: "violet",
     kind: "recipe",
@@ -129,7 +142,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The two mini sets inside Generations and Legendary Treasures",
     description:
       "Every RC-numbered card. These shiny mini sets came one per booster pack and sit apart from the main set numbers.",
-    author: "Shiny Shelf",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 176,
     accent: "bloom",
     kind: "recipe",
@@ -141,7 +155,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "One Radiant card per set, from Astral Radiance on",
     description:
       "The silver-bordered Radiant cards. Each set had a small number of them, so the list stays short and sharp.",
-    author: "Radiant Row",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 154,
     accent: "ember",
     kind: "recipe",
@@ -153,7 +168,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The four Sword & Shield galleries",
     description:
       "Brilliant Stars through Silver Tempest. Every Trainer Gallery card that closed out a Sword & Shield set.",
-    author: "Gallery Keeper",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 189,
     accent: "tide",
     kind: "recipe",
@@ -165,7 +181,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "Hidden Fates and Shining Fates, every shiny",
     description:
       "The two Shiny Vault mini sets in full. The shiny Charizard from Hidden Fates is the card most people stop at.",
-    author: "Shiny Shelf",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 241,
     accent: "violet",
     kind: "recipe",
@@ -177,7 +194,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The full-art chase cards of the modern era",
     description:
       "Every Special Illustration Rare in the app, from Scarlet & Violet base set to the newest release. The art shelf.",
-    author: "Art Binder",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 322,
     accent: "bloom",
     kind: "recipe",
@@ -189,7 +207,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The one-per-deck Trainer cards",
     description:
       "Every ACE SPEC Trainer, old and new. Each deck can hold only one, so these cards stay in demand.",
-    author: "Deck Lab",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 118,
     accent: "mono",
     kind: "recipe",
@@ -201,7 +220,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The reprint mini sets of Celebrations and the 30th set",
     description:
       "Both Classic Collections in one shelf. Base Set art on modern cards, with the original card numbers kept.",
-    author: "Era Keeper",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 205,
     accent: "moss",
     kind: "recipe",
@@ -213,7 +233,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The card that came inside each Elite Trainer Box",
     description:
       "Sword & Shield and Scarlet & Violet boxes that held a promo card. Cards from boxes too new for the app wait until the next data update.",
-    author: "Box Opener",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 231,
     accent: "tide",
     kind: "recipe",
@@ -249,7 +270,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The 27 starter promos of the 30th Celebration",
     description:
       "One trio for each of the nine regions, from Bulbasaur to Quaxly. These are the promo cards of the 30th Celebration card sets, numbered 037 to 063.",
-    author: "Starter Set",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 164,
     accent: "moss",
     kind: "recipe",
@@ -261,7 +283,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The gold-bordered cards past the set number",
     description:
       "Every gold card from Black & White to today. The old sets call them Rare Secret, the new sets call them Hyper Rare.",
-    author: "Gold Binder",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 287,
     accent: "ember",
     kind: "recipe",
@@ -273,7 +296,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The full-art cards of the Scarlet & Violet era",
     description:
       "Every Illustration Rare in the app. The art cards that sit just past the set number in each modern set.",
-    author: "Art Binder",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 341,
     accent: "bloom",
     kind: "recipe",
@@ -285,7 +309,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "One prism card per Sun & Moon set",
     description:
       "Every Prism Star card, from Ultra Sun to Team Up. Each one goes to the discard pile when it leaves play.",
-    author: "Prism Binder",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 132,
     accent: "tide",
     kind: "recipe",
@@ -297,7 +322,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "Every shiny card, from Call of Legends on",
     description:
       "The shiny cards of the Shiny Vault sets and the shiny rares of the older eras, all on one shelf.",
-    author: "Shiny Shelf",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 258,
     accent: "violet",
     kind: "recipe",
@@ -309,7 +335,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The colourful trio of the Sword & Shield era",
     description:
       "Every Amazing Rare. These short sets gave one colourful card to each type.",
-    author: "Colour Keeper",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 96,
     accent: "bloom",
     kind: "recipe",
@@ -321,7 +348,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The Diamond & Pearl era upgrades",
     description:
       "Every LV.X card. They level up a Pokémon already in play, and they carry the big art of that era.",
-    author: "Era Keeper",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 143,
     accent: "mono",
     kind: "recipe",
@@ -333,7 +361,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The strong cards of the HeartGold & SoulSilver era",
     description:
       "Every Prime card. The diamond pattern and the two attacks made these the chase cards of 2010 and 2011.",
-    author: "Era Keeper",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 118,
     accent: "moss",
     kind: "recipe",
@@ -345,7 +374,8 @@ export const COMMUNITY: CommunitySet[] = [
     subtitle: "The shining stars of the EX era",
     description:
       "Every Gold Star card, from EX Team Rocket Returns to Power Keepers. One star card came in a case of cards.",
-    author: "Star Chaser",
+    author: OFFICIAL_AUTHOR,
+    official: true,
     likes: 304,
     accent: "ember",
     kind: "recipe",
@@ -369,6 +399,7 @@ export function listFromCommunity(set: CommunitySet): MasterList {
     keys: set.keys,
     rule: set.rule,
     recipeId: set.id,
+    official: set.official,
     exclude: [],
     config: defaultConfig(set.accent),
     createdAt: Date.now(),
@@ -457,6 +488,7 @@ export function refreshShelves(store: Store): Store {
       series: fresh.series,
       keys: fresh.keys,
       rule: fresh.rule,
+      official: fresh.official,
     };
     if (JSON.stringify(next) !== JSON.stringify(list)) changed = true;
     return next;

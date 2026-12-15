@@ -98,6 +98,8 @@ export interface MasterList {
   keys?: string[];
   rule?: ListRule;
   recipeId?: string;
+  /** True for a built-in list made by the site, not by a user. */
+  official?: boolean;
   exclude: string[];
   config: ListConfig;
   createdAt: number;

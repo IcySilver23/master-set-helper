@@ -1,5 +1,5 @@
 import { href } from "../lib/router";
-import { accentStyle, Bar, Ring } from "./ui";
+import { accentStyle, Bar, Icon, Ring } from "./ui";
 import { kindLabel } from "../lib/props";
 import { num, pct } from "../lib/format";
 import { money } from "../lib/prices";
@@ -19,7 +19,14 @@ export function ListCard({ list, stats, cost = null }: { list: MasterList; stats
   return (
     <a className="list-card" href={href.list(list.id)} style={accentStyle(list.config.accent)}>
       <div className="list-card-top">
-        <span className="list-kind">{kindLabel(list.kind)}</span>
+        <div className="list-card-tags">
+          <span className="list-kind">{kindLabel(list.kind)}</span>
+          {list.official ? (
+            <span className="chip chip-official">
+              <Icon name="check" size={10} /> Official
+            </span>
+          ) : null}
+        </div>
         <Ring value={value} size={52} stroke={4.5} />
       </div>
       <h3>{list.title}</h3>

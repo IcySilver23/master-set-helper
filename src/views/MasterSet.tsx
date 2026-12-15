@@ -302,6 +302,11 @@ export function MasterSet({
               <Chip>{num(stats.cards)} cards</Chip>
               <Chip>{num(stats.slots)} printings</Chip>
               {list.config.promos || list.config.split ? <Chip tone="accent">Grandmaster</Chip> : null}
+              {list.official ? (
+                <Chip className="chip-official">
+                  <Icon name="check" size={11} /> Official
+                </Chip>
+              ) : null}
               {list.author ? <Chip tone="accent">by {list.author}</Chip> : null}
             </div>
             {list.description ? <p className="master-desc">{list.description}</p> : null}
