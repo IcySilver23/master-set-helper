@@ -1,14 +1,16 @@
+import CARD_CAMEOS from "./card-cameos.json";
+import { TRAINER_PEOPLE } from "./people";
+
 /**
  * Cards where a character stands in the art, while the card's own name is
- * something else. Each key is a character name in TRAINER_PEOPLE. Most are
- * Trainer card names in the catalog; May has no English Trainer card, so her
- * two art cards are the reason she appears on the Trainers tab. Each value
+ * something else. Each key is a character name in TRAINER_PEOPLE. Each value
  * lists the card keys of the art cards.
  *
- * Only cards checked in the art itself, or named on a Bulbapedia card page as
- * "featured in the illustration", are here.
+ * CHECKED_CAMEOS holds cards checked in the art itself, or named on a
+ * Bulbapedia card page as "featured in the illustration". Card Cameos adds
+ * the rest of its English Trainer cameo lists (see scripts/build-cameo-data.mjs).
  */
-export const TRAINER_CAMEOS: Record<string, string[]> = {
+const CHECKED_CAMEOS: Record<string, string[]> = {
   N: ["sm12-157", "sm12-222", "sm12-259", "swsh9tg-TG05"],
   Lillie: ["sm12-75", "sm12-216", "sm12-254", "cel25-13", "cel25-14", "cel25-15", "cel25-21"],
   Cynthia: ["sm5-99", "sm6-62", "swsh10tg-TG23", "swsh12pt5-131", "swsh12pt5-149"],
@@ -49,3 +51,20 @@ export const TRAINER_CAMEOS: Record<string, string[]> = {
   Wallace: ["swsh12tg-TG02"],
   Zinnia: ["swsh12tg-TG29"],
 };
+
+function mergeCameos(): Record<string, string[]> {
+  const people = new Set(TRAINER_PEOPLE);
+  const merged: Record<string, string[]> = {};
+  const sources: Record<string, string[]>[] = [CHECKED_CAMEOS, CARD_CAMEOS as Record<string, string[]>];
+  for (const source of sources) {
+    for (const [name, keys] of Object.entries(source)) {
+      if (!people.has(name)) continue;
+      const set = new Set(merged[name] ?? []);
+      for (const key of keys) set.add(key);
+      merged[name] = [...set];
+    }
+  }
+  return merged;
+}
+
+export const TRAINER_CAMEOS: Record<string, string[]> = mergeCameos();

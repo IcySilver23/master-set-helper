@@ -8,6 +8,7 @@ export type IconName =
   | "layers"
   | "ball"
   | "users"
+  | "brush"
   | "sparkle"
   | "sliders"
   | "search"
@@ -51,6 +52,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M3.5 20c0-3.2 2.5-5.4 5.5-5.4s5.5 2.2 5.5 5.4" />
       <path d="M16 5.2a3.2 3.2 0 0 1 0 6.1" />
       <path d="M17.5 14.9c1.9.5 3.2 2.2 3.2 4.6" />
+    </>
+  ),
+  brush: (
+    <>
+      <path d="M14.5 4.5 19.5 9.5 8.5 20.5 3.5 20.5 3.5 15.5z" />
+      <path d="m12.5 6.5 5 5" />
     </>
   ),
   sparkle: (

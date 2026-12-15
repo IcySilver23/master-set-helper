@@ -99,8 +99,8 @@ export function MySets({ catalog, store }: ViewProps) {
           <span className="eyebrow">My sets</span>
           <h1>Your followed sets</h1>
           <p>
-            Every set, Pokémon, Trainer and community list you follow, with its progress. Add more from the Sets,
-            Pokémon, Trainers and Community tabs.
+            Every set, Pokémon, Trainer, illustrator and community list you follow, with its progress. Add more from
+            the Sets, Pokémon, Trainers, Illustrators and Community tabs.
           </p>
         </div>
       </header>
@@ -171,7 +171,7 @@ export function MySets({ catalog, store }: ViewProps) {
       ) : (
         <div className="panel empty">
           <h3>No sets yet</h3>
-          <p>Follow a set, a Pokémon, a Trainer or a community list to start tracking it here.</p>
+          <p>Follow a set, a Pokémon, a Trainer, an illustrator or a community list to start tracking it here.</p>
           <a className="btn primary" href={href.sets}>
             Browse sets
           </a>

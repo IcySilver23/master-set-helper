@@ -129,6 +129,18 @@ export function MasterSet({
     [catalog, list.kind, list.setId],
   );
 
+  // Count the cameo cards the list would hold with the option on. This uses
+  // listCards so hidden cards and switched-off printings match the list.
+  const cameoCount = useMemo(() => {
+    if (list.kind !== "species") return 0;
+    const probe: MasterList = list.config.cameo ? list : { ...list, config: { ...list.config, cameo: true } };
+    const keys = new Set<string>();
+    for (const entry of listCards(catalog, probe, store)) {
+      if (entry.cameo) keys.add(entry.card.key);
+    }
+    return keys.size;
+  }, [catalog, list, store.overrides]);
+
   const base = useMemo(() => entries.filter((entry) => !entry.isSecret), [entries]);
   const baseOwned = useMemo(() => base.filter((entry) => isOwnedAny(entry, store)).length, [base, store]);
 
@@ -217,7 +229,9 @@ export function MasterSet({
         ? href.pokemon
         : list.kind === "trainer"
           ? href.trainers
-          : href.community;
+          : list.kind === "illustrator"
+            ? href.illustrators
+            : href.community;
 
   const toggleVariant = (key: string, variant: string) => actions.toggleOwned(key, variant);
 
@@ -302,6 +316,9 @@ export function MasterSet({
               <Chip>{num(stats.cards)} cards</Chip>
               <Chip>{num(stats.slots)} printings</Chip>
               {list.config.promos || list.config.split ? <Chip tone="accent">Grandmaster</Chip> : null}
+              {list.kind === "species" && list.config.cameo && cameoCount ? (
+                <Chip tone="accent">{num(cameoCount)} cameos</Chip>
+              ) : null}
               {list.official ? (
                 <Chip tone="official">
                   <Icon name="check" size={11} /> Official
@@ -546,6 +563,30 @@ export function MasterSet({
                 <em>{num(stats.slots)}</em>
               </button>
             </div>
+
+            {list.kind === "species" ? (
+              <div className="config-group">
+                <h4>Secondary cards</h4>
+                <p className="config-note">
+                  Cards where this Pokémon stands in the art while another card is the subject. Off by default.
+                </p>
+                <button
+                  type="button"
+                  className={`toggle-row${list.config.cameo ? " on" : ""}`}
+                  onClick={() =>
+                    tracked &&
+                    updateStore((state) =>
+                      patchListConfig(state, list.id, { cameo: !list.config.cameo }),
+                    )
+                  }
+                  disabled={!tracked || cameoCount === 0}
+                >
+                  <span className={`switch${list.config.cameo ? " on" : ""}`} />
+                  <span>Include cameo cards</span>
+                  <em>{num(cameoCount)}</em>
+                </button>
+              </div>
+            ) : null}
 
             <div className="config-group">
               <h4>This list</h4>

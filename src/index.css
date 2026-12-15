@@ -1961,6 +1961,17 @@ h3 {
   flex: none;
 }
 
+.row-cameo {
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 999px;
+  padding: 1px 6px;
+  flex: none;
+}
+
 .row-sub {
   display: flex;
   align-items: center;

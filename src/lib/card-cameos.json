@@ -1,0 +1,863 @@
+{
+ "Ace Trainer": [
+  "swsh12tg-TG09"
+ ],
+ "Acerola": [
+  "sm12-245",
+  "swsh9tg-TG16",
+  "swsh9tg-TG17"
+ ],
+ "Adaman": [
+  "swsh12pt5-130",
+  "swsh12pt5-148"
+ ],
+ "Aether Foundation Employee": [
+  "sm4-68",
+  "sm4-71",
+  "smp-SM75"
+ ],
+ "Akari": [
+  "swsh10-5",
+  "swsh11tg-TG05",
+  "swsh12pt5-130",
+  "swsh12pt5-148"
+ ],
+ "Amarys": [
+  "sv7-172"
+ ],
+ "Archer": [
+  "neo4-103",
+  "sv10-191",
+  "sv10-208",
+  "sv10-229",
+  "sv10-238"
+ ],
+ "Arezu": [
+  "swsh12pt5gg-GG57"
+ ],
+ "Ariana": [
+  "neo4-103",
+  "sv10-200",
+  "sv10-238"
+ ],
+ "Artist": [
+  "swsh12tg-TG10"
+ ],
+ "Arven": [
+  "sv1-218",
+  "sv10-205",
+  "sv10-218",
+  "sv10-235",
+  "sv8pt5-109",
+  "sv8pt5-137"
+ ],
+ "Ash": [
+  "smp-SM108",
+  "smp-SM109",
+  "smp-SM110",
+  "smp-SM111",
+  "smp-SM112",
+  "smp-SM113",
+  "smp-SM114"
+ ],
+ "Atticus": [
+  "sv4pt5-236"
+ ],
+ "Barry": [
+  "dp1-113",
+  "dp3-124",
+  "swsh12pt5-131",
+  "swsh12pt5-149",
+  "swsh9-120"
+ ],
+ "Bea": [
+  "swsh10tg-TG07",
+  "swsh4-88"
+ ],
+ "Bede": [
+  "swsh12tg-TG17",
+  "swsh12tg-TG23",
+  "swsh9-140"
+ ],
+ "Beni": [
+  "swsh11tg-TG19"
+ ],
+ "Bill": [
+  "swsh9tg-TG11"
+ ],
+ "Black Belt": [
+  "swsh12tg-TG08"
+ ],
+ "Blaine": [
+  "ecard1-138",
+  "ex15-73",
+  "ex7-83",
+  "gym2-124",
+  "sm7-127",
+  "sm7-163",
+  "xyp-XY209"
+ ],
+ "Blue": [
+  "swsh9tg-TG01",
+  "swsh9tg-TG02",
+  "swsh9tg-TG04"
+ ],
+ "Briar": [
+  "sv8pt5-174"
+ ],
+ "Brock": [
+  "gym2-112",
+  "xyp-XY203"
+ ],
+ "Bug Catcher": [
+  "swsh12tg-TG12"
+ ],
+ "Bugsy": [
+  "swsh11tg-TG12",
+  "swsh11tg-TG13"
+ ],
+ "Cabbie": [
+  "swsh12tg-TG18",
+  "swsh12tg-TG19",
+  "swsh3-156"
+ ],
+ "Café Master": [
+  "swsh9-71",
+  "swsh9tg-TG08"
+ ],
+ "Calaba": [
+  "swsh12pt5gg-GG63"
+ ],
+ "Canari": [
+  "me3-85"
+ ],
+ "Candice": [
+  "swsh12-43"
+ ],
+ "Carmen": [
+  "sv4pt5-236"
+ ],
+ "Carmine": [
+  "sv8pt5-174"
+ ],
+ "Cheren": [
+  "sm12-248",
+  "swsh11tg-TG11"
+ ],
+ "Clair": [
+  "swsh10tg-TG03"
+ ],
+ "Clay": [
+  "sm12-246"
+ ],
+ "Cogita": [
+  "swsh11tg-TG18"
+ ],
+ "Courtney": [
+  "cel25-17",
+  "dc1-15",
+  "dc1-29"
+ ],
+ "Crispin": [
+  "sv7-172"
+ ],
+ "Cynthia": [
+  "me2pt5-244",
+  "sm5-99",
+  "sm6-62",
+  "sv10-184",
+  "sv10-215",
+  "sv10-232",
+  "sv10-241",
+  "svp-204",
+  "swsh10tg-TG23",
+  "swsh12pt5-131",
+  "swsh12pt5-149"
+ ],
+ "Cyrus": [
+  "sm12-238",
+  "sm5-72",
+  "sm5-73"
+ ],
+ "Dawn": [
+  "dp5-83",
+  "sm12-239",
+  "swsh12pt5-131",
+  "swsh12pt5-149"
+ ],
+ "Dendra": [
+  "sv4-259"
+ ],
+ "Diamond Clan Member": [
+  "swsh10-105"
+ ],
+ "Diantha": [
+  "swsh12tg-TG05"
+ ],
+ "Doctor": [
+  "swsh10tg-TG05"
+ ],
+ "Dot": [
+  "svp-500"
+ ],
+ "Drayton": [
+  "sv7-172"
+ ],
+ "Dulse": [
+  "sm6-114",
+  "sm6-131"
+ ],
+ "Elesa": [
+  "swsh12tg-TG03"
+ ],
+ "Eri": [
+  "sv4pt5-236"
+ ],
+ "Erika": [
+  "gym1-111",
+  "gym1-99",
+  "me2pt5-218",
+  "sm12-211",
+  "sm12-250",
+  "sm12-4",
+  "xyp-XY206"
+ ],
+ "Ethan": [
+  "col1-77",
+  "ecard1-138",
+  "ex15-73",
+  "ex7-83",
+  "hgss1-90",
+  "me2pt5-222",
+  "sm7-127",
+  "sm7-163",
+  "sv10-190",
+  "sv10-209",
+  "sv10-230",
+  "sv10-239",
+  "swsh7-143",
+  "swsh7-200",
+  "swsh7-222"
+ ],
+ "Fisher": [
+  "neo3-65",
+  "swsh12-186",
+  "swsh8-70",
+  "swsh9tg-TG03",
+  "xy7-21",
+  "xyp-XY60"
+ ],
+ "Flannery": [
+  "sm12-237"
+ ],
+ "Florian": [
+  "sv8pt5-109",
+  "sv8pt5-137"
+ ],
+ "Friede": [
+  "svp-500"
+ ],
+ "Gabby": [
+  "ex15-82",
+  "ex3-88",
+  "pop2-11",
+  "sm7-149",
+  "sm7-167"
+ ],
+ "Gaeric": [
+  "swsh12pt5gg-GG63"
+ ],
+ "Gardenia": [
+  "swsh11tg-TG02"
+ ],
+ "Giacomo": [
+  "mep-63",
+  "sv4pt5-236"
+ ],
+ "Ginkgo Guild Member": [
+  "swsh10-6"
+ ],
+ "Giovanni": [
+  "base5-73",
+  "base6-105",
+  "basep-17",
+  "me2pt5-239",
+  "me2pt5-281",
+  "sm10-85",
+  "sm10-94",
+  "sv10-203",
+  "sv10-213",
+  "sv10-216",
+  "sv10-219",
+  "sv10-231",
+  "sv10-233",
+  "sv10-240",
+  "xyp-XY210"
+ ],
+ "Gladion": [
+  "sm12-184",
+  "sm12-227",
+  "sm12-262"
+ ],
+ "Gloria": [
+  "swsh10tg-TG20",
+  "swsh12tg-TG23",
+  "swsh9-140",
+  "swsh9tg-TG18",
+  "swsh9tg-TG19"
+ ],
+ "Gordie": [
+  "swsh12pt5gg-GG64"
+ ],
+ "Grimsley": [
+  "swsh9tg-TG10"
+ ],
+ "Hironobu Yoshida": [
+  "swsh12pt5-123",
+  "swsh9-71"
+ ],
+ "Hop": [
+  "me2pt5-237",
+  "sv9-170",
+  "sv9-176",
+  "sv9-186",
+  "swsh10tg-TG21",
+  "swsh10tg-TG22",
+  "swsh12pt5-134",
+  "swsh12tg-TG23",
+  "swsh9-140"
+ ],
+ "Imakuni?": [
+  "neo4-100",
+  "xy12-112"
+ ],
+ "Ingo": [
+  "swsh12pt5gg-GG63"
+ ],
+ "Iono": [
+  "me2pt5-231",
+  "me2pt5-279",
+  "sv9-163",
+  "sv9-172",
+  "sv9-183",
+  "sv9-188",
+  "svp-194"
+ ],
+ "Irida": [
+  "swsh12pt5-130",
+  "swsh12pt5-148"
+ ],
+ "Iron-Masked Marauder": [
+  "bp-4",
+  "bp-5"
+ ],
+ "Iscan": [
+  "swsh12pt5gg-GG57"
+ ],
+ "Janine": [
+  "sm10-40",
+  "swsh9tg-TG09"
+ ],
+ "Jasmine": [
+  "ex10-86",
+  "sm12-247",
+  "swsh10tg-TG11"
+ ],
+ "Jessie & James": [
+  "base5-15",
+  "base5-71",
+  "cel25c-15",
+  "ex7-111",
+  "sm115-27",
+  "sm115-29",
+  "xy12-113"
+ ],
+ "Johanna": [
+  "dp5-83"
+ ],
+ "Juliana": [
+  "sv4pt5-235",
+  "sv8pt5-109",
+  "sv8pt5-137"
+ ],
+ "Kabu": [
+  "swsh11tg-TG14",
+  "swsh11tg-TG15"
+ ],
+ "Kali": [
+  "swsh9tg-TG07"
+ ],
+ "Kamado": [
+  "swsh11tg-TG10"
+ ],
+ "Karen": [
+  "swsh9tg-TG22",
+  "swsh9tg-TG23",
+  "xy9-96"
+ ],
+ "Kitakami Ogre Clan": [
+  "sv6-218"
+ ],
+ "Kofu": [
+  "sv7-45"
+ ],
+ "Koga": [
+  "xyp-XY207"
+ ],
+ "Kouichi Ooyama": [
+  "xy12-109"
+ ],
+ "Lana": [
+  "sm12-240"
+ ],
+ "Lance": [
+  "swshp-SWSH133"
+ ],
+ "Larry": [
+  "me2pt5-249"
+ ],
+ "Leon": [
+  "swsh11tg-TG03",
+  "swsh4-25",
+  "swsh7-143",
+  "swsh7-200",
+  "swsh7-222"
+ ],
+ "Lian": [
+  "swsh10tg-TG08",
+  "swsh12pt5gg-GG63"
+ ],
+ "Liko": [
+  "svp-191",
+  "svp-500"
+ ],
+ "Lillie": [
+  "cel25-13",
+  "cel25-14",
+  "cel25-15",
+  "cel25-21",
+  "me2pt5-280",
+  "sm12-216",
+  "sm12-254",
+  "sm12-75",
+  "sv9-164",
+  "sv9-173",
+  "sv9-184",
+  "svp-195"
+ ],
+ "Lisia": [
+  "swsh12tg-TG11"
+ ],
+ "Lt. Surge": [
+  "gym1-118",
+  "sm12-242",
+  "xyp-XY205"
+ ],
+ "Lucas": [
+  "swsh12pt5-131",
+  "swsh12pt5-149"
+ ],
+ "Lysandre": [
+  "sm6-19"
+ ],
+ "Mai": [
+  "swsh10tg-TG06",
+  "swsh12pt5gg-GG57"
+ ],
+ "Mani": [
+  "swsh11tg-TG01"
+ ],
+ "Marnie": [
+  "me2pt5-287",
+  "svp-206",
+  "swsh12tg-TG23",
+  "swsh7-143",
+  "swsh7-200",
+  "swsh7-222",
+  "swsh9-140",
+  "swshp-SWSH287",
+  "swshp-SWSH288",
+  "swshp-SWSH290"
+ ],
+ "Matt": [
+  "cel25-3",
+  "dc1-25",
+  "dc1-6"
+ ],
+ "May": [
+  "swsh12tg-TG14",
+  "swsh12tg-TG15"
+ ],
+ "Mela": [
+  "sv4pt5-236"
+ ],
+ "Melli": [
+  "swsh12pt5gg-GG57"
+ ],
+ "Melony": [
+  "swsh10tg-TG04",
+  "swsh6-29"
+ ],
+ "Milo": [
+  "swsh10tg-TG02"
+ ],
+ "Miss Fortune Sisters": [
+  "swsh11-164",
+  "swsh11-194",
+  "swsh11-209",
+  "swsh11tg-TG06"
+ ],
+ "Misty": [
+  "col1-77",
+  "gym1-57",
+  "gym2-121",
+  "hgss1-90",
+  "sm11-36",
+  "sv10-193",
+  "sv10-194",
+  "swsh10tg-TG13",
+  "xy9-28",
+  "xyp-XY204"
+ ],
+ "Mohn": [
+  "sm5-153a"
+ ],
+ "Morty": [
+  "swsh9tg-TG06"
+ ],
+ "Mustard": [
+  "swsh9tg-TG20",
+  "swsh9tg-TG21"
+ ],
+ "N": [
+  "me2pt5-286",
+  "mep-31",
+  "sm12-157",
+  "sm12-222",
+  "sm12-259",
+  "sv9-167",
+  "sv9-175",
+  "sv9-185",
+  "sv9-189",
+  "svp-189",
+  "swsh9tg-TG05"
+ ],
+ "Nate": [
+  "bw11-39"
+ ],
+ "Nemona": [
+  "sv8pt5-109",
+  "sv8pt5-137"
+ ],
+ "Nessa": [
+  "swsh4-39"
+ ],
+ "Opal": [
+  "swsh12tg-TG17"
+ ],
+ "Ortega": [
+  "sv4pt5-236"
+ ],
+ "Palina": [
+  "swsh12pt5gg-GG63"
+ ],
+ "Pearl Clan Member": [
+  "swsh10-47"
+ ],
+ "Penny": [
+  "sv4pt5-236",
+  "sv8pt5-109",
+  "sv8pt5-137"
+ ],
+ "Peony": [
+  "swsh10tg-TG14",
+  "swsh10tg-TG15"
+ ],
+ "Perrin": [
+  "sv6-181"
+ ],
+ "Petrel": [
+  "hgss3-78",
+  "sv10-199",
+  "sv10-238"
+ ],
+ "Phoebe": [
+  "swsh11tg-TG07"
+ ],
+ "Piers": [
+  "swsh10tg-TG10"
+ ],
+ "Poké Fan": [
+  "g1-69",
+  "sm5-133",
+  "sm5-155",
+  "xy10-107",
+  "xy2-106",
+  "xy2-94"
+ ],
+ "Poké Kid": [
+  "ecard1-138",
+  "ex15-73",
+  "ex7-83",
+  "sm7-127",
+  "sm7-163"
+ ],
+ "Poké Mart Clerk": [
+  "mep-62"
+ ],
+ "Pokémon Center Lady": [
+  "ecard1-145",
+  "mep-62",
+  "swsh12tg-TG22"
+ ],
+ "Pokémon GO Trainer": [
+  "pgo-32"
+ ],
+ "Preschooler": [
+  "sm3-112a"
+ ],
+ "Professor Elm": [
+  "col1-77",
+  "hgss1-90"
+ ],
+ "Professor Kukui": [
+  "swsh12tg-TG07"
+ ],
+ "Professor Rowan": [
+  "dp3-125",
+  "pop8-11",
+  "swsh9-118"
+ ],
+ "Proton": [
+  "hgss3-78",
+  "me2pt5-238",
+  "sv10-187",
+  "sv10-238"
+ ],
+ "Pryce": [
+  "swsh10tg-TG01"
+ ],
+ "Psychic": [
+  "ecard2-133"
+ ],
+ "Raihan": [
+  "swsh12tg-TG21",
+  "swsh7-198"
+ ],
+ "Red": [
+  "sm12-241",
+  "swsh11tg-TG16",
+  "swsh11tg-TG17"
+ ],
+ "Rei": [
+  "swsh10-79",
+  "swsh11tg-TG08",
+  "swsh12pt5-130",
+  "swsh12pt5-148"
+ ],
+ "Rosa": [
+  "swsh12tg-TG13"
+ ],
+ "Rose": [
+  "swsh11tg-TG21",
+  "swsh11tg-TG22",
+  "swsh7-143",
+  "swsh7-200",
+  "swsh7-222"
+ ],
+ "Roxie": [
+  "sm12-243"
+ ],
+ "Roy": [
+  "svp-192",
+  "svp-500"
+ ],
+ "Sabi": [
+  "swsh12pt5gg-GG57"
+ ],
+ "Sabrina": [
+  "xyp-XY208"
+ ],
+ "Sage": [
+  "swsh10tg-TG12"
+ ],
+ "Scientist": [
+  "xy3-110",
+  "xy3-92"
+ ],
+ "Selene": [
+  "swsh12tg-TG16"
+ ],
+ "Serena": [
+  "swsh12tg-TG01"
+ ],
+ "Shauntal": [
+  "swsh11tg-TG04"
+ ],
+ "Shelly": [
+  "cel25-3",
+  "dc1-25",
+  "dc1-6"
+ ],
+ "Sidney": [
+  "swsh10tg-TG09"
+ ],
+ "Silver": [
+  "swsh11tg-TG20"
+ ],
+ "Sina": [
+  "swsh9tg-TG12"
+ ],
+ "Sird": [
+  "cel25c-86",
+  "ex7-86"
+ ],
+ "Sonia": [
+  "swsh10tg-TG19",
+  "swsh12pt5-133",
+  "swsh9tg-TG13"
+ ],
+ "Steven": [
+  "me2pt5-289",
+  "sm7-95",
+  "svp-207"
+ ],
+ "Tabitha": [
+  "cel25-17",
+  "dc1-15",
+  "dc1-29"
+ ],
+ "Tarragon": [
+  "me3-40"
+ ],
+ "Team Aqua Grunt": [
+  "dc1-10",
+  "dc1-12",
+  "dc1-14",
+  "dc1-17",
+  "dc1-18",
+  "dc1-3",
+  "dc1-4",
+  "dc1-5",
+  "dc1-7",
+  "dc1-9",
+  "ex4-69",
+  "ex4-77"
+ ],
+ "Team Galactic Grunt": [
+  "dp2-115",
+  "sm5-72"
+ ],
+ "Team Magma Grunt": [
+  "dc1-11",
+  "dc1-12",
+  "dc1-14",
+  "dc1-17",
+  "dc1-19",
+  "dc1-2",
+  "dc1-21",
+  "dc1-22",
+  "dc1-7",
+  "dc1-8",
+  "ex4-70",
+  "ex4-82"
+ ],
+ "Team Rocket Grunt": [
+  "base5-11",
+  "base5-12",
+  "base5-16",
+  "base5-28",
+  "base5-29",
+  "base6-8",
+  "col1-77",
+  "ecard1-138",
+  "ex15-73",
+  "ex7-83",
+  "ex7-88",
+  "gym1-104",
+  "gym1-113",
+  "gym1-19",
+  "hgss1-90",
+  "me2pt5-239",
+  "neo4-103",
+  "sm10-73",
+  "sm10-91",
+  "sm7-127",
+  "sm7-163",
+  "sv10-198",
+  "sv10-202",
+  "sv10-217",
+  "sv10-234",
+  "sv10-242",
+  "svp-203",
+  "swsh2-154",
+  "xy10-112",
+  "xy10-124"
+ ],
+ "Team Skull Grunt": [
+  "sm3-11",
+  "sm3-66"
+ ],
+ "Team Yell Grunt": [
+  "swsh9-149",
+  "swshp-SWSH287",
+  "swshp-SWSH288"
+ ],
+ "Tulip": [
+  "mep-63",
+  "sv4-81"
+ ],
+ "Ty": [
+  "ex15-82",
+  "ex3-88",
+  "pop2-11",
+  "sm7-149",
+  "sm7-167"
+ ],
+ "Valerie": [
+  "swsh9tg-TG14",
+  "swsh9tg-TG15"
+ ],
+ "Vessa": [
+  "swsh11tg-TG09"
+ ],
+ "Veteran": [
+  "bw11-104"
+ ],
+ "Victor": [
+  "swsh10tg-TG16",
+  "swsh10tg-TG17",
+  "swsh10tg-TG18",
+  "swsh12tg-TG23",
+  "swsh9-140"
+ ],
+ "Volkner": [
+  "swsh12pt5-131",
+  "swsh12pt5-149"
+ ],
+ "Wallace": [
+  "swsh12tg-TG02"
+ ],
+ "Wally": [
+  "sm12-244"
+ ],
+ "Whitney": [
+  "sm8-158"
+ ],
+ "Will": [
+  "swsh12tg-TG04"
+ ],
+ "Xerosic": [
+  "swsh12tg-TG06"
+ ],
+ "Youssef": [
+  "sv4pt5-236"
+ ],
+ "Zinnia": [
+  "swsh12tg-TG20",
+  "swsh7-194"
+ ],
+ "Zossie": [
+  "sm6-114"
+ ]
+}

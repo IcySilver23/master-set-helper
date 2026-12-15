@@ -13,6 +13,7 @@ export interface CommunitySet {
   setId?: string;
   dex?: number[];
   names?: string[];
+  artists?: string[];
   series?: string[];
   rule?: ListRule;
   /** Card keys of a custom list. */
@@ -337,6 +338,7 @@ export function listFromCommunity(set: CommunitySet): MasterList {
     setId: set.setId,
     dex: set.dex,
     names: set.names,
+    artists: set.artists,
     series: set.series,
     keys: set.keys,
     rule: set.rule,
@@ -360,6 +362,7 @@ export function shelfPayload(list: MasterList): string {
     setId: list.setId,
     dex: list.dex,
     names: list.names,
+    artists: list.artists,
     series: list.series,
     keys: list.keys,
     rule: list.rule,
@@ -396,6 +399,7 @@ export function shelfFromUpload(row: {
     setId: data.setId,
     dex: data.dex,
     names: data.names,
+    artists: data.artists,
     series: data.series,
     keys: data.keys,
     rule: data.rule,
@@ -427,6 +431,7 @@ export function refreshShelves(store: Store): Store {
       setId: fresh.setId,
       dex: fresh.dex,
       names: fresh.names,
+      artists: fresh.artists,
       series: fresh.series,
       keys: fresh.keys,
       rule: fresh.rule,

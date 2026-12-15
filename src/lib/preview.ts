@@ -32,6 +32,21 @@ export function previewForSpecies(catalog: Catalog, dex: number): MasterList | n
   };
 }
 
+export function previewForIllustrator(catalog: Catalog, name: string): MasterList | null {
+  const artist = catalog.artists.find((entry) => entry.name === name);
+  if (!artist) return null;
+  return {
+    id: `preview:illustrator-${name}`,
+    kind: "illustrator",
+    artists: [name],
+    title: name,
+    subtitle: `Illustrator · ${artist.count} ${artist.count === 1 ? "card" : "cards"}`,
+    exclude: [],
+    config: defaultConfig("tide"),
+    createdAt: 0,
+  };
+}
+
 export function previewForTrainer(catalog: Catalog, name: string): MasterList | null {
   if (!trainerPeople(catalog).includes(name)) return null;
   return {
@@ -56,6 +71,10 @@ export function trackedSpecies(store: Store, dex: number): MasterList | undefine
 
 export function trackedTrainer(store: Store, name: string): MasterList | undefined {
   return store.lists.find((list) => list.kind === "trainer" && list.names?.length === 1 && list.names[0] === name);
+}
+
+export function trackedIllustrator(store: Store, name: string): MasterList | undefined {
+  return store.lists.find((list) => list.kind === "illustrator" && list.artists?.length === 1 && list.artists[0] === name);
 }
 
 export function accentPreview(accent: string) {

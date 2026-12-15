@@ -3,7 +3,8 @@
 // Source: https://github.com/PokemonTCG/pokemon-tcg-data (one JSON file per set).
 // The output keeps only what a master set checklist needs:
 //   sets:  { id, name, series, printed, total, released, code }
-//   cards: [ setIndex, number, name, supertype, subtypes, rarity, types, dex, imageBase? ]
+//   cards: [ setIndex, number, name, supertype, subtypes, rarity, types, dex, imageBase?, artist? ]
+//   cameos: { dex: [cardKey, ...] }  (secondary Pokémon cards, optional in lists)
 //
 // A few sets (the newest Mega Evolution sets) have no art on
 // images.pokemontcg.io yet. Those cards use an image base from TCGdex. The
@@ -103,6 +104,9 @@ for (const item of loaded) {
       (card.types ?? []).join("|"),
       (card.nationalPokedexNumbers ?? []).join("|"),
     ]);
+    if (card.artist && String(card.artist).replace(/\s+/g, " ").trim()) {
+      cards[cards.length - 1][9] = String(card.artist).replace(/\s+/g, " ").trim();
+    }
   }
 }
 
@@ -157,6 +161,7 @@ async function tcgdexPromoRows(index, list, setId) {
         (detail?.types ?? []).join("|"),
         (detail?.dexId ?? []).join("|"),
         `https://images.scrydex.com/pokemon/${setId}-${number}`,
+        detail?.illustrator ? String(detail.illustrator).replace(/\s+/g, " ").trim() : undefined,
       ]);
     });
   }
@@ -214,6 +219,142 @@ async function addMissingSvpPromos() {
 }
 
 await addMissingSvpPromos();
+
+/* --------------------------------------------------------------- artists */
+
+// The card data dump has no artist credit for some newer sets and for a few
+// cards in older sets. TCGdex has an illustrator for each of those cards, so
+// read the missing credits from there.
+const TCGDEX_ARTIST_SETS = {
+  ...TCGDEX_OVERRIDES,
+  svp: "svp",
+  sve: "sve",
+  mep: "mep",
+  sv1: "sv01",
+  sv2: "sv02",
+  sv3: "sv03",
+  sv3pt5: "sv03.5",
+  sv4: "sv04",
+  sv5: "sv05",
+  sv6: "sv06",
+  sv6pt5: "sv06.5",
+  sv7: "sv07",
+  sv8: "sv08",
+  sv8pt5: "sv08.5",
+  sv9: "sv09",
+  sv10: "sv10",
+  zsv10pt5: "sv10.5b",
+  rsv10pt5: "sv10.5w",
+  sm35: "sm3.5",
+  swsh12pt5: "swsh12.5",
+  tk1a: "tk-ex-latia",
+  tk1b: "tk-ex-latio",
+  tk2a: "tk-ex-p",
+  tk2b: "tk-ex-m",
+};
+
+async function fillMissingArtists() {
+  const setByIndex = new Map(sets.map((set) => [set.index, set]));
+  const rowsBySet = new Map();
+  for (const row of cards) {
+    if (row[9]) continue;
+    const bucket = rowsBySet.get(row[0]);
+    if (bucket) bucket.push(row);
+    else rowsBySet.set(row[0], [row]);
+  }
+  if (!rowsBySet.size) return;
+
+  const dexSets = await cached("tcgdex-sets", `${TCGDEX}/sets`);
+  const byName = new Map();
+  for (const entry of dexSets) {
+    const key = bareName(entry.name.replace(/&/g, ""));
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(entry);
+  }
+
+  // Match the catalog rows to TCGdex card ids first, then read only the card
+  // details that are still missing an artist.
+  const jobs = [];
+  const unmatched = [];
+  for (const [index, rows] of rowsBySet) {
+    const set = setByIndex.get(index);
+    if (!set) continue;
+    const override = TCGDEX_ARTIST_SETS[set.id];
+    let match = override ? dexSets.find((entry) => entry.id === override) : undefined;
+    if (!match) {
+      const hits = byName.get(bareName(set.name.replace(/&/g, ""))) ?? [];
+      if (hits.length === 1) match = hits[0];
+      else if (hits.length > 1) match = hits.find((entry) => entry.id === set.id) ?? hits[0];
+    }
+    if (!match) {
+      for (const row of rows) unmatched.push(`${set.id}-${row[1]} ${row[2]} (no TCGdex set)`);
+      continue;
+    }
+    let detail;
+    try {
+      detail = await cached(`tcgdex-set-${match.id}`, `${TCGDEX}/sets/${match.id}`);
+    } catch {
+      for (const row of rows) unmatched.push(`${set.id}-${row[1]} ${row[2]} (TCGdex set ${match.id} failed)`);
+      continue;
+    }
+    const tcards = detail.cards ?? [];
+    const byNo = new Map();
+    const byNoName = new Map();
+    for (const card of tcards) {
+      const no = bareNumber(card.localId);
+      if (!byNo.has(no)) byNo.set(no, []);
+      byNo.get(no).push(card);
+      byNoName.set(`${no}|${bareName(card.name)}`, card);
+    }
+    for (const row of rows) {
+      const no = bareNumber(row[1]);
+      let card = byNoName.get(`${no}|${bareName(row[2])}`);
+      if (!card) {
+        const cands = byNo.get(no) ?? [];
+        if (cands.length === 1) card = cands[0];
+        else {
+          const hits = cands.filter((entry) => bareName(entry.name) === bareName(row[2]));
+          if (hits.length === 1) card = hits[0];
+        }
+      }
+      if (!card) {
+        const hits = tcards.filter((entry) => bareName(entry.name) === bareName(row[2]));
+        if (hits.length === 1) card = hits[0];
+      }
+      if (!card) {
+        unmatched.push(`${set.id}-${row[1]} ${row[2]} (not in TCGdex ${match.id})`);
+        continue;
+      }
+      jobs.push({ row, tcgdexId: card.id });
+    }
+  }
+
+  let cursor = 0;
+  let filled = 0;
+  let failed = 0;
+  async function worker() {
+    while (cursor < jobs.length) {
+      const job = jobs[cursor++];
+      try {
+        const detail = await cached(`tcgdex-card-${job.tcgdexId}`, `${TCGDEX}/cards/${job.tcgdexId}`);
+        const artist = detail?.illustrator ? String(detail.illustrator).replace(/\s+/g, " ").trim() : "";
+        if (artist) {
+          job.row[9] = artist;
+          filled += 1;
+        } else {
+          failed += 1;
+        }
+      } catch {
+        failed += 1;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, worker));
+  console.log(`Artists: ${filled} missing credits filled from TCGdex (${failed} failed, ${unmatched.length} unmatched)`);
+  if (unmatched.length) console.log(`Artist gaps: ${unmatched.slice(0, 12).join("; ")}${unmatched.length > 12 ? " …" : ""}`);
+}
+
+await fillMissingArtists();
 
 // Single cards the card host is missing. Most come from TCGdex, the rest from
 // scans saved in the project. Found by scripts/check-images.mjs.
@@ -537,8 +678,27 @@ async function logoWorker() {
 }
 await Promise.all(Array.from({ length: 8 }, logoWorker));
 
+/* ---------------------------------------------------------- card cameos */
+
+// Secondary Pokémon cards come from Card Cameos (scripts/build-cameo-data.mjs).
+// Keep only keys that exist in the catalog.
+let cameos = {};
+if (existsSync("scripts/data/pokemon-cameos.json")) {
+  const rawCameos = JSON.parse(await readFile("scripts/data/pokemon-cameos.json", "utf8"));
+  const valid = new Set(cards.map((row) => `${setIdByIndex.get(row[0])}-${row[1]}`));
+  let count = 0;
+  for (const [dex, keys] of Object.entries(rawCameos)) {
+    const kept = (Array.isArray(keys) ? keys : []).filter((key) => valid.has(key));
+    if (kept.length) {
+      cameos[dex] = kept;
+      count += kept.length;
+    }
+  }
+  console.log(`Cameos: ${Object.keys(cameos).length} species, ${new Set(Object.values(cameos).flat()).size} cards (${count} links)`);
+}
+
 await mkdir("public/data", { recursive: true });
-const payload = { generated: new Date().toISOString().slice(0, 10), sets, cards };
+const payload = { generated: new Date().toISOString().slice(0, 10), sets, cards, cameos };
 await writeFile(OUT, JSON.stringify(payload));
 console.log(`Wrote ${OUT}: ${sets.length} sets, ${cards.length} cards, ${(JSON.stringify(payload).length / 1e6).toFixed(2)} MB`);
 if (missing.length) console.log(`Missing card files: ${missing.join(", ")}`);

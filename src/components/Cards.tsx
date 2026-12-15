@@ -79,6 +79,7 @@ export function CardRow({
             <span className="row-num">{entry.card.number}</span>
             <span className="row-name">{entry.card.name}</span>
             {entry.isSecret ? <span className="row-secret">Secret</span> : null}
+            {entry.cameo ? <span className="row-cameo">Cameo</span> : null}
           </div>
           <div className="row-sub">
             <span>{entry.card.rarity || "Unlisted"}</span>
@@ -179,7 +180,7 @@ export function Pocket({
       onClick={onOpen}
       onPointerMove={tilt}
       onPointerLeave={untilt}
-      title={entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : undefined}
+      title={entry.cameo ? "Secondary cameo" : entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : undefined}
     >
       <CardArt card={entry.card} />
       <span className="pocket-glare" aria-hidden="true" />
@@ -344,12 +345,14 @@ export function CardSheet({
               <Chip key={sub}>{sub}</Chip>
             ))}
             {entry.isSecret ? <Chip tone="warn">Secret rare</Chip> : null}
+            {entry.cameo ? <Chip tone="accent">Secondary cameo</Chip> : null}
           </div>
           <h2>{entry.card.name}</h2>
           <p className="sheet-set">
             {entry.set.series} · {shortDate(entry.set.released)}
             {entry.card.dex.length ? ` · National Dex ${entry.card.dex.join(", ")}` : ""}
           </p>
+          {entry.card.artist ? <p className="sheet-set">Illustrated by {entry.card.artist}</p> : null}
 
           <h3 className="sheet-label">Printings</h3>
           <div className="printing-list">

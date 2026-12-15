@@ -91,8 +91,8 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
           <span className="eyebrow">Master set tracker</span>
           <h1>Every card. Every printing. One binder.</h1>
           <p>
-            Follow official sets printing by printing, build single-Pokémon and Trainer master sets, and collect the
-            official and community lists you like. Everything saves in this browser.
+            Follow official sets printing by printing, build single-Pokémon, Trainer and illustrator master sets, and
+            collect the official and community lists you like. Everything saves in this browser.
           </p>
           <div className="hero-actions">
             <a className="btn primary" href={href.sets}>
@@ -155,7 +155,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
         ) : (
           <div className="panel empty">
             <h3>No master sets yet</h3>
-            <p>Pick a set, a Pokémon or a Trainer to start tracking.</p>
+            <p>Pick a set, a Pokémon, a Trainer or an illustrator to start tracking.</p>
             <a className="btn primary" href={href.sets}>
               Browse sets
             </a>
@@ -166,7 +166,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
       <section className="section">
         <div className="section-head">
           <div>
-            <h2>Four ways to collect</h2>
+            <h2>Five ways to collect</h2>
             <p>One tracker for each kind of master set.</p>
           </div>
         </div>
@@ -186,8 +186,14 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
           <a className="path panel" href={href.trainers}>
             <span className="path-icon"><Icon name="users" size={20} /></span>
             <h3>Trainers</h3>
-            <p>Every printing of a Trainer card: Boss's Orders, Professor's Research.</p>
+            <p>Named characters with their Trainer cards and the cards where they stand in the art.</p>
             <span className="link">Pick a Trainer <Icon name="right" size={14} /></span>
+          </a>
+          <a className="path panel" href={href.illustrators}>
+            <span className="path-icon"><Icon name="brush" size={20} /></span>
+            <h3>Illustrators</h3>
+            <p>Every card drawn by an illustrator: Ken Sugimori, 5ban Graphics and the rest.</p>
+            <span className="link">Pick an illustrator <Icon name="right" size={14} /></span>
           </a>
           <a className="path panel" href={href.community}>
             <span className="path-icon"><Icon name="sparkle" size={20} /></span>
@@ -247,9 +253,11 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
                         ? "Pokémon"
                         : pick.kind === "trainer"
                           ? "Trainers"
-                          : pick.kind === "recipe"
-                            ? "Subset"
-                            : "Era"}
+                          : pick.kind === "illustrator"
+                            ? "Illustrators"
+                            : pick.kind === "recipe"
+                              ? "Subset"
+                              : "Era"}
                     </Chip>
                     {pick.official ? (
                       <Chip tone="official">

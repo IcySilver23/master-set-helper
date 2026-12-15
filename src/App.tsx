@@ -18,11 +18,21 @@ import {
 } from "./lib/collection";
 import { COMMUNITY, listFromCommunity, refreshShelves, shelfPreview } from "./lib/community";
 import { num } from "./lib/format";
-import { previewForSet, previewForSpecies, previewForTrainer, trackedSet, trackedSpecies, trackedTrainer } from "./lib/preview";
+import {
+  previewForIllustrator,
+  previewForSet,
+  previewForSpecies,
+  previewForTrainer,
+  trackedIllustrator,
+  trackedSet,
+  trackedSpecies,
+  trackedTrainer,
+} from "./lib/preview";
 import { href, navigate, useRoute } from "./lib/router";
 import type { Catalog, Store } from "./lib/types";
 import { Community } from "./views/Community";
 import { Home } from "./views/Home";
+import { Illustrators } from "./views/Illustrators";
 import { MasterSet } from "./views/MasterSet";
 import { MySets } from "./views/MySets";
 import { Pokemon } from "./views/Pokemon";
@@ -38,6 +48,7 @@ const NAV: { key: string; label: string; icon: IconName; href: string; match: st
   { key: "mine", label: "My Sets", icon: "grid", href: href.mine, match: ["mine"] },
   { key: "pokemon", label: "Pokémon", icon: "ball", href: href.pokemon, match: ["pokemon", "species"] },
   { key: "trainers", label: "Trainers", icon: "users", href: href.trainers, match: ["trainers", "trainer"] },
+  { key: "illustrators", label: "Illustrators", icon: "brush", href: href.illustrators, match: ["illustrators", "illustrator"] },
   { key: "community", label: "Community", icon: "sparkle", href: href.community, match: ["community", "list"] },
   { key: "social", label: "Social", icon: "message", href: href.social, match: ["social", "profile"] },
   { key: "settings", label: "Settings", icon: "sliders", href: href.settings, match: ["settings"] },
@@ -155,6 +166,18 @@ export default function App() {
         <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
       ) : (
         <NotFound title="Trainer not found" text="That Trainer name is not in the catalog." />
+      );
+      break;
+    }
+    case "illustrators":
+      view = <Illustrators {...props} />;
+      break;
+    case "illustrator": {
+      const list = trackedIllustrator(store, route.illustrator) ?? previewForIllustrator(catalog, route.illustrator);
+      view = list ? (
+        <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
+      ) : (
+        <NotFound title="Illustrator not found" text="That illustrator is not in the catalog." />
       );
       break;
     }

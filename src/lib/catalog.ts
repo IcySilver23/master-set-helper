@@ -1,6 +1,7 @@
 import { TRAINER_CAMEOS } from "./cameos";
 import { TRAINER_PEOPLE } from "./people";
 import type {
+  ArtistEntry,
   Card,
   Catalog,
   ListConfig,
@@ -84,7 +85,8 @@ export function loadCatalog(): Promise<Catalog> {
 interface RawCatalog {
   generated: string;
   sets: SetInfo[];
-  cards: [number, string, string, string, string, string, string, string, string?][];
+  cards: [number, string, string, string, string, string, string, string, (string | null)?, string?][];
+  cameos?: Record<string, string[]>;
 }
 
 function numberSort(number: string, fallback: number): number {
@@ -100,6 +102,17 @@ const FORM_SUFFIX = /\s+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|Star|δ|LV\.X|Prime
 
 export function speciesName(cardName: string): string {
   return cardName.replace(FORM_SUFFIX, "").replace(FORM_PREFIX, "").trim() || cardName;
+}
+
+/** Split a credit such as "Ken Sugimori/Yusuke Ohmura" into single illustrators. */
+function splitArtists(credit: string): string[] {
+  const clean = credit.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const parts = clean
+    .split(/\s*(?:\/|\+|&|,)\s*/)
+    .map((part) => part.replace(/^Direc\.\s*/i, "").trim())
+    .filter(Boolean);
+  return [...new Set(parts.length ? parts : [clean])];
 }
 
 function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
@@ -121,9 +134,10 @@ function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
   const bySet = new Map<string, Card[]>();
   const setById = new Map(sets.map((set) => [set.id, set]));
   const dexCounts = new Map<number, number>();
+  const artistCounts = new Map<string, number>();
 
   raw.cards.forEach((row, i) => {
-    const [setIndex, number, name, supertype, subtypes, rarity, types, dex, imageBase] = row;
+    const [setIndex, number, name, supertype, subtypes, rarity, types, dex, imageBase, artist] = row;
     const set = setByIndex.get(setIndex);
     if (!set) return;
     const card: Card = {
@@ -139,10 +153,13 @@ function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
       dex: dex ? dex.split("|").map(Number) : [],
       sort: numberSort(number, i),
       img: imageBase === "" ? "" : imageBase || undefined,
+      artist: artist ? artist.replace(/\s+/g, " ").trim() : undefined,
+      artists: artist ? splitArtists(artist) : [],
       reverse: reverseKeys ? reverseKeys.has(`${set.id}-${number}`) : undefined,
     };
     cards.push(card);
     byKey.set(card.key, card);
+    card.artists.forEach((name) => artistCounts.set(name, (artistCounts.get(name) ?? 0) + 1));
     card.dex.forEach((dex) => dexCounts.set(dex, (dexCounts.get(dex) ?? 0) + 1));
     const bucket = bySet.get(set.id);
     if (bucket) bucket.push(card);
@@ -185,7 +202,19 @@ function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
-  return { generated: raw.generated, sets, cards, byKey, bySet, setById, series, species, trainers };
+  const artists: ArtistEntry[] = [...artistCounts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  const cameos = new Map<number, string[]>();
+  for (const [dexKey, keys] of Object.entries(raw.cameos ?? {})) {
+    const dex = Number(dexKey);
+    if (!Number.isFinite(dex) || !Array.isArray(keys)) continue;
+    const kept = keys.filter((key) => byKey.has(key));
+    if (kept.length) cameos.set(dex, kept);
+  }
+
+  return { generated: raw.generated, sets, cards, byKey, bySet, setById, series, species, trainers, artists, cameos };
 }
 
 /* ------------------------------------------------------------------ labels */
@@ -384,6 +413,7 @@ export function trainerCardCounts(catalog: Catalog, names: string[]): Map<string
 export function listCards(catalog: Catalog, list: MasterList, store?: Store): ResolvedCard[] {
   const excluded = new Set(list.exclude ?? []);
   let cards: Card[] = [];
+  let cameoKeys: Set<string> | null = null;
 
   switch (list.kind) {
     case "set":
@@ -391,7 +421,25 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
       break;
     case "species": {
       const dex = new Set(list.dex ?? []);
-      cards = catalog.cards.filter((card) => card.dex.some((d) => dex.has(d)));
+      const primary = catalog.cards.filter((card) => card.dex.some((d) => dex.has(d)));
+      if (list.config.cameo) {
+        const seen = new Set(primary.map((card) => card.key));
+        cameoKeys = new Set<string>();
+        const extra: Card[] = [];
+        for (const d of dex) {
+          for (const key of catalog.cameos.get(d) ?? []) {
+            if (seen.has(key)) continue;
+            const card = catalog.byKey.get(key);
+            if (!card) continue;
+            seen.add(key);
+            cameoKeys.add(key);
+            extra.push(card);
+          }
+        }
+        cards = [...primary, ...extra];
+      } else {
+        cards = primary;
+      }
       break;
     }
     case "trainer": {
@@ -404,6 +452,11 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
       cards = catalog.cards.filter(
         (card) => cameo.has(card.key) || probes.some((probe) => trainerNameMatch(probe, card)),
       );
+      break;
+    }
+    case "illustrator": {
+      const names = new Set(list.artists ?? []);
+      cards = catalog.cards.filter((card) => card.artists.some((name) => names.has(name)));
       break;
     }
     case "era": {
@@ -454,7 +507,15 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
     const set = setOf(catalog, card);
     const variants = variantsFor(card, set, list.config, store);
     if (!variants.length) continue;
-    out.push({ card, set, variants, isSecret: isSecret(card, set), renderKey: card.key, split: false });
+    out.push({
+      card,
+      set,
+      variants,
+      isSecret: isSecret(card, set),
+      renderKey: card.key,
+      split: false,
+      cameo: cameoKeys?.has(card.key) || undefined,
+    });
   }
 
   const byOwnSet = (card: Card) => (list.kind === "set" && card.setId === list.setId ? 0 : 1);

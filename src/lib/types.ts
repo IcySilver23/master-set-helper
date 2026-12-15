@@ -25,6 +25,10 @@ export interface Card {
   dex: number[];
   sort: number;
   img?: string;
+  /** Illustrator credit printed on the card, cleaned of extra spacing. */
+  artist?: string;
+  /** Individual illustrators named in the credit, used for illustrator lists. */
+  artists: string[];
   /** True when the card has a reverse holo printing. Missing when the data file is not loaded. */
   reverse?: boolean;
 }
@@ -40,6 +44,11 @@ export interface TrainerEntry {
   count: number;
 }
 
+export interface ArtistEntry {
+  name: string;
+  count: number;
+}
+
 export interface Catalog {
   generated: string;
   sets: SetInfo[];
@@ -50,9 +59,12 @@ export interface Catalog {
   series: string[];
   species: SpeciesEntry[];
   trainers: TrainerEntry[];
+  artists: ArtistEntry[];
+  /** Secondary Pokémon cards (cameos) by National Dex number. */
+  cameos: Map<number, string[]>;
 }
 
-export type ListKind = "set" | "species" | "trainer" | "era" | "recipe" | "custom";
+export type ListKind = "set" | "species" | "trainer" | "illustrator" | "era" | "recipe" | "custom";
 
 /** A pattern that picks cards for a subset list, such as every rainbow rare. */
 export interface ListRule {
@@ -83,6 +95,8 @@ export interface ListConfig {
   promos: boolean;
   /** Put every printing on its own row instead of one row per card. */
   split: boolean;
+  /** Add secondary cameo cards (species lists only). Off by default. */
+  cameo: boolean;
 }
 
 export interface MasterList {
@@ -96,6 +110,7 @@ export interface MasterList {
   setId?: string;
   dex?: number[];
   names?: string[];
+  artists?: string[];
   series?: string[];
   keys?: string[];
   rule?: ListRule;
@@ -143,4 +158,6 @@ export interface ResolvedCard {
   /** Unique key for this row (a card can appear once per printing). */
   renderKey: string;
   split: boolean;
+  /** True when a species list shows this card only as a secondary cameo. */
+  cameo?: boolean;
 }

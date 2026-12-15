@@ -17,6 +17,7 @@ export function defaultConfig(accent = "violet"): ListConfig {
     accent,
     promos: false,
     split: false,
+    cameo: false,
   };
 }
 

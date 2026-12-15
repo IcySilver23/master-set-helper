@@ -9,6 +9,8 @@ export type Route =
   | { name: "species"; dex: number }
   | { name: "trainers" }
   | { name: "trainer"; trainer: string }
+  | { name: "illustrators" }
+  | { name: "illustrator"; illustrator: string }
   | { name: "community" }
   | { name: "shelf"; id: string }
   | { name: "social" }
@@ -29,6 +31,8 @@ export function parseHash(hash: string): Route {
       return parts[1] ? { name: "species", dex: Number(parts[1]) } : { name: "pokemon" };
     case "trainers":
       return parts[1] ? { name: "trainer", trainer: parts[1] } : { name: "trainers" };
+    case "illustrators":
+      return parts[1] ? { name: "illustrator", illustrator: parts[1] } : { name: "illustrators" };
     case "lists":
       return parts[1] ? { name: "list", id: parts[1] } : { name: "community" };
     case "community":
@@ -67,6 +71,8 @@ export const href = {
   species: (dex: number) => `#/pokemon/${dex}`,
   trainers: "#/trainers",
   trainer: (name: string) => `#/trainers/${encodeURIComponent(name)}`,
+  illustrators: "#/illustrators",
+  illustrator: (name: string) => `#/illustrators/${encodeURIComponent(name)}`,
   community: "#/community",
   shelf: (id: string) => `#/community/${encodeURIComponent(id)}`,
   social: "#/social",

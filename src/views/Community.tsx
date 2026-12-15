@@ -157,9 +157,11 @@ export function Community({ catalog, store, updateStore, account, shelves: share
                       ? "Pokémon"
                       : pick.kind === "trainer"
                         ? "Trainers"
-                        : pick.kind === "recipe"
-                          ? "Subset"
-                          : "Era"}
+                        : pick.kind === "illustrator"
+                          ? "Illustrators"
+                          : pick.kind === "recipe"
+                            ? "Subset"
+                            : "Era"}
                   </Chip>
                   {pick.official ? (
                     <Chip tone="official">
