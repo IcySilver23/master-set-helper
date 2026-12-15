@@ -217,7 +217,7 @@ export function Chip({
   onClick,
 }: {
   children: ReactNode;
-  tone?: "good" | "warn" | "muted" | "accent";
+  tone?: "good" | "warn" | "muted" | "accent" | "official";
   className?: string;
   as?: "span" | "button";
   onClick?: () => void;

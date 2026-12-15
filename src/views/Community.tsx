@@ -107,7 +107,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
         <span className="eyebrow">Community & custom</span>
         <h1>Master sets made by collectors</h1>
         <p>
-          Start from a curated list, or build your own from any card in the catalog. Lists update as you tick off
+          Start from an official list, or build your own from any card in the catalog. Lists update as you tick off
           printings.
         </p>
         <div className="head-actions">
@@ -158,7 +158,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
                           : "Era"}
                   </Chip>
                   {pick.official ? (
-                    <Chip className="chip-official">
+                    <Chip tone="official">
                       <Icon name="check" size={11} /> Official
                     </Chip>
                   ) : null}
@@ -386,7 +386,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
         ) : (
           <div className="panel empty">
             <h3>Nothing yet</h3>
-            <p>Add a curated shelf, or start a custom list of your own.</p>
+            <p>Add an official list, or start a custom list of your own.</p>
           </div>
         )}
         {custom.length ? <p className="page-note">{custom.length} custom lists in this browser.</p> : null}

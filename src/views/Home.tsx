@@ -92,7 +92,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
           <h1>Every card. Every printing. One binder.</h1>
           <p>
             Follow official sets printing by printing, build single-Pokémon and Trainer master sets, and collect the
-            community lists you like. Everything saves in this browser.
+            official and community lists you like. Everything saves in this browser.
           </p>
           <div className="hero-actions">
             <a className="btn primary" href={href.sets}>
@@ -192,7 +192,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
           <a className="path panel" href={href.community}>
             <span className="path-icon"><Icon name="sparkle" size={20} /></span>
             <h3>Community</h3>
-            <p>Curated lists for eras and themes, plus your own custom master sets.</p>
+            <p>Official lists for eras and themes, plus your own custom master sets.</p>
             <span className="link">See lists <Icon name="right" size={14} /></span>
           </a>
         </div>
@@ -252,7 +252,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
                             : "Era"}
                     </Chip>
                     {pick.official ? (
-                      <Chip className="chip-official">
+                      <Chip tone="official">
                         <Icon name="check" size={11} /> Official
                       </Chip>
                     ) : null}

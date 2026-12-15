@@ -28,6 +28,11 @@ export interface CommunitySet {
 /** The author name shown on lists the site made itself. */
 export const OFFICIAL_AUTHOR = "Master Set Helper";
 
+/** True when a typed author name would pass as the site itself. */
+export function isReservedAuthor(name: string): boolean {
+  return name.trim().replace(/\s+/g, " ").toLowerCase() === OFFICIAL_AUTHOR.toLowerCase();
+}
+
 const range = (start: number, end: number) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
 export const COMMUNITY: CommunitySet[] = [

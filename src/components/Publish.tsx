@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { AccountState } from "../lib/account";
 import { publishUpload } from "../lib/backend";
-import { shelfPayload } from "../lib/community";
+import { isReservedAuthor, shelfPayload } from "../lib/community";
 import type { MasterList } from "../lib/types";
 import { Modal } from "./ui";
 
@@ -26,9 +26,15 @@ export function PublishModal({
   const [error, setError] = useState<string | null>(null);
   const payload = shelfPayload(list);
   const tooBig = payload.length > MAX_PAYLOAD;
+  const shownAuthor = author.trim() || account.user?.name || "";
+  const reservedAuthor = isReservedAuthor(shownAuthor);
 
   const submit = async () => {
     if (!account.user) return;
+    if (reservedAuthor) {
+      setError("That name is for site lists. Pick another name.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -36,7 +42,7 @@ export function PublishModal({
         title: title.trim(),
         subtitle: subtitle.trim(),
         description: description.trim(),
-        author: author.trim() || account.user.name,
+        author: shownAuthor,
         accent: list.config.accent,
         payload,
       });
@@ -78,6 +84,7 @@ export function PublishModal({
           <span>Name to show</span>
           <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={60} />
         </label>
+        {reservedAuthor ? <p className="form-error">That name is for site lists. Pick another name.</p> : null}
         {tooBig ? <p className="form-error">This list is too large to upload. A list can hold about 5,000 cards.</p> : null}
         {error ? <p className="form-error">{error}</p> : null}
         <div className="form-actions">
@@ -88,7 +95,7 @@ export function PublishModal({
             type="button"
             className="btn primary"
             onClick={() => void submit()}
-            disabled={busy || !title.trim() || !author.trim() || tooBig || !account.user}
+            disabled={busy || !title.trim() || !shownAuthor || tooBig || reservedAuthor || !account.user}
           >
             {busy ? "Sending…" : "Send for approval"}
           </button>

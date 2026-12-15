@@ -32,6 +32,7 @@ service cloud.firestore {
         && request.resource.data.author is string
         && request.resource.data.author.size() > 0
         && request.resource.data.author.size() <= 60
+        && request.resource.data.author.trim().lower() != 'master set helper'
         && request.resource.data.accent is string
         && request.resource.data.accent.size() <= 20
         && request.resource.data.payload is string
