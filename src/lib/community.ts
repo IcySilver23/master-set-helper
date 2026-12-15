@@ -143,7 +143,7 @@ export const COMMUNITY: CommunitySet[] = [
     title: "Classic Collection",
     subtitle: "The reprint mini sets of Celebrations and the 30th set",
     description:
-      "Both Classic Collections in one shelf. Base Set art on modern cards, with the original card numbers kept.",
+      "Both Classic Collections in one shelf. Each card uses its own anniversary picture, with the original card numbers kept.",
     author: OFFICIAL_AUTHOR,
     official: true,
     likes: 205,

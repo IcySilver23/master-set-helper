@@ -43,6 +43,7 @@ export function cardArtSources(card: Card, large = false): string[] {
   const base = card.img;
   const promo = TCGDEX_PROMO.some((prefix) => base.startsWith(prefix));
   const scrydex = base.startsWith("https://images.scrydex.com/");
+  const local = !/^https?:/i.test(base);
   let primary: string;
   if (promo) primary = scrydexCard(card, large);
   else if (scrydex) primary = `${base}/${large ? "large" : "small"}`;
@@ -50,7 +51,8 @@ export function cardArtSources(card: Card, large = false): string[] {
   else if (/\.(png|jpe?g|webp)$/i.test(base)) primary = base.startsWith("http") ? base : `${BASE_URL}${base}`;
   else if (base.startsWith("https://images.pokemontcg.io/")) primary = `${base}${large ? "_hires" : ""}.png`;
   else primary = `${base}/${large ? "high" : "low"}.png`;
-  return promo || scrydex ? [primary] : [primary, scrydexCard(card, large)];
+  // Saved scans and image sources that already name a card need no fallback.
+  return promo || scrydex || local ? [primary] : [primary, scrydexCard(card, large)];
 }
 
 /* ------------------------------------------------------------------- load */

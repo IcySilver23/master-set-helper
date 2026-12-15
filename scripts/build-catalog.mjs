@@ -5,10 +5,9 @@
 //   sets:  { id, name, series, printed, total, released, code }
 //   cards: [ setIndex, number, name, supertype, subtypes, rarity, types, dex, imageBase? ]
 //
-// A few sets (the newest Mega Evolution sets and the Classic Collections) have
-// no art on images.pokemontcg.io yet. For those cards the last field holds an
-// image base from TCGdex instead, so the app can show the picture after the
-// first source fails.
+// A few sets (the newest Mega Evolution sets) have no art on
+// images.pokemontcg.io yet. Those cards use an image base from TCGdex. The
+// Classic Collections use saved anniversary scans under public/data/art/classic.
 //
 // Everything (set logos, card images) is derived from the set id and card
 // number on the client, so no image URLs are stored here.
@@ -323,12 +322,75 @@ await addFallbackImages();
 /* --------------------------------------------------- reprint card images */
 
 // McDonald's promos and the Classic Collections are reprints. The card host
-// has no art for them, so they borrow the picture of the original printing.
+// has no art for the Classic Collections, so they use saved scans of the
+// anniversary cards themselves (with the 25th or 30th mark and the gold
+// border). McDonald's promos borrow the picture of the original printing.
 // The McDonald's pictures below are the sources Bulbapedia lists for each
-// card. Other reprints use the same card number (Classic Collections) or the
-// closest same-name card (the rest).
-const CLASSIC_NAME = /classic collection/i;
-const NAME_ALIASES = { "Imposter Professor Oak": "Impostor Professor Oak" };
+// card. Any other reprint uses the closest same-name card.
+
+// Saved scans of the Classic Collection cards. The key is "number|name" so
+// the cards that share a number each get their own picture.
+const CLASSIC_ART = {
+  cel25c: {
+    "2|Blastoise": "cel25c-2_A.png",
+    "4|Charizard": "cel25c-4_A.png",
+    "15|Venusaur": "cel25c-15_A1.png",
+    "15|Here Comes Team Rocket!": "cel25c-15_A2.png",
+    "15|Rocket's Zapdos": "cel25c-15_A3.png",
+    "15|Claydol": "cel25c-15_A4.png",
+    "73|Imposter Professor Oak": "cel25c-73_A.png",
+    "8|Dark Gyarados": "cel25c-8_A.png",
+    "24|_____'s Pikachu": "cel25c-24_A.png",
+    "20|Cleffa": "cel25c-20_A.png",
+    "66|Shining Magikarp": "cel25c-66_A.png",
+    "9|Team Magma's Groudon": "cel25c-9_A.png",
+    "86|Rocket's Admin.": "cel25c-86_A.png",
+    "88|Mew ex": "cel25c-88_A.png",
+    "93|Gardevoir ex δ": "cel25c-93_A.png",
+    "17|Umbreon ★": "cel25c-17_A.png",
+    "109|Luxray GL LV.X": "cel25c-109_A.png",
+    "145|Garchomp C LV.X": "cel25c-145_A.png",
+    "107|Donphan": "cel25c-107_A.png",
+    "113|Reshiram": "cel25c-113_A.png",
+    "114|Zekrom": "cel25c-114_A.png",
+    "54|Mewtwo-EX": "cel25c-54_A.png",
+    "97|Xerneas-EX": "cel25c-97_A.png",
+    "76|M Rayquaza-EX": "cel25c-76_A.png",
+    "60|Tapu Lele-GX": "cel25c-60_A.png",
+  },
+  me55c: {
+    "58|Pikachu": "me55c-58.png",
+    "4|Charizard": "me55c-4.png",
+    "18|Misty": "me55c-18.png",
+    "69|Erika's Jigglypuff": "me55c-69.png",
+    "25|Sneasel": "me55c-25.png",
+    "106|Shining Celebi": "me55c-106.png",
+    "149|Lugia": "me55c-149.png",
+    "5|Delcatty": "me55c-5.png",
+    "19|Dark Tyranitar": "me55c-19.png",
+    "108|Scizor ex": "me55c-108.png",
+    "11|Metagross": "me55c-11.png",
+    "106|Palkia LV.X": "me55c-106p.png",
+    "43|Uxie": "me55c-43.png",
+    "47|Crobat G": "me55c-47.png",
+    "94|Gengar": "me55c-94.png",
+    "99|Darkrai & Cresselia LEGEND": "me55c-99.png",
+    "100|Darkrai & Cresselia LEGEND": "me55c-100.png",
+    "101|N": "me55c-101.png",
+    "85|Rayquaza-EX": "me55c-85.png",
+    "11|Genesect-EX": "me55c-11g.png",
+    "106|M Gardevoir-EX": "me55c-106m.png",
+    "41|Greninja BREAK": "me55c-41.png",
+    "89|Solgaleo-GX": "me55c-89.png",
+    "57|Buzzwole-GX": "me55c-57.png",
+    "33|Pikachu & Zekrom-GX": "me55c-33.png",
+    "138|Zacian V": "me55c-138.png",
+    "50|Raikou": "me55c-50.png",
+    "114|Mew VMAX": "me55c-114.png",
+    "123|Arceus VSTAR": "me55c-123.png",
+    "203|Magikarp": "me55c-203.png",
+  },
+};
 
 const MCD_ART = {
   "mcd14-1": "https://images.pokemontcg.io/xy0/1",
@@ -404,29 +466,46 @@ function addReprintArt() {
     row[8] || `https://images.pokemontcg.io/${setByIndex.get(row[0]).id}/${encodeURIComponent(row[1])}`;
 
   let filled = 0;
+  let own = 0;
   for (const row of cards) {
     const set = setByIndex.get(row[0]);
     if (!blank.has(set)) continue;
+    const ownFile = CLASSIC_ART[set.id]?.[`${row[1]}|${row[2]}`];
+    if (ownFile) {
+      row[8] = `data/art/classic/${ownFile}`;
+      own += 1;
+      continue;
+    }
     const fixed = MCD_ART[`${set.id}-${row[1]}`];
     if (fixed) {
       row[8] = fixed;
       filled += 1;
       continue;
     }
-    const matches = pool.filter((card) => card[2] === (NAME_ALIASES[row[2]] ?? row[2]));
+    const matches = pool.filter((card) => card[2] === row[2]);
     if (!matches.length) continue;
-    const classic = CLASSIC_NAME.test(set.name);
-    const exact = classic ? matches.filter((card) => card[1] === row[1]) : [];
-    const options = exact.length ? exact : matches;
     const released = Date.parse(set.released);
-    const score = exact.length
-      ? (card) => date(card) // the first print comes first
-      : (card) => Math.abs(date(card) - released); // the nearest print wins
-    const pick = options.slice().sort((a, b) => score(a) - score(b) || date(a) - date(b))[0];
+    const pick = matches
+      .slice()
+      .sort((a, b) => Math.abs(date(a) - released) - Math.abs(date(b) - released) || date(a) - date(b))[0];
     row[8] = artBase(pick);
     filled += 1;
   }
-  console.log(`Reprint art: ${filled} cards use the original picture`);
+
+  // Every Classic Collection card must use its own saved scan. Fail the build
+  // if a new card or a name change misses the map above.
+  for (const id of ["cel25c", "me55c"]) {
+    const classicSet = sets.find((set) => set.id === id);
+    if (!classicSet) continue;
+    for (const row of rowsBySet.get(classicSet.index) ?? []) {
+      const file = row[8];
+      if (!file.startsWith("data/art/classic/") || !existsSync(`public/${file}`)) {
+        throw new Error(`Classic Collection card has no saved scan: ${id}-${row[1]} ${row[2]}`);
+      }
+    }
+  }
+
+  console.log(`Reprint art: ${own} cards use their own picture, ${filled} cards use the original picture`);
 }
 
 addReprintArt();
