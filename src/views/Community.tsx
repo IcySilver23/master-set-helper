@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ListCard } from "../components/ListCard";
-import { Chip, Icon, Modal } from "../components/ui";
+import { Chip, Icon, Modal, SearchField, Segmented } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
 import { COMMUNITY, listFromCommunity } from "../lib/community";
 import { defaultConfig, makeId, setList } from "../lib/collection";
@@ -9,21 +9,35 @@ import type { ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
 import type { MasterList } from "../lib/types";
 
+type ShelfGroup = "all" | "species" | "trainer" | "era" | "recipe";
+
 export function Community({ catalog, store, updateStore }: ViewProps) {
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<ShelfGroup>("all");
+
+  // A short way to reach one shelf: a search box and a small group filter.
+  const shelves = useMemo(() => {
+    const text = query.trim().toLowerCase();
+    return COMMUNITY.filter((pick) => {
+      if (group !== "all" && pick.kind !== group) return false;
+      if (!text) return true;
+      return `${pick.title} ${pick.subtitle} ${pick.description} ${pick.author}`.toLowerCase().includes(text);
+    });
+  }, [query, group]);
 
   const recipes = useMemo(
     () =>
-      COMMUNITY.map((pick) => {
+      shelves.map((pick) => {
         const preview = listFromCommunity(pick);
         const entries = listCards(catalog, preview, store);
         const stats = computeStats(entries, store);
         const added = store.lists.find((list) => list.recipeId === pick.id);
         return { pick, stats, added, cards: entries.length };
       }),
-    [catalog, store],
+    [catalog, store, shelves],
   );
 
   const mine = useMemo(
@@ -78,9 +92,28 @@ export function Community({ catalog, store, updateStore }: ViewProps) {
         <div className="section-head">
           <div>
             <h2>Curated shelves</h2>
-            <p>{num(COMMUNITY.length)} lists the community keeps coming back to.</p>
+            <p>
+              {shelves.length === COMMUNITY.length
+                ? `${num(COMMUNITY.length)} lists the community keeps coming back to.`
+                : `${num(shelves.length)} of ${num(COMMUNITY.length)} lists.`}
+            </p>
           </div>
         </div>
+        <div className="shelf-tools">
+          <SearchField value={query} onChange={setQuery} placeholder="Find a shelf, like rainbow or gold star" />
+          <Segmented
+            value={group}
+            onChange={setGroup}
+            options={[
+              { value: "all", label: "All", count: COMMUNITY.length },
+              { value: "recipe", label: "Subsets" },
+              { value: "species", label: "Pokémon" },
+              { value: "trainer", label: "Trainers" },
+              { value: "era", label: "Eras" },
+            ]}
+          />
+        </div>
+        {!recipes.length ? <p className="shelf-empty">No shelf matches that search.</p> : null}
         <div className="community-grid">
           {recipes.map(({ pick, stats, added, cards }) => (
             <article className="community-card panel" key={pick.id}>

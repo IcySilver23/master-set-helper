@@ -1029,6 +1029,28 @@ h3 {
 
 /* -------------------------------------------------------------- community */
 
+/* Search box and group filter above the community shelves. */
+.shelf-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+}
+
+.shelf-tools .seg {
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shelf-empty {
+  margin: 0 0 14px;
+  color: var(--dim);
+  font-size: 13.5px;
+}
+
 .community-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
