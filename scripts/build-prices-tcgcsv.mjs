@@ -103,6 +103,7 @@ const ALIAS = {
   mcd18: 2364,
   mcd19: 2555,
   mcd22: 3150,
+  mep: 24451, // ME: Mega Evolution Promo
   tk1a: 1543,
   tk1b: 1543,
   tk2a: 1542,

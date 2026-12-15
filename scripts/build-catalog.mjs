@@ -118,6 +118,54 @@ const TCGDEX_OVERRIDES = {
 const bareNumber = (value) => String(value).toLowerCase().replace(/^0+(?=\d)/, "");
 const bareName = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+/* ------------------------------------------------- Mega Evolution promos */
+
+// The card data dump has no file for the ME Black Star Promos, so that set is
+// read from TCGdex, which also serves the card art. Card numbers lose their
+// leading zeros so they match the TCGplayer product numbers.
+const SUPERTYPE_OF = { Pokemon: "P", Trainer: "T", Energy: "E" };
+
+async function addMegaPromos() {
+  if (sets.some((set) => set.id === "mep")) return;
+  const dex = await cached("tcgdex-mep", `${TCGDEX}/sets/mep`);
+  const index = sets.length;
+  const rows = [];
+  for (let i = 0; i < dex.cards.length; i += 6) {
+    const batch = dex.cards.slice(i, i + 6);
+    const details = await Promise.all(
+      batch.map((card) => cached(`tcgdex-card-${card.id}`, `${TCGDEX}/cards/${card.id}`).catch(() => null)),
+    );
+    details.forEach((detail, j) => {
+      const card = batch[j];
+      rows.push([
+        index,
+        String(card.localId).replace(/^0+(?=\d)/, ""),
+        detail?.name ?? card.name,
+        SUPERTYPE_OF[detail?.category] ?? "P",
+        "",
+        detail?.rarity ?? "Promo",
+        (detail?.types ?? []).join("|"),
+        (detail?.dexId ?? []).join("|"),
+        `https://assets.tcgdex.net/en/me/mep/${card.localId}`,
+      ]);
+    });
+  }
+  sets.push({
+    index,
+    id: "mep",
+    name: "ME Black Star Promos",
+    series: dex.serie?.name ?? "Mega Evolution",
+    printed: rows.length,
+    total: rows.length,
+    released: dex.releaseDate ?? "",
+    code: "",
+  });
+  cards.push(...rows);
+  console.log(`ME promos: ${rows.length} cards read from TCGdex`);
+}
+
+await addMegaPromos();
+
 // Single cards the card host is missing. Most come from TCGdex, the rest from
 // scans saved in the project. Found by scripts/check-images.mjs.
 const EXTRA_IMAGES = {
