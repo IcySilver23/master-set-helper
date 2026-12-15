@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "data": "node scripts/build-catalog.mjs",
+    "data": "node scripts/build-catalog.mjs && node scripts/build-reverse.mjs",
     "reverse": "node scripts/build-reverse.mjs",
     "prices:csv": "node scripts/build-prices-tcgcsv.mjs",
     "images": "node scripts/check-images.mjs"

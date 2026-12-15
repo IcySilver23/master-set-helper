@@ -5,8 +5,7 @@
 // its product. Run after a catalog update: npm run reverse
 //
 // The output is small: one list of card numbers for each set, holding only the
-// cards with a reverse holo, plus the few cards that exist only as a reverse
-// holo (such as the six reverse holofoil cards of Southern Islands).
+// cards with a reverse holo.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const API = "https://tcgcsv.com/tcgplayer/3";
@@ -130,17 +129,33 @@ const PRODUCT_OVERRIDE = {
   "xyp-XY176": 199330,
   "smp-SM219": 201943,
 };
+// Cards with a known reverse holo that TCGplayer does not list as a separate
+// Reverse Holofoil printing.
+const REVERSE_ADD = {
+  // Every card in Legendary Collection has a fireworks reverse holo.
+  base6: ["17", "64"],
+  // Every card numbered 1 to 147 in Aquapolis has a reverse holo.
+  ecard2: ["30"],
+  // Skyridge: every card except the H/32 holos has a reverse holo.
+  ecard3: [
+    "3", "10", "13", "32", "54", "60", "62", "75", "84", "88", "91", "92", "95", "97", "100", "105", "148",
+  ],
+};
 const SUBSET = ["radiantcollection", "shinyvault", "trainergallery", "galariangallery", "classiccollection"];
 
 async function groupsList() {
   mkdirSync(CACHE, { recursive: true });
   const path = `${CACHE}/groups.json`;
-  if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8"));
+  // Read the set list fresh every run, so new sets are found. Keep the saved
+  // copy only for a run without a network connection.
   const data = await getJson("/groups");
   const list = data?.results ?? [];
-  if (!list.length) throw new Error("The set list did not load. Try again later.");
-  writeFileSync(path, JSON.stringify(list));
-  return list;
+  if (list.length) {
+    writeFileSync(path, JSON.stringify(list));
+    return list;
+  }
+  if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8"));
+  throw new Error("The set list did not load. Try again later.");
 }
 
 const groups = await groupsList();
@@ -222,7 +237,7 @@ for (const row of catalog.cards) {
 }
 
 const reverse = {};
-const report = { sets: 0, noGroup: [], noProducts: [], cardsWithReverse: 0, unmatched: [], ambiguous: [], reverseOnly: [] };
+const report = { noGroup: [], noProducts: [], cardsWithReverse: 0, unmatched: [], ambiguous: [] };
 const unknownSubtypes = new Set();
 
 for (const set of catalog.sets) {
@@ -231,8 +246,6 @@ for (const set of catalog.sets) {
     report.noGroup.push(set.id);
     continue;
   }
-  report.sets += 1;
-
   const products = [];
   const prices = [];
   for (const group of setGroups) {
@@ -280,7 +293,6 @@ for (const set of catalog.sets) {
 
   const hasReverse = new Set();
   const matched = new Set();
-  const kindsByCard = new Map();
   const productById = new Map();
   for (const product of products) {
     const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
@@ -309,32 +321,21 @@ for (const set of catalog.sets) {
       continue;
     }
     matched.add(card.key);
-    const kinds = kindsByCard.get(card.key) ?? new Set();
-    for (const kind of kindsByProduct.get(product.productId) ?? []) kinds.add(kind);
-    kindsByCard.set(card.key, kinds);
-    if (kinds.has("reverse")) hasReverse.add(card.key);
+    if (kindsByProduct.get(product.productId)?.has("reverse")) hasReverse.add(card.key);
   }
 
   // Pinned products keep their own printing list.
   for (const [key, id] of Object.entries(PRODUCT_OVERRIDE)) {
     if (!key.startsWith(`${set.id}-`) || !productById.has(id)) continue;
-    const kinds = kindsByCard.get(key) ?? new Set();
-    for (const kind of kindsByProduct.get(id) ?? []) kinds.add(kind);
-    kindsByCard.set(key, kinds);
-    if (kinds.has("reverse")) hasReverse.add(key);
+    if (kindsByProduct.get(id)?.has("reverse")) hasReverse.add(key);
     matched.add(key);
   }
 
+  const added = new Set(REVERSE_ADD[set.id] ?? []);
   const numbers = [];
   for (const card of cardsBySet.get(set.id) ?? []) {
-    const row = cardRows.get(card.key);
-    if (hasReverse.has(card.key)) {
-      numbers.push(card.number);
-      const kinds = kindsByCard.get(card.key);
-      if (kinds && !kinds.has("normal") && !kinds.has("holofoil") && !kinds.has("firstEdition")) {
-        report.reverseOnly.push(card.key);
-      }
-    } else if (!matched.has(card.key)) report.unmatched.push(`${card.key}:${row?.rarity ?? "?"}`);
+    if (hasReverse.has(card.key) || added.has(card.number)) numbers.push(card.number);
+    else if (!matched.has(card.key)) report.unmatched.push(`${card.key}:${cardRows.get(card.key)?.rarity ?? "?"}`);
   }
   if (numbers.length) reverse[set.id] = numbers;
   report.cardsWithReverse += numbers.length;
@@ -342,15 +343,13 @@ for (const set of catalog.sets) {
 
 const today = new Date().toISOString().slice(0, 10);
 mkdirSync("public/data", { recursive: true });
-writeFileSync(OUT, JSON.stringify({ updated: today, sets: reverse, onlyReverse: report.reverseOnly }));
+writeFileSync(OUT, JSON.stringify({ updated: today, sets: reverse }));
 
 console.log(`reverse.json: ${report.cardsWithReverse} cards in ${Object.keys(reverse).length} sets`);
 if (report.noGroup.length) console.log(`sets with no TCGplayer group: ${report.noGroup.join(" ")}`);
 if (report.noProducts.length) console.log(`sets with no products: ${report.noProducts.join(" ")}`);
 console.log(`cards with no matched product: ${report.unmatched.length}`);
 if (report.unmatched.length) console.log(`  ${report.unmatched.slice(0, 400).join(" ")}`);
-console.log(`cards with only a reverse holo printing: ${report.reverseOnly.length}`);
-if (report.reverseOnly.length) console.log(`  ${report.reverseOnly.join(" ")}`);
 console.log(`products with an unclear card: ${report.ambiguous.length}`);
 if (report.ambiguous.length) console.log(`  ${report.ambiguous.slice(0, 40).join(" ; ")}`);
 if (unknownSubtypes.size) console.log(`unmapped printing names: ${[...unknownSubtypes].join(", ")}`);
