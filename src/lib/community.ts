@@ -33,8 +33,6 @@ export function isReservedAuthor(name: string): boolean {
   return name.trim().replace(/\s+/g, " ").toLowerCase() === OFFICIAL_AUTHOR.toLowerCase();
 }
 
-const range = (start: number, end: number) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
-
 export const COMMUNITY: CommunitySet[] = [
   {
     id: "community-kanto-gym",
