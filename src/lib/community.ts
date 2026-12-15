@@ -501,6 +501,18 @@ export const COMMUNITY: CommunitySet[] = [
       cameos: ["sv1-218", "sv8pt5-109", "sv8pt5-137"],
     },
   },
+  {
+    id: "community-bianca",
+    title: "Bianca, Every Card",
+    subtitle: "The Unova friend, card by card",
+    description:
+      "Every card of Bianca or with Bianca in its name: her Supporter cards and Bianca's Devotion. It also holds the card where Bianca stands in the art: the Secret print of Random Receiver from Plasma Storm.",
+    author: "Unova Binder",
+    likes: 108,
+    accent: "moss",
+    kind: "recipe",
+    rule: { name: "^Bianca(?![a-z])", cameos: ["bw8-138"] },
+  },
 ];
 
 export function listFromCommunity(set: CommunitySet): MasterList {
