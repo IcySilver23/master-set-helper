@@ -244,7 +244,13 @@ export function Community({ catalog, store, updateStore, account, shelves: share
                   ) : null}
                 </div>
                 <div className="community-foot">
-                  <span className="author">by {pick.author}</span>
+                  {pick.ownerId ? (
+                    <a className="author author-link" href={href.profile(pick.ownerId)} title="View profile">
+                      by {pick.author}
+                    </a>
+                  ) : (
+                    <span className="author">by {pick.author}</span>
+                  )}
                   <a className="btn small" href={href.shelf(pick.id)}>
                     Preview
                   </a>
@@ -289,7 +295,10 @@ export function Community({ catalog, store, updateStore, account, shelves: share
                   <div className="upload-info">
                     <h3>{row.title}</h3>
                     <p className="muted small">
-                      by {row.author}
+                      by{" "}
+                      <a className="author-link" href={href.profile(row.ownerId)}>
+                        {row.author}
+                      </a>
                       {row.subtitle ? ` · ${row.subtitle}` : ""}
                       {row.description ? ` · ${row.description}` : ""}
                     </p>
@@ -329,7 +338,10 @@ export function Community({ catalog, store, updateStore, account, shelves: share
                 <div className="upload-info">
                   <h3>{row.title}</h3>
                   <p className="muted small">
-                    by {row.author}
+                    by{" "}
+                    <a className="author-link" href={href.profile(row.ownerId)}>
+                      {row.author}
+                    </a>
                     {row.subtitle ? ` · ${row.subtitle}` : ""}
                   </p>
                 </div>

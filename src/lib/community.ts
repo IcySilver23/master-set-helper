@@ -19,6 +19,8 @@ export interface CommunitySet {
   keys?: string[];
   /** True for a list a person uploaded, not a built-in shelf. */
   uploaded?: boolean;
+  /** The user id of the person who uploaded the list, when known. */
+  ownerId?: string;
 }
 
 const range = (start: number, end: number) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
@@ -400,6 +402,7 @@ export function shelfFromUpload(row: {
   author: string;
   accent: string;
   payload: string;
+  ownerId?: string;
 }): CommunitySet | null {
   let data: Partial<CommunitySet>;
   try {
@@ -424,6 +427,7 @@ export function shelfFromUpload(row: {
     keys: data.keys,
     rule: data.rule,
     uploaded: true,
+    ownerId: row.ownerId,
   };
 }
 
