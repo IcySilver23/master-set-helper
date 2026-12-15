@@ -2861,6 +2861,118 @@ h3 {
   margin-top: 8px;
 }
 
+/* ---------------------------------------------------------------- accounts */
+
+.account-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-chip:hover {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.account-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-who {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.account-who span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.account-who .account-role {
+  color: var(--good);
+}
+
+.form-error {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.master-notice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 9px 13px;
+  border: 1px solid rgba(74, 216, 164, 0.25);
+  border-radius: 11px;
+  background: rgba(74, 216, 164, 0.08);
+  color: var(--good);
+  font-size: 13px;
+}
+
+.upload-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.upload-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  flex-wrap: wrap;
+}
+
+.upload-info {
+  flex: 1;
+  min-width: 180px;
+}
+
+.upload-info h3 {
+  margin: 0 0 2px;
+  font-size: 14.5px;
+}
+
+.upload-info p {
+  margin: 0;
+}
+
+.upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1060px) {
+  .account-chip {
+    width: auto;
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+
+  .account-chip span {
+    max-width: 90px;
+  }
+}
+
 /* -------------------------------------------------------------- responsive */
 
 @media (max-width: 1060px) {

@@ -1,0 +1,51 @@
+rules_version = '2';
+// Copy this into Firebase Console > Firestore Database > Rules.
+// The site owner is cschaffer007@gmail.com. Change it here if you use another email.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /shelves/{shelfId} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      function isOwner() {
+        return signedIn() && resource.data.ownerId == request.auth.uid;
+      }
+      function isModerator() {
+        return signedIn() && request.auth.token.email == 'cschaffer007@gmail.com';
+      }
+
+      // Anyone can read an approved upload. The owner sees their own uploads.
+      // The site owner sees pending uploads too.
+      allow read: if resource.data.approved == true || isOwner() || isModerator();
+
+      // A signed-in person can add a list, but it always starts pending.
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.approved == false
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.subtitle is string
+        && request.resource.data.subtitle.size() <= 200
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 2000
+        && request.resource.data.author is string
+        && request.resource.data.author.size() > 0
+        && request.resource.data.author.size() <= 60
+        && request.resource.data.accent is string
+        && request.resource.data.accent.size() <= 20
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 60000
+        && request.resource.data.ownerId is string
+        && request.resource.data.createdAt is number;
+
+      // Only the site owner can approve an upload, and only the approved flag changes.
+      allow update: if isModerator()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved'])
+        && request.resource.data.approved == true;
+
+      // The person who uploaded a list can delete it. The site owner can delete any.
+      allow delete: if isOwner() || isModerator();
+    }
+  }
+}

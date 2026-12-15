@@ -1,3 +1,4 @@
+import type { AccountState, ShelvesState } from "./account";
 import type { CardActions } from "./actions";
 import type { Catalog, ListKind, Store } from "./types";
 
@@ -6,6 +7,9 @@ export interface ViewProps {
   store: Store;
   actions: CardActions;
   updateStore: (fn: (store: Store) => Store) => void;
+  account: AccountState;
+  shelves: ShelvesState;
+  openAccount: () => void;
 }
 
 export const KIND_LABEL: Record<ListKind, string> = {

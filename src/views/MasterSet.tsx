@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CardRow, CardSheet, Pocket } from "../components/Cards";
 import { CardPicker } from "../components/Picker";
+import { PublishModal } from "../components/Publish";
 import { accentStyle, Bar, Chip, Empty, Icon, Ring, SearchField, Segmented, SetLogo } from "../components/ui";
 import { ACCENTS, computeStats, eraPromoCards, listCards, variantLabel } from "../lib/catalog";
 import {
@@ -46,6 +47,9 @@ export function MasterSet({
   store,
   actions,
   updateStore,
+  account,
+  shelves,
+  openAccount,
   list,
   tracked,
   onFollow,
@@ -57,6 +61,8 @@ export function MasterSet({
   const [settings, setSettings] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const entries = useMemo(() => listCards(catalog, list, store), [catalog, list, store.overrides]);
   const stats = useMemo(() => computeStats(entries, store), [entries, store]);
@@ -329,6 +335,22 @@ export function MasterSet({
             <Icon name="plus" size={15} /> Add cards
           </button>
         ) : null}
+        {tracked && account.ready && !list.recipeId ? (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              if (!account.user) {
+                openAccount();
+                return;
+              }
+              setNotice(null);
+              setPublishing(true);
+            }}
+          >
+            <Icon name="upload" size={15} /> Publish to Community
+          </button>
+        ) : null}
         <button
           type="button"
           className={`btn icon-only${settings ? " active" : ""}`}
@@ -338,6 +360,12 @@ export function MasterSet({
           <Icon name="sliders" size={16} />
         </button>
       </div>
+
+      {notice ? (
+        <p className="master-notice">
+          <Icon name="check" size={14} /> {notice}
+        </p>
+      ) : null}
 
       <div className="progress-grid">
         <div className="progress-card panel">
@@ -696,6 +724,19 @@ export function MasterSet({
         onRemove={tracked ? removeEntry : undefined}
         removeLabel={list.kind === "custom" ? "Remove from this list" : "Hide from this master set"}
       />
+
+      {publishing && account.user ? (
+        <PublishModal
+          list={list}
+          account={account}
+          onClose={() => setPublishing(false)}
+          onPublished={() => {
+            setPublishing(false);
+            shelves.reload();
+            setNotice("Sent to Community. Other people can see it after the site owner approves it.");
+          }}
+        />
+      ) : null}
 
       {picking ? (
         <CardPicker

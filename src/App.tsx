@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AccountModal } from "./components/Account";
 import type { CardActions } from "./lib/actions";
 import { accentStyle, Icon, type IconName } from "./components/ui";
+import { useAccount, useShelves } from "./lib/account";
 import { loadCatalog } from "./lib/catalog";
 import {
   addPrinting,
@@ -42,6 +44,9 @@ export default function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [store, setStore] = useState<Store>(() => refreshShelves(loadStore()));
+  const account = useAccount();
+  const shelves = useShelves(account.user, account.moderator);
+  const [accountOpen, setAccountOpen] = useState(false);
   const route = useRoute();
   const routeKey = useRef("");
   const currentKey = JSON.stringify(route);
@@ -107,7 +112,7 @@ export default function App() {
     );
   }
 
-  const props = { catalog, store, actions, updateStore };
+  const props = { catalog, store, actions, updateStore, account, shelves, openAccount: () => setAccountOpen(true) };
   let view: JSX.Element;
 
   switch (route.name) {
@@ -154,7 +159,8 @@ export default function App() {
       view = <Community {...props} />;
       break;
     case "shelf": {
-      const pick = COMMUNITY.find((entry) => entry.id === route.id);
+      const pick =
+        COMMUNITY.find((entry) => entry.id === route.id) ?? shelves.all.find((entry) => entry.id === route.id);
       view = pick ? (
         <MasterSet
           key={`preview:${pick.id}`}
@@ -189,6 +195,7 @@ export default function App() {
   }
 
   return (
+    <>
     <div
       className="app"
       style={accentStyle(store.settings.accent)}
@@ -216,6 +223,12 @@ export default function App() {
             </a>
           ))}
         </nav>
+        {account.ready ? (
+          <button type="button" className="account-chip" onClick={() => setAccountOpen(true)} title="Account">
+            <Icon name="users" size={16} />
+            <span>{account.user ? account.user.name.split(" ")[0] : "Sign in"}</span>
+          </button>
+        ) : null}
         <div className="sidebar-foot">
           <div className="foot-stat">
             <strong>{num(printings)}</strong>
@@ -230,6 +243,8 @@ export default function App() {
       </aside>
       <main className="main">{view}</main>
     </div>
+    <AccountModal open={accountOpen} account={account} onClose={() => setAccountOpen(false)} />
+    </>
   );
 }
 

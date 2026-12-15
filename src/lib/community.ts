@@ -15,6 +15,10 @@ export interface CommunitySet {
   names?: string[];
   series?: string[];
   rule?: ListRule;
+  /** Card keys of a custom list. */
+  keys?: string[];
+  /** True for a list a person uploaded, not a built-in shelf. */
+  uploaded?: boolean;
 }
 
 const range = (start: number, end: number) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
@@ -360,6 +364,7 @@ export function listFromCommunity(set: CommunitySet): MasterList {
     dex: set.dex,
     names: set.names,
     series: set.series,
+    keys: set.keys,
     rule: set.rule,
     recipeId: set.id,
     exclude: [],
@@ -371,6 +376,55 @@ export function listFromCommunity(set: CommunitySet): MasterList {
 /** A shelf opened for a look, before it is added to the saved lists. */
 export function shelfPreview(set: CommunitySet): MasterList {
   return { ...listFromCommunity(set), id: `preview:${set.id}`, createdAt: 0 };
+}
+
+/** The part of a list that other people need to see the list again. */
+export function shelfPayload(list: MasterList): string {
+  return JSON.stringify({
+    kind: list.kind,
+    setId: list.setId,
+    dex: list.dex,
+    names: list.names,
+    series: list.series,
+    keys: list.keys,
+    rule: list.rule,
+  });
+}
+
+/** An upload row turned into a shelf the app can preview and add. */
+export function shelfFromUpload(row: {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  author: string;
+  accent: string;
+  payload: string;
+}): CommunitySet | null {
+  let data: Partial<CommunitySet>;
+  try {
+    data = JSON.parse(row.payload) as Partial<CommunitySet>;
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object" || !data.kind) return null;
+  return {
+    id: `upload:${row.id}`,
+    title: row.title || "Untitled list",
+    subtitle: row.subtitle,
+    description: row.description,
+    author: row.author || "A collector",
+    likes: 0,
+    accent: row.accent || "violet",
+    kind: data.kind,
+    setId: data.setId,
+    dex: data.dex,
+    names: data.names,
+    series: data.series,
+    keys: data.keys,
+    rule: data.rule,
+    uploaded: true,
+  };
 }
 
 /**
@@ -397,6 +451,7 @@ export function refreshShelves(store: Store): Store {
       dex: fresh.dex,
       names: fresh.names,
       series: fresh.series,
+      keys: fresh.keys,
       rule: fresh.rule,
     };
     if (JSON.stringify(next) !== JSON.stringify(list)) changed = true;
