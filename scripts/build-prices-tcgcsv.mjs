@@ -107,26 +107,62 @@ for (const row of catalog.cards) {
 
 // Cards whose TCGplayer product sits outside their set's group, or whose group
 // number points at the wrong printing. TCGdex gives the product id of these
-// two; the third shares its number with another card.
+// two; the others share a number with another card or with a stamped version.
 const PRODUCT_OVERRIDE = {
   "mep-28": 681244, // Celebratory Fanfare, the regular promo, not the Asia Championship print
   "mep-Museum": 678659, // Pikachu at the Museum, kept under Jumbo Cards on TCGplayer
+  "base1-8": 42425, // Machamp 8/102, kept under Deck Exclusives on TCGplayer
+  "xyp-XY176": 199330, // Champions Festival 2016, the plain card, not a stamped version
+  "smp-SM219": 201943, // Entei SM219, the regular Prerelease card, not the Staff print
 };
 
-// The price of one product, from TCGplayer's own product record. It serves the
-// few cards that TCGCSV does not list.
-async function productPrice(id) {
+// TCGplayer keeps the lettered alternate art cards and the league and
+// championship promos in their own groups. A product there can only take a
+// card of this set with the same number and name, and the same set size when
+// the product number carries one ("098a/122").
+const EXTRA_GROUPS = [1938, 1539];
+// The SVP promos 105 to 113 came in the Battle Academy 2024 decks.
+const EXTRA_FOR_SET = { svp: [23520] };
+
+async function productDetails(id) {
   try {
     const res = await fetch(`https://mp-search-api.tcgplayer.com/v1/product/${id}/details`, {
       headers: { accept: "application/json", "User-Agent": HEADERS["User-Agent"] },
     });
     if (!res.ok) return null;
-    const data = await res.json();
-    const value = data.marketPrice ?? data.medianPrice ?? data.lowestPrice;
-    return typeof value === "number" && value > 0 ? cents(value) : null;
+    return await res.json();
   } catch {
     return null;
   }
+}
+
+// The price of one product, from TCGplayer's own product record. It serves the
+// few cards that TCGCSV does not list.
+async function productPrice(id) {
+  const data = await productDetails(id);
+  const value = data ? (data.marketPrice ?? data.medianPrice ?? data.lowestPrice) : null;
+  return typeof value === "number" && value > 0 ? cents(value) : null;
+}
+
+// Only a real market price, for a product whose page shows no price yet.
+async function productMarketPrice(id) {
+  const data = await productDetails(id);
+  const value = data ? (data.marketPrice ?? data.medianPrice) : null;
+  return typeof value === "number" && value > 0 ? cents(value) : null;
+}
+
+// The groups that hold products of many sets. Read once per run.
+const extraStore = new Map();
+async function extraGroup(groupId) {
+  const hit = extraStore.get(groupId);
+  if (hit) return hit;
+  const products = (await getJson(`/${groupId}/products`))?.results ?? [];
+  await sleep(WAIT);
+  const prices = (await getJson(`/${groupId}/prices`))?.results ?? [];
+  await sleep(WAIT);
+  const group = { products, prices };
+  extraStore.set(groupId, group);
+  return group;
 }
 
 // TCGplayer sells a small set inside a set as its own group, with the main
@@ -269,8 +305,8 @@ for (const set of needs) {
     continue;
   }
 
-  // The main group first, then every subset group, so a card takes the page
-  // from its own set before a subset.
+  // The main group first, then every subset group, then the extra groups, so a
+  // card takes the page from its own set before a subset or an extra group.
   const products = [];
   const prices = [];
   for (const group of setGroups) {
@@ -278,6 +314,13 @@ for (const set of needs) {
     await sleep(WAIT);
     prices.push(...((await getJson(`/${group.groupId}/prices`))?.results ?? []));
     await sleep(WAIT);
+  }
+  const extraIds = new Set();
+  for (const groupId of [...EXTRA_GROUPS, ...(EXTRA_FOR_SET[set.id] ?? [])]) {
+    const extra = await extraGroup(groupId);
+    for (const product of extra.products) extraIds.add(product.productId);
+    products.push(...extra.products);
+    prices.push(...extra.prices);
   }
 
   // Cards of this set, grouped by the number without its letter ("111" and
@@ -311,10 +354,20 @@ for (const set of needs) {
   }
 
   const used = new Set();
+  // Cards that only an extra group has linked so far. Several products there
+  // can hold the same card, such as the stamped versions of a league promo;
+  // the price is then the cheapest of them.
+  const fromExtra = new Set();
   const numberByProduct = new Map();
   for (const product of products) {
     const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
     if (!raw) continue;
+    const extra = extraIds.has(product.productId);
+    if (extra) {
+      const side = String(raw).split("/")[1]?.trim() ?? "";
+      const size = /^[A-Za-z]*\d+$/.test(side) ? Number(side.replace(/\D/g, "")) : 0;
+      if (size && size !== set.printed && size !== set.total) continue;
+    }
     // TCGplayer pads numbers after a letter ("H09/32" for "H9") and keeps
     // the print run after a slash ("RC5/RC32" for "RC5").
     const number = String(raw)
@@ -326,7 +379,7 @@ for (const set of needs) {
     // A lettered product number may only take a card with the same letter, or
     // the plain number when that number has a single product.
     const free = (cardsByBase.get(base) ?? []).filter((card) => {
-      if (used.has(card.key)) return false;
+      if (used.has(card.key) && !(extra && fromExtra.has(card.key))) return false;
       if (!typed) return true;
       if (card.number.replace(/^\D*/, "") === number.replace(/^\D*/, "")) return true;
       return productsPerBase.get(base) === 1 && !/[a-z]+$/i.test(card.number);
@@ -339,6 +392,7 @@ for (const set of needs) {
       free.find((entry) => entry.name && sameName(product.name, entry.name));
     if (!card) continue;
     used.add(card.key);
+    if (extra) fromExtra.add(card.key);
     numberByProduct.set(product.productId, { key: card.key, id: product.productId });
   }
 
@@ -360,6 +414,17 @@ for (const set of needs) {
     if (typeof value !== "number" || value <= 0) continue;
     if (!rows[cardKey]) rows[cardKey] = {};
     if (rows[cardKey][kind] === undefined || value < rows[cardKey][kind]) rows[cardKey][kind] = cents(value);
+  }
+
+  // A card whose TCGplayer page has a market price but no row in TCGCSV still
+  // gets that price from its own product record. A pinned card skips this and
+  // takes the price of its pinned product.
+  const pinnedKeys = new Set(pinned.map(([key]) => key));
+  for (const hit of numberByProduct.values()) {
+    if (rows[hit.key] || pinnedKeys.has(hit.key)) continue;
+    const value = await productMarketPrice(hit.id);
+    if (value !== null) rows[hit.key] = { promo: value };
+    await sleep(WAIT);
   }
 
   // A pinned product that sits in no group still has a price of its own.
