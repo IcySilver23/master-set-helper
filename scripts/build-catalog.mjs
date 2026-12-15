@@ -52,10 +52,13 @@ const sets = [];
 const cards = [];
 const missing = [];
 
+const loaded = new Array(rawSets.length);
+let done = 0;
 let cursor = 0;
 async function worker() {
   while (cursor < rawSets.length) {
-    const set = rawSets[cursor++];
+    const pos = cursor++;
+    const set = rawSets[pos];
     let raw;
     try {
       raw = await cached(`cards-${set.id}`, `${API}/cards/en/${set.id}.json`);
@@ -67,35 +70,42 @@ async function worker() {
       missing.push(set.id);
       continue;
     }
-    const index = sets.length;
-    sets.push({
-      id: set.id,
-      name: set.name,
-      series: set.series,
-      printed: set.printedTotal ?? raw.length,
-      total: Math.max(set.total ?? raw.length, raw.length),
-      released: (set.releaseDate ?? "").replace(/\//g, "-"),
-      code: set.ptcgoCode ?? "",
-    });
-    for (const card of raw) {
-      cards.push([
-        index,
-        String(card.number ?? ""),
-        card.name ?? "",
-        SUPERTYPE[card.supertype] ?? "P",
-        (card.subtypes ?? []).join("|"),
-        card.rarity ?? "",
-        (card.types ?? []).join("|"),
-        (card.nationalPokedexNumbers ?? []).join("|"),
-      ]);
-    }
-    if (sets.length % 20 === 0) console.log(`${sets.length}/${rawSets.length} sets, ${cards.length} cards`);
+    loaded[pos] = { set, raw };
+    done += 1;
+    if (done % 20 === 0) console.log(`${done}/${rawSets.length} sets loaded`);
   }
 }
 
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-sets.forEach((set, i) => (set.index = i));
+// Keep the source set order, so a rebuild does not shuffle set indices.
+for (const item of loaded) {
+  if (!item) continue;
+  const { set, raw } = item;
+  const index = sets.length;
+  sets.push({
+    index,
+    id: set.id,
+    name: set.name,
+    series: set.series,
+    printed: set.printedTotal ?? raw.length,
+    total: Math.max(set.total ?? raw.length, raw.length),
+    released: (set.releaseDate ?? "").replace(/\//g, "-"),
+    code: set.ptcgoCode ?? "",
+  });
+  for (const card of raw) {
+    cards.push([
+      index,
+      String(card.number ?? ""),
+      card.name ?? "",
+      SUPERTYPE[card.supertype] ?? "P",
+      (card.subtypes ?? []).join("|"),
+      card.rarity ?? "",
+      (card.types ?? []).join("|"),
+      (card.nationalPokedexNumbers ?? []).join("|"),
+    ]);
+  }
+}
 
 /* ---------------------------------------------------- fallback card images */
 
@@ -125,31 +135,40 @@ const bareName = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 // leading zeros so they match the TCGplayer product numbers.
 const SUPERTYPE_OF = { Pokemon: "P", Trainer: "T", Energy: "E" };
 
-async function addMegaPromos() {
-  if (sets.some((set) => set.id === "mep")) return;
-  const dex = await cached("tcgdex-mep", `${TCGDEX}/sets/mep`);
-  const index = sets.length;
+// Read card details from TCGdex in small batches. Card numbers lose their
+// leading zeros so they match the TCGplayer product numbers. The art comes
+// from Scrydex, which has a picture for every promo card.
+async function tcgdexPromoRows(index, list, setId) {
   const rows = [];
-  for (let i = 0; i < dex.cards.length; i += 6) {
-    const batch = dex.cards.slice(i, i + 6);
+  for (let i = 0; i < list.length; i += 6) {
+    const batch = list.slice(i, i + 6);
     const details = await Promise.all(
       batch.map((card) => cached(`tcgdex-card-${card.id}`, `${TCGDEX}/cards/${card.id}`).catch(() => null)),
     );
     details.forEach((detail, j) => {
       const card = batch[j];
+      const number = String(card.localId).replace(/^0+(?=\d)/, "");
       rows.push([
         index,
-        String(card.localId).replace(/^0+(?=\d)/, ""),
+        number,
         detail?.name ?? card.name,
         SUPERTYPE_OF[detail?.category] ?? "P",
         "",
         detail?.rarity ?? "Promo",
         (detail?.types ?? []).join("|"),
         (detail?.dexId ?? []).join("|"),
-        `https://assets.tcgdex.net/en/me/mep/${card.localId}`,
+        `https://images.scrydex.com/pokemon/${setId}-${number}`,
       ]);
     });
   }
+  return rows;
+}
+
+async function addMegaPromos() {
+  if (sets.some((set) => set.id === "mep")) return;
+  const dex = await cached("tcgdex-mep", `${TCGDEX}/sets/mep`);
+  const index = sets.length;
+  const rows = await tcgdexPromoRows(index, dex.cards ?? [], "mep");
   sets.push({
     index,
     id: "mep",
@@ -165,6 +184,37 @@ async function addMegaPromos() {
 }
 
 await addMegaPromos();
+
+/* ------------------------------------------- Scarlet & Violet promo cards */
+
+// The card data dump's SVP file stops at card 165, so the rest of the SVP
+// promos are read from TCGdex. Card numbers lose their leading zeros so they
+// match the TCGplayer product numbers.
+async function addMissingSvpPromos() {
+  const set = sets.find((entry) => entry.id === "svp");
+  if (!set) return;
+  let dex;
+  try {
+    dex = await cached("tcgdex-svp", `${TCGDEX}/sets/svp`);
+  } catch {
+    console.log("SV promos: TCGdex data did not load");
+    return;
+  }
+  const have = new Set(cards.filter((row) => row[0] === set.index).map((row) => row[1]));
+  const missing = (dex.cards ?? []).filter(
+    (card) => !have.has(String(card.localId).replace(/^0+(?=\d)/, "")),
+  );
+  if (missing.length) {
+    const rows = await tcgdexPromoRows(set.index, missing, "svp");
+    cards.push(...rows);
+    console.log(`SV promos: ${rows.length} cards read from TCGdex`);
+  }
+  const count = cards.filter((row) => row[0] === set.index).length;
+  set.printed = dex.cardCount?.official ?? Math.min(count, 225);
+  set.total = Math.max(dex.cardCount?.total ?? count, count);
+}
+
+await addMissingSvpPromos();
 
 // Single cards the card host is missing. Most come from TCGdex, the rest from
 // scans saved in the project. Found by scripts/check-images.mjs.

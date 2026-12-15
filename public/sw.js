@@ -1,7 +1,7 @@
 // Offline copy of the site. Same-origin files are served from the cache, card
 // images are saved as you look at them, and the card data updates in the
 // background so new sets show on the next visit.
-const VERSION = "msh-v8";
+const VERSION = "msh-v9";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 const IMAGES = `${VERSION}-images`;

@@ -359,7 +359,13 @@ for (const set of needs) {
   // the price is then the cheapest of them.
   const fromExtra = new Set();
   const numberByProduct = new Map();
-  for (const product of products) {
+  // The regular copy of a card comes first, so a Pokemon Center Exclusive
+  // product cannot take its link or price when TCGplayer lists that one first.
+  const centerExclusive = /pok[eé]mon\s+center\s+exclusive/i;
+  const ordered = products
+    .slice()
+    .sort((a, b) => Number(centerExclusive.test(a.name ?? "")) - Number(centerExclusive.test(b.name ?? "")));
+  for (const product of ordered) {
     const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
     if (!raw) continue;
     const extra = extraIds.has(product.productId);

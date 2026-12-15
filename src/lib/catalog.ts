@@ -36,9 +36,10 @@ export function cardArtUrl(card: Card, large = false): string | null {
     // A saved scan, a TCGdex folder, or a card host name without a suffix.
     if (/\.(png|jpe?g|webp)$/i.test(card.img))
       return card.img.startsWith("http") ? card.img : `${BASE_URL}${card.img}`;
-    return card.img.startsWith("https://images.pokemontcg.io/")
-      ? `${card.img}${large ? "_hires" : ""}.png`
-      : `${card.img}/${large ? "high" : "low"}.png`;
+    if (card.img.startsWith("https://images.pokemontcg.io/"))
+      return `${card.img}${large ? "_hires" : ""}.png`;
+    if (card.img.startsWith("https://images.scrydex.com/")) return `${card.img}/${large ? "large" : "small"}`;
+    return `${card.img}/${large ? "high" : "low"}.png`;
   }
   return cardImage(card.setId, card.number);
 }
