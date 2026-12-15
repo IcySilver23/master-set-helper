@@ -171,7 +171,7 @@ export function Settings({ catalog, store, updateStore }: ViewProps) {
         <div className="setting-row">
           <span className="setting-label">Printings per card</span>
           <p className="setting-copy">
-            Normal and holo cards get a reverse holo slot in sets from 2002 on. Base, Gym and Neo sets also get a 1st
+            Only cards that have a reverse holo printing get a reverse holo slot. Base, Gym and Neo sets also get a 1st
             Edition slot. Add or hide printings per card in the card sheet.
           </p>
         </div>

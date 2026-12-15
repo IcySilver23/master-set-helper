@@ -47,14 +47,23 @@ export function cardArtUrl(card: Card, large = false): string | null {
 
 let pending: Promise<Catalog> | null = null;
 
+// The reverse holo list is small and separate, so the card file stays the same.
+// When it is missing, the app falls back to the older set and rarity rules.
+interface RawReverse {
+  updated?: string;
+  sets?: Record<string, string[]>;
+}
+
 export function loadCatalog(): Promise<Catalog> {
   if (!pending) {
-    pending = fetch(`${BASE_URL}data/catalog.json`, { cache: "no-cache" })
-      .then((res) => {
-        if (!res.ok) throw new Error(`Catalog request failed (${res.status})`);
-        return res.json();
-      })
-      .then(build);
+    const cards = fetch(`${BASE_URL}data/catalog.json`, { cache: "no-cache" }).then((res) => {
+      if (!res.ok) throw new Error(`Catalog request failed (${res.status})`);
+      return res.json();
+    });
+    const reverse: Promise<RawReverse | null> = fetch(`${BASE_URL}data/reverse.json`, { cache: "no-cache" })
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null);
+    pending = Promise.all([cards, reverse]).then(([raw, list]) => build(raw, list));
   }
   return pending;
 }
@@ -80,10 +89,19 @@ export function speciesName(cardName: string): string {
   return cardName.replace(FORM_SUFFIX, "").replace(FORM_PREFIX, "").trim() || cardName;
 }
 
-function build(raw: RawCatalog): Catalog {
+function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
   const sets = [...raw.sets].sort((a, b) => Number(b.released.slice(0, 4)) - Number(a.released.slice(0, 4)));
   const setByIndex = new Map<number, SetInfo>();
   raw.sets.forEach((set) => setByIndex.set(set.index, set));
+
+  // Card keys that have a reverse holo printing. Null when the list is absent.
+  const reverseKeys = reverse?.sets
+    ? new Set(
+        Object.entries(reverse.sets).flatMap(([setId, numbers]) =>
+          Array.isArray(numbers) ? numbers.map((number) => `${setId}-${number}`) : [],
+        ),
+      )
+    : null;
 
   const cards: Card[] = [];
   const byKey = new Map<string, Card>();
@@ -108,6 +126,7 @@ function build(raw: RawCatalog): Catalog {
       dex: dex ? dex.split("|").map(Number) : [],
       sort: numberSort(number, i),
       img: imageBase === "" ? "" : imageBase || undefined,
+      reverse: reverseKeys ? reverseKeys.has(`${set.id}-${number}`) : undefined,
     };
     cards.push(card);
     byKey.set(card.key, card);
@@ -238,7 +257,10 @@ function isUltra(rarity: string): boolean {
 /** The printing slots a card is likely to have in a master set. */
 export function baseVariants(card: Card, set: SetInfo): string[] {
   const out: string[] = [isHoloRarity(card.rarity) ? "holofoil" : "normal"];
-  if (hasReverse(set)) {
+  if (card.reverse === true) {
+    out.push("reverse");
+  } else if (card.reverse === undefined && hasReverse(set)) {
+    // No reverse holo list loaded. Keep the older set and rarity rule as a guess.
     const year = Number(set.released.slice(0, 4));
     if (!isUltra(card.rarity) && (year < 2011 || !isHoloRarity(card.rarity))) out.push("reverse");
   }

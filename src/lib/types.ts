@@ -25,6 +25,8 @@ export interface Card {
   dex: number[];
   sort: number;
   img?: string;
+  /** True when the card has a reverse holo printing. Missing when the data file is not loaded. */
+  reverse?: boolean;
 }
 
 export interface SpeciesEntry {
