@@ -1,5 +1,5 @@
 import { defaultConfig } from "./collection";
-import { accentColors } from "./catalog";
+import { accentColors, trainerPeople } from "./catalog";
 import type { Catalog, MasterList, Store } from "./types";
 
 export function previewForSet(catalog: Catalog, setId: string): MasterList | null {
@@ -33,8 +33,7 @@ export function previewForSpecies(catalog: Catalog, dex: number): MasterList | n
 }
 
 export function previewForTrainer(catalog: Catalog, name: string): MasterList | null {
-  const trainer = catalog.trainers.find((entry) => entry.name === name);
-  if (!trainer) return null;
+  if (!trainerPeople(catalog).includes(name)) return null;
   return {
     id: `preview:trainer-${name}`,
     kind: "trainer",

@@ -1,6 +1,8 @@
 /**
  * Cards where a character stands in the art, while the card's own name is
- * something else. Each key is a Trainer card name in the catalog. Each value
+ * something else. Each key is a character name in TRAINER_PEOPLE. Most are
+ * Trainer card names in the catalog; May has no English Trainer card, so her
+ * two art cards are the reason she appears on the Trainers tab. Each value
  * lists the card keys of the art cards.
  *
  * Only cards checked in the art itself, or named on a Bulbapedia card page as
@@ -11,6 +13,7 @@ export const TRAINER_CAMEOS: Record<string, string[]> = {
   Lillie: ["sm12-75", "sm12-216", "sm12-254", "cel25-13", "cel25-14", "cel25-15", "cel25-21"],
   Cynthia: ["sm5-99", "sm6-62", "swsh10tg-TG23", "swsh12pt5-131", "swsh12pt5-149"],
   Marnie: ["swsh9-140", "swsh12tg-TG23", "swshp-SWSH287", "swshp-SWSH288", "swshp-SWSH289", "swshp-SWSH290"],
+  May: ["swsh12tg-TG14", "swsh12tg-TG15"],
   Hop: ["swsh9-140", "swsh12tg-TG23", "swsh10tg-TG21", "swsh10tg-TG22"],
   Steven: ["sm7-95"],
   Acerola: ["sm12-245", "swsh9tg-TG16", "swsh9tg-TG17"],

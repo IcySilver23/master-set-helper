@@ -1,4 +1,5 @@
 import { TRAINER_CAMEOS } from "./cameos";
+import { TRAINER_PEOPLE } from "./people";
 import type {
   Card,
   Catalog,
@@ -342,6 +343,17 @@ function trainerProbe(name: string) {
 /** True when a card belongs to a character's Trainer master set by name. */
 function trainerNameMatch(probe: ReturnType<typeof trainerProbe>, card: Card): boolean {
   return probe.own.test(card.name) || (card.supertype === "T" && probe.word.test(card.name));
+}
+
+/** Named characters for the Trainers tab. Each needs a Trainer card in the
+ * catalog or a card where the character stands in the art. */
+export function trainerPeople(catalog: Catalog): string[] {
+  const trainerCards = new Set(catalog.trainers.map((entry) => entry.name));
+  return TRAINER_PEOPLE.filter(
+    (name) =>
+      trainerCards.has(name) ||
+      (TRAINER_CAMEOS[name]?.some((key) => catalog.byKey.has(key)) ?? false),
+  ).sort((a, b) => a.localeCompare(b));
 }
 
 /** Number of cards in each named character's Trainer master set. */

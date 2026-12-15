@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { ListCard } from "../components/ListCard";
 import { Chip, Icon, SearchField } from "../components/ui";
-import { computeStats, listCards, trainerCardCounts } from "../lib/catalog";
+import { computeStats, listCards, trainerCardCounts, trainerPeople } from "../lib/catalog";
 import { TRAINER_CAMEOS } from "../lib/cameos";
-import { TRAINER_PEOPLE } from "../lib/people";
 import { num } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
@@ -19,23 +18,15 @@ export function Trainers({ catalog, store }: ViewProps) {
   }, [tracked]);
 
   // Only named characters, not items or generic Trainer classes.
-  const people = useMemo(() => {
-    const wanted = new Set(TRAINER_PEOPLE);
-    return catalog.trainers
-      .filter((entry) => wanted.has(entry.name))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [catalog.trainers]);
+  const people = useMemo(() => trainerPeople(catalog), [catalog]);
 
   // Count every card in the character's master set, not only the cards named
   // exactly after the character.
-  const counts = useMemo(
-    () => trainerCardCounts(catalog, people.map((entry) => entry.name)),
-    [catalog, people],
-  );
+  const counts = useMemo(() => trainerCardCounts(catalog, people), [catalog, people]);
 
   const trainers = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? people.filter((entry) => entry.name.toLowerCase().includes(q)) : people;
+    return q ? people.filter((name) => name.toLowerCase().includes(q)) : people;
   }, [people, query]);
 
   const trackedCards = useMemo(
@@ -78,20 +69,20 @@ export function Trainers({ catalog, store }: ViewProps) {
       </div>
 
       <div className="trainer-grid">
-        {trainers.map((entry) => {
-          const count = counts.get(entry.name) ?? 0;
-          const artCount = TRAINER_CAMEOS[entry.name]?.length ?? 0;
+        {trainers.map((name) => {
+          const count = counts.get(name) ?? 0;
+          const artCount = TRAINER_CAMEOS[name]?.length ?? 0;
           return (
-            <a className="trainer-tile panel" key={entry.name} href={href.trainer(entry.name)}>
+            <a className="trainer-tile panel" key={name} href={href.trainer(name)}>
               <span className="trainer-icon">
                 <Icon name="users" size={16} />
               </span>
-              <span className="trainer-name">{entry.name}</span>
+              <span className="trainer-name">{name}</span>
               <span className="trainer-count">
                 {num(count)} {count === 1 ? "card" : "cards"}
               </span>
               {artCount ? <Chip tone="accent">{artCount} in art</Chip> : null}
-              {trackedNames.has(entry.name) ? (
+              {trackedNames.has(name) ? (
                 <Chip tone="good">Following</Chip>
               ) : (
                 <Icon name="right" size={14} />

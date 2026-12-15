@@ -1,7 +1,8 @@
 /**
- * Trainers who are named characters, for the Trainers tab. Each name is a
- * Trainer card name in the catalog. Items, Stadiums, Energy and generic
- * Trainer classes (Bug Catcher, Cook, Worker and so on) are not here.
+ * Trainers who are named characters, for the Trainers tab. Most names are
+ * Trainer card names in the catalog; May is here through her art cards only.
+ * Items, Stadiums, Energy and generic Trainer classes (Bug Catcher, Cook,
+ * Worker and so on) are not here.
  */
 export const TRAINER_PEOPLE: string[] = [
   "Aarune",
@@ -131,6 +132,7 @@ export const TRAINER_PEOPLE: string[] = [
   "Mars",
   "Mary",
   "Maxie",
+  "May",
   "Mela",
   "Melony",
   "Milo",
