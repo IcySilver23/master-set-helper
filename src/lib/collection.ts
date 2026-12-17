@@ -27,6 +27,22 @@ export function makeId(prefix = "list"): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/** Make a new empty custom list in My order. */
+export function createCustomList(title: string, note = "", accent = "bloom"): MasterList {
+  const detail = note.trim();
+  return {
+    id: makeId("custom"),
+    kind: "custom",
+    title: title.trim(),
+    subtitle: detail || "A custom master set",
+    description: detail || undefined,
+    keys: [],
+    exclude: [],
+    config: defaultConfig("custom", accent),
+    createdAt: Date.now(),
+  };
+}
+
 export function createStore(catalog?: Catalog): Store {
   const now = Date.now();
   const seed: { setId: string; title: string; accent: string }[] = [

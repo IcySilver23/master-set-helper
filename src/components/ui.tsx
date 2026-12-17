@@ -330,12 +330,18 @@ export function Modal({
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     document.body.classList.add("modal-open");
-    dialogRef.current?.focus({ preventScroll: true });
+    const focusTarget = dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]");
+    (focusTarget ?? dialogRef.current)?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.classList.remove("modal-open");
       document.body.style.overflow = previousOverflow;
-      if (previousFocus && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
+      // Wait one frame so a click on the backdrop cannot move focus back to the page.
+      requestAnimationFrame(() => {
+        if (!document.querySelector(".modal") && previousFocus && previousFocus.isConnected) {
+          previousFocus.focus({ preventScroll: true });
+        }
+      });
     };
   }, [open]);
 

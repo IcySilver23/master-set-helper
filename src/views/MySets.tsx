@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ListCard, type ListCost } from "../components/ListCard";
-import { Segmented } from "../components/ui";
+import { NewCustomList } from "../components/NewCustomList";
+import { Icon, Segmented } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
 import { num, pct } from "../lib/format";
 import { finishCost, loadPriceBook, type SetPrices } from "../lib/prices";
@@ -9,8 +10,9 @@ import { href } from "../lib/router";
 
 type Shelf = "all" | "doing" | "todo" | "done";
 
-export function MySets({ catalog, store }: ViewProps) {
+export function MySets({ catalog, store, updateStore }: ViewProps) {
   const [shelf, setShelf] = useState<Shelf>("all");
+  const [creating, setCreating] = useState(false);
 
   const mine = useMemo(
     () =>
@@ -103,6 +105,11 @@ export function MySets({ catalog, store }: ViewProps) {
             the Sets, Pokémon, Trainers, Illustrators and Community tabs.
           </p>
         </div>
+        <div className="head-actions">
+          <button type="button" className="btn primary" onClick={() => setCreating(true)}>
+            <Icon name="plus" size={15} /> Create custom set
+          </button>
+        </div>
       </header>
 
       {mine.length ? (
@@ -172,11 +179,13 @@ export function MySets({ catalog, store }: ViewProps) {
         <div className="panel empty">
           <h3>No sets yet</h3>
           <p>Follow a set, a Pokémon, a Trainer, an illustrator or a community list to start tracking it here.</p>
-          <a className="btn primary" href={href.sets}>
+          <a className="btn" href={href.sets}>
             Browse sets
           </a>
         </div>
       )}
+
+      <NewCustomList open={creating} onClose={() => setCreating(false)} updateStore={updateStore} />
     </div>
   );
 }

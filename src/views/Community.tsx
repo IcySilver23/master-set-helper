@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import { ListCard } from "../components/ListCard";
-import { Chip, Icon, Modal, SearchField, Segmented } from "../components/ui";
+import { NewCustomList } from "../components/NewCustomList";
+import { Chip, Icon, SearchField, Segmented } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
 import { approveUpload, deleteUpload, type UploadRow } from "../lib/backend";
 import { COMMUNITY, listFromCommunity } from "../lib/community";
-import { defaultConfig, makeId, setList } from "../lib/collection";
+import { setList } from "../lib/collection";
 import { num, pct } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
-import type { MasterList } from "../lib/types";
 
 type ShelfGroup = "all" | "species" | "trainer" | "era" | "recipe";
 
@@ -24,8 +24,6 @@ const GROUPS = (
 
 export function Community({ catalog, store, updateStore, account, shelves: shared, openAccount }: ViewProps) {
   const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState("");
-  const [note, setNote] = useState("");
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<ShelfGroup>("all");
   const [modError, setModError] = useState<string | null>(null);
@@ -88,27 +86,6 @@ export function Community({ catalog, store, updateStore, account, shelves: share
     deleteUpload(row.id)
       .then(shared.reload)
       .catch((cause: unknown) => setModError(cause instanceof Error ? cause.message : String(cause)));
-  };
-
-  const create = () => {
-    const name = title.trim();
-    if (!name) return;
-    const list: MasterList = {
-      id: makeId("custom"),
-      kind: "custom",
-      title: name,
-      subtitle: note.trim() || "A custom master set",
-      description: note.trim() || undefined,
-      keys: [],
-      exclude: [],
-      config: defaultConfig("custom", "bloom"),
-      createdAt: Date.now(),
-    };
-    updateStore((state) => setList(state, list));
-    setCreating(false);
-    setTitle("");
-    setNote("");
-    navigate(href.list(list.id));
   };
 
   return (
@@ -398,31 +375,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
         {custom.length ? <p className="page-note">{custom.length} custom lists in this browser.</p> : null}
       </section>
 
-      <Modal
-        open={creating}
-        onClose={() => setCreating(false)}
-        title="New custom master set"
-        subtitle="Name it now, then pick cards from any set."
-      >
-        <div className="form">
-          <label className="field">
-            <span>Name</span>
-            <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="My chase binder" autoFocus />
-          </label>
-          <label className="field">
-            <span>Description (optional)</span>
-            <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} placeholder="What goes in this list?" />
-          </label>
-          <div className="form-actions">
-            <button type="button" className="btn ghost" onClick={() => setCreating(false)}>
-              Cancel
-            </button>
-            <button type="button" className="btn primary" onClick={create} disabled={!title.trim()}>
-              Create list
-            </button>
-          </div>
-        </div>
-      </Modal>
+      <NewCustomList open={creating} onClose={() => setCreating(false)} updateStore={updateStore} />
     </div>
   );
 }
