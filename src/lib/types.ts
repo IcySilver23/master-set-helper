@@ -84,7 +84,7 @@ export interface ListRule {
   cameos?: string[];
 }
 export type Layout = "grid" | "list";
-export type SortMode = "number" | "name" | "rarity" | "progress";
+export type SortMode = "manual" | "number" | "name" | "rarity" | "progress";
 
 export interface ListConfig {
   variants: Record<string, boolean>;

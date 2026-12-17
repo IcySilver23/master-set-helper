@@ -1,4 +1,4 @@
-import type { ListRule, MasterList, Store } from "./types";
+import type { ListRule, MasterList, SortMode, Store } from "./types";
 import { defaultConfig, makeId } from "./collection";
 
 export interface CommunitySet {
@@ -18,6 +18,8 @@ export interface CommunitySet {
   rule?: ListRule;
   /** Card keys of a custom list. */
   keys?: string[];
+  /** Sort mode saved with the shelf, when it has one. */
+  sort?: SortMode;
   /** True for a built-in list made by the site, not by a user. */
   official?: boolean;
   /** True for a list a person uploaded, not a built-in shelf. */
@@ -327,6 +329,8 @@ export const COMMUNITY: CommunitySet[] = [
 ];
 
 export function listFromCommunity(set: CommunitySet): MasterList {
+  const config = defaultConfig(set.kind, set.accent);
+  if (set.sort) config.sort = set.sort;
   return {
     id: makeId("community"),
     kind: set.kind,
@@ -345,7 +349,7 @@ export function listFromCommunity(set: CommunitySet): MasterList {
     recipeId: set.id,
     official: set.official,
     exclude: [],
-    config: defaultConfig(set.kind, set.accent),
+    config,
     createdAt: Date.now(),
   };
 }
@@ -366,7 +370,15 @@ export function shelfPayload(list: MasterList): string {
     series: list.series,
     keys: list.keys,
     rule: list.rule,
+    sort: list.config.sort,
   });
+}
+
+function savedSort(value: unknown): SortMode | undefined {
+  if (value === "manual" || value === "number" || value === "name" || value === "rarity" || value === "progress") {
+    return value;
+  }
+  return undefined;
 }
 
 /** An upload row turned into a shelf the app can preview and add. */
@@ -403,6 +415,8 @@ export function shelfFromUpload(row: {
     series: data.series,
     keys: data.keys,
     rule: data.rule,
+    // Lists uploaded before sort modes were shared keep the old number sort.
+    sort: savedSort(data.sort) ?? "number",
     uploaded: true,
     ownerId: row.ownerId,
   };

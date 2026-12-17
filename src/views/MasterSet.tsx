@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ArrangeCards } from "../components/ArrangeCards";
 import { CardRow, CardSheet, Pocket } from "../components/Cards";
 import { CardPicker } from "../components/Picker";
 import { PublishModal } from "../components/Publish";
@@ -9,6 +10,7 @@ import {
   patchList,
   patchListConfig,
   setList,
+  setListOrder,
   wantMissing,
 } from "../lib/collection";
 import { download, num, pct } from "../lib/format";
@@ -63,9 +65,23 @@ export function MasterSet({
   const [picking, setPicking] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [arranging, setArranging] = useState(false);
 
   const entries = useMemo(() => listCards(catalog, list, store), [catalog, list, store.overrides]);
   const stats = useMemo(() => computeStats(entries, store), [entries, store]);
+
+  // One row for each card in a custom list, in the order the list view shows.
+  // Split printings show one row for the whole card in the arrange tool.
+  const arrangeEntries = useMemo(() => {
+    const seen = new Set<string>();
+    const out: ResolvedCard[] = [];
+    for (const entry of entries) {
+      if (seen.has(entry.card.key)) continue;
+      seen.add(entry.card.key);
+      out.push(entry);
+    }
+    return out;
+  }, [entries]);
 
   // Prices arrive per set. Every list shows prices, so a list that spans sets
   // reads the price file of each set it holds and joins them into one book.
@@ -247,6 +263,12 @@ export function MasterSet({
     setOpenKey(null);
   };
 
+  const openArrange = () => {
+    if (!tracked || list.kind !== "custom" || arrangeEntries.length < 2) return;
+    setOpenKey(null);
+    setArranging(true);
+  };
+
   const exportCsv = () => {
     const header = ["Set", "Number", "Card", "Rarity", "Printing", "Owned", "Copies", "Wanted"];
     const rows: string[][] = [header];
@@ -353,9 +375,20 @@ export function MasterSet({
           <Icon name="download" size={15} /> Checklist CSV
         </button>
         {list.kind === "custom" && tracked ? (
-          <button type="button" className="btn" onClick={() => setPicking(true)}>
-            <Icon name="plus" size={15} /> Add cards
-          </button>
+          <>
+            <button type="button" className="btn" onClick={() => setPicking(true)}>
+              <Icon name="plus" size={15} /> Add cards
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={openArrange}
+              disabled={arrangeEntries.length < 2}
+              title={arrangeEntries.length < 2 ? "Add at least two cards to arrange them" : undefined}
+            >
+              <Icon name="grip" size={15} /> Arrange cards
+            </button>
+          </>
         ) : null}
         {tracked && account.ready && !list.recipeId ? (
           <button
@@ -478,11 +511,15 @@ export function MasterSet({
                 value={list.config.sort}
                 onChange={(sort) => tracked && updateStore((state) => patchListConfig(state, list.id, { sort }))}
                 options={[
-                  { value: "number", label: "Number" },
-                  { value: "name", label: "Name" },
-                  { value: "rarity", label: "Rarity" },
+                  { value: "number" as const, label: "Number" },
+                  { value: "name" as const, label: "Name" },
+                  { value: "rarity" as const, label: "Rarity" },
+                  ...(list.kind === "custom" ? [{ value: "manual" as const, label: "My order" }] : []),
                 ]}
               />
+              {list.kind === "custom" ? (
+                <p className="config-note">Pick My order to keep your own arrangement. Use Arrange cards to move cards.</p>
+              ) : null}
             </div>
             <div className="config-group">
               <h4>Accent</h4>
@@ -594,7 +631,7 @@ export function MasterSet({
               <h4>This list</h4>
               <p className="config-note">
                 {list.kind === "custom"
-                  ? "A custom list holds any cards you pick, from any set."
+                  ? "A custom list holds any cards you pick, from any set. Arrange cards to set your own order."
                   : list.kind === "set"
                     ? "Every card in the set, with its standard printings."
                     : "Every matching card across the whole catalog."}
@@ -777,6 +814,16 @@ export function MasterSet({
         onRemove={tracked ? removeEntry : undefined}
         removeLabel={list.kind === "custom" ? "Remove from this list" : "Hide from this master set"}
       />
+
+      {list.kind === "custom" && tracked ? (
+        <ArrangeCards
+          open={arranging}
+          entries={arrangeEntries}
+          keys={list.keys ?? []}
+          onClose={() => setArranging(false)}
+          onReorder={(keys) => updateStore((state) => setListOrder(state, list.id, keys))}
+        />
+      ) : null}
 
       {publishing && account.user ? (
         <PublishModal

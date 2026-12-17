@@ -13,7 +13,8 @@ export function defaultConfig(kind: ListKind, accent = "violet"): ListConfig {
   return {
     variants: { normal: true, holofoil: true, reverse: true, firstEdition: true },
     layout: "grid",
-    sort: "number",
+    // Custom lists keep the order their cards were picked or arranged in.
+    sort: kind === "custom" ? "manual" : "number",
     accent,
     promos: false,
     split: false,
@@ -201,6 +202,38 @@ export function patchListConfig(store: Store, id: string, patch: Partial<ListCon
 
 export function removeList(store: Store, id: string): Store {
   return { ...store, lists: store.lists.filter((list) => list.id !== id) };
+}
+
+/** Put one card key before or after another card key in a custom list. */
+export function moveCardKey(keys: string[], key: string, targetKey: string, after: boolean): string[] {
+  if (key === targetKey) return keys;
+  const from = keys.indexOf(key);
+  if (from < 0 || !keys.includes(targetKey)) return keys;
+  const next = keys.filter((entry) => entry !== key);
+  const at = next.indexOf(targetKey);
+  next.splice(at + (after ? 1 : 0), 0, key);
+  return next;
+}
+
+/** Move one card key by a number of places in a custom list. */
+export function shiftCardKey(keys: string[], key: string, delta: number): string[] {
+  const from = keys.indexOf(key);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= keys.length) return keys;
+  const next = [...keys];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
+/** Save a custom list order and show it as My order. */
+export function setListOrder(store: Store, id: string, keys: string[]): Store {
+  return {
+    ...store,
+    lists: store.lists.map((list) =>
+      list.id === id ? { ...list, keys: [...keys], config: { ...list.config, sort: "manual" } } : list,
+    ),
+  };
 }
 
 export function updateSettings(store: Store, patch: Partial<Settings>): Store {

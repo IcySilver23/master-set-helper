@@ -1553,6 +1553,10 @@ h3 {
   color: var(--muted);
 }
 
+.config .seg {
+  flex-wrap: wrap;
+}
+
 .swatches {
   display: flex;
   flex-wrap: wrap;
@@ -2576,6 +2580,193 @@ h3 {
 .sheet-count {
   margin-left: auto;
   font-size: 11.5px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------- arrange cards */
+
+.arrange {
+  display: grid;
+  gap: 12px;
+}
+
+.arrange-list {
+  display: grid;
+  gap: 6px;
+  max-height: min(56vh, 520px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px 4px;
+  margin: -5px -4px;
+}
+
+.arrange-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+}
+
+.arrange-item:hover {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.arrange-item.dragging {
+  opacity: 0.45;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  cursor: grabbing;
+}
+
+.arrange-item.drop-before::before,
+.arrange-item.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  z-index: 2;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent-2);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-2) 70%, transparent);
+  pointer-events: none;
+}
+
+.arrange-item.drop-before::before {
+  top: -4px;
+}
+
+.arrange-item.drop-after::after {
+  bottom: -4px;
+}
+
+.arrange-pos {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.arrange-thumb {
+  position: relative;
+  width: 44px;
+  aspect-ratio: 3 / 4.2;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #10141d;
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.arrange-item.dragging .arrange-thumb {
+  cursor: grabbing;
+}
+
+.arrange-thumb .art {
+  height: 100%;
+}
+
+.arrange-grip {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  color: var(--text);
+  background: rgba(6, 9, 16, 0.82);
+  pointer-events: none;
+}
+
+.arrange-info {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.arrange-info strong {
+  font-size: 13.5px;
+  font-weight: 620;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrange-info span {
+  font-size: 11.5px;
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrange-moves {
+  display: grid;
+  grid-template-columns: repeat(4, 32px);
+  grid-template-areas: "top up down bottom";
+  gap: 3px;
+}
+
+.arrange-move-top {
+  grid-area: top;
+}
+
+.arrange-move-up {
+  grid-area: up;
+}
+
+.arrange-move-down {
+  grid-area: down;
+}
+
+.arrange-move-bottom {
+  grid-area: bottom;
+}
+
+.arrange-move {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+
+.arrange-move:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.arrange-move:disabled {
+  opacity: 0.3;
+}
+
+.arrange-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.arrange-count {
+  font-size: 12px;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
@@ -5660,6 +5851,59 @@ body.modal-open .mobile-nav {
     flex-basis: 100%;
     margin-left: 0;
     font-size: 12.5px;
+  }
+
+  .arrange-list {
+    gap: 7px;
+    max-height: 54vh;
+    max-height: 54dvh;
+  }
+
+  .arrange-item {
+    grid-template-columns: 22px 44px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 7px 6px;
+    border-radius: 12px;
+  }
+
+  .arrange-pos {
+    font-size: 12px;
+  }
+
+  .arrange-thumb {
+    border-radius: 5px;
+  }
+
+  .arrange-info strong {
+    font-size: 14px;
+  }
+
+  .arrange-info span {
+    font-size: 12px;
+  }
+
+  .arrange-moves {
+    grid-template-columns: repeat(2, 44px);
+    grid-template-areas:
+      "up down"
+      "top bottom";
+    gap: 4px;
+  }
+
+  .arrange-move {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+
+  .arrange-grip {
+    width: 19px;
+    height: 19px;
+  }
+
+  .arrange-foot .btn {
+    min-height: 44px;
+    padding: 10px 18px;
   }
 
   .picker {

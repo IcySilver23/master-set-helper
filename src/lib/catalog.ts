@@ -591,16 +591,19 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
 
   const byOwnSet = (card: Card) => (list.kind === "set" && card.setId === list.setId ? 0 : 1);
 
-  if (list.config.sort === "name") out.sort((a, b) => a.card.name.localeCompare(b.card.name));
-  else if (list.config.sort === "rarity")
-    out.sort((a, b) => a.card.rarity.localeCompare(b.card.rarity) || a.card.sort - b.card.sort);
-  else
-    out.sort(
-      (a, b) =>
-        byOwnSet(a.card) - byOwnSet(b.card) ||
-        a.set.released.localeCompare(b.set.released) ||
-        a.card.sort - b.card.sort,
-    );
+  // A custom list in My order keeps the card order saved in keys.
+  if (!(list.kind === "custom" && list.config.sort === "manual")) {
+    if (list.config.sort === "name") out.sort((a, b) => a.card.name.localeCompare(b.card.name));
+    else if (list.config.sort === "rarity")
+      out.sort((a, b) => a.card.rarity.localeCompare(b.card.rarity) || a.card.sort - b.card.sort);
+    else
+      out.sort(
+        (a, b) =>
+          byOwnSet(a.card) - byOwnSet(b.card) ||
+          a.set.released.localeCompare(b.set.released) ||
+          a.card.sort - b.card.sort,
+      );
+  }
 
   if (list.config.split) {
     return out.flatMap((entry) =>

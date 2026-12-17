@@ -18,6 +18,11 @@ export type IconName =
   | "star-fill"
   | "left"
   | "right"
+  | "up"
+  | "down"
+  | "top"
+  | "bottom"
+  | "grip"
   | "x"
   | "download"
   | "upload"
@@ -86,6 +91,30 @@ const PATHS: Record<IconName, ReactNode> = {
   "star-fill": <path d="m12 3.8 2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 10l5.9-.8z" fill="currentColor" />,
   left: <path d="m14.5 5-7 7 7 7" />,
   right: <path d="m9.5 5 7 7-7 7" />,
+  up: <path d="m5 14.5 7-7 7 7" />,
+  down: <path d="m5 9.5 7 7 7-7" />,
+  top: (
+    <>
+      <path d="m7 12 5-5 5 5" />
+      <path d="m7 18.5 5-5 5 5" />
+    </>
+  ),
+  bottom: (
+    <>
+      <path d="m7 5.5 5 5 5-5" />
+      <path d="m7 12 5 5 5-5" />
+    </>
+  ),
+  grip: (
+    <>
+      <circle cx="9" cy="6" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="6" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="18" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="18" r="1.2" fill="currentColor" stroke="none" />
+    </>
+  ),
   x: <path d="m6 6 12 12M18 6 6 18" />,
   download: (
     <>
