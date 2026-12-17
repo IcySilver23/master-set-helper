@@ -66,7 +66,7 @@ const MORE_DESC: Record<string, string> = {
   pokemon: "Follow one species across every set.",
   trainers: "Named characters and the art they appear in.",
   illustrators: "Every card drawn by an artist.",
-  community: "Official lists, custom lists and shared shelves.",
+  community: "Official lists, custom sets and shared shelves.",
   social: "Posts, comments and collector profiles.",
   settings: "Accent, binder size, backup and reset.",
 };

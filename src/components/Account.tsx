@@ -31,7 +31,7 @@ export function AccountModal({
   const title = account.user ? "Your account" : mode === "signup" ? "Create an account" : "Sign in";
   const subtitle = account.user
     ? "Your uploads are tied to this account."
-    : "Sign in so you can publish lists to Community.";
+    : "Sign in so you can publish sets to Community.";
 
   return (
     <Modal open={open} onClose={onClose} title={title} subtitle={subtitle}>
@@ -109,7 +109,7 @@ export function AccountModal({
           >
           {mode === "signup" ? (
             <label className="field">
-              <span>Name shown on your lists</span>
+              <span>Name shown on your sets</span>
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}

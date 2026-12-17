@@ -223,7 +223,7 @@ export function MasterSet({
   const pageIndex = Math.min(pageNo, Math.max(0, pageCount - 1));
 
   // Drag or keyboard-move pockets right in the binder for a tracked custom
-  // list. Duplicate rows from split printings would move together, so moving
+  // set. Duplicate rows from split printings would move together, so moving
   // waits until that option is off.
   const { binderOrderKeys, uniqueEntries } = useMemo(() => {
     const seen = new Set<string>();
@@ -501,7 +501,7 @@ export function MasterSet({
           </div>
           <Bar owned={reverse?.owned ?? 0} total={reverse?.total ?? 0} />
           <span className="progress-note">
-            {reverse ? `${num(reverse.owned)} of ${num(reverse.total)}` : "None in this list"}
+            {reverse ? `${num(reverse.owned)} of ${num(reverse.total)}` : "None in this set"}
           </span>
         </div>
         <div className="progress-card panel">
@@ -511,7 +511,7 @@ export function MasterSet({
           </div>
           <Bar owned={stats.ownedSecrets} total={stats.secrets} />
           <span className="progress-note">
-            {stats.secrets ? `${num(stats.ownedSecrets)} of ${num(stats.secrets)}` : "None in this list"}
+            {stats.secrets ? `${num(stats.ownedSecrets)} of ${num(stats.secrets)}` : "None in this set"}
           </span>
         </div>
         {prices ? (
@@ -527,7 +527,7 @@ export function MasterSet({
             </span>
             {cost && cost.priced ? (
               <span className="progress-note">
-                Whole {list.kind === "set" ? "set" : "list"} ≈ {money(cost.full)}
+                Whole {list.kind === "custom" || list.kind === "set" ? "set" : "list"} ≈ {money(cost.full)}
                 {cost.unpriced ? ` · ${num(cost.unpriced)} not priced` : ""}
               </span>
             ) : null}
@@ -679,10 +679,10 @@ export function MasterSet({
             ) : null}
 
             <div className="config-group">
-              <h4>This list</h4>
+              <h4>{list.kind === "custom" ? "This custom set" : "This list"}</h4>
               <p className="config-note">
                 {list.kind === "custom"
-                  ? "A custom list holds any cards you pick, from any set. Drag cards in the binder to set your own order."
+                  ? "A custom set holds any cards you pick, from any set. Drag cards in the binder to set your own order."
                   : list.kind === "set"
                     ? "Every card in the set, with its standard printings."
                     : "Every matching card across the whole catalog."}
@@ -749,7 +749,7 @@ export function MasterSet({
           {entries.length
             ? "No cards match this filter. Try All, or another search."
             : list.kind === "custom"
-              ? "Add cards to start this master set."
+              ? "Add cards to start this custom set."
               : cameoCount && !list.config.cameo
                 ? `This list has ${num(cameoCount)} cameo ${cameoCount === 1 ? "card" : "cards"}. Turn on cameo cards in the list settings to see them.`
                 : "No cards were found for this list."}
@@ -896,7 +896,7 @@ export function MasterSet({
         url={open ? linkOf(open) : null}
         onClose={() => setOpenKey(null)}
         onRemove={tracked ? removeEntry : undefined}
-        removeLabel={list.kind === "custom" ? "Remove from this list" : "Hide from this master set"}
+        removeLabel={list.kind === "custom" ? "Remove from this custom set" : "Hide from this master set"}
       />
 
       {publishing && account.user ? (

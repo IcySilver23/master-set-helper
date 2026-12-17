@@ -7,7 +7,7 @@ import { approveUpload, deleteUpload, type UploadRow } from "../lib/backend";
 import { COMMUNITY, listFromCommunity } from "../lib/community";
 import { setList } from "../lib/collection";
 import { num, pct } from "../lib/format";
-import type { ViewProps } from "../lib/props";
+import { CREATE_CUSTOM_SET_LABEL, type ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
 
 type ShelfGroup = "all" | "species" | "trainer" | "era" | "recipe";
@@ -91,15 +91,15 @@ export function Community({ catalog, store, updateStore, account, shelves: share
   return (
     <div className="page">
       <header className="page-head">
-        <span className="eyebrow">Community & custom</span>
+        <span className="eyebrow">Community & custom sets</span>
         <h1>Master sets made by collectors</h1>
         <p>
-          Start from an official list, or build your own from any card in the catalog. Lists update as you tick off
+          Start from an official list, or build a custom set from any card in the catalog. Sets update as you tick off
           printings.
         </p>
         <div className="head-actions">
           <button type="button" className="btn primary" onClick={() => setCreating(true)}>
-            <Icon name="plus" size={15} /> New custom list
+            <Icon name="plus" size={15} /> {CREATE_CUSTOM_SET_LABEL}
           </button>
         </div>
       </header>
@@ -198,8 +198,8 @@ export function Community({ catalog, store, updateStore, account, shelves: share
             <h2>Community uploads</h2>
             <p>
               {uploads.length
-                ? `${num(uploads.length)} list${uploads.length === 1 ? "" : "s"} shared by people here, checked by the site owner.`
-                : "Lists that people share show up here after the site owner approves them."}
+                ? `${num(uploads.length)} set${uploads.length === 1 ? "" : "s"} shared by people here, checked by the site owner.`
+                : "Sets that people share show up here after the site owner approves them."}
             </p>
           </div>
           {account.ready ? (
@@ -217,7 +217,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
             {uploads.map(({ pick, stats, added, cards }) => (
               <article className="community-card panel" key={pick.id}>
                 <div className="community-top">
-                  <Chip tone="accent">Shared list</Chip>
+                  <Chip tone="accent">Shared set</Chip>
                 </div>
                 <h3>{pick.title}</h3>
                 {pick.subtitle ? <p className="community-sub">{pick.subtitle}</p> : null}
@@ -273,7 +273,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
           <div className="section-head">
             <div>
               <h2>Waiting for approval</h2>
-              <p>Only you can see this list. Approve an upload to show it to everyone.</p>
+              <p>Only you can see this set. Approve an upload to show it to everyone.</p>
             </div>
             <Chip tone={shared.pending.length ? "warn" : "muted"}>{shared.pending.length}</Chip>
           </div>
@@ -318,7 +318,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
           <div className="section-head">
             <div>
               <h2>Your uploads</h2>
-              <p>Lists you sent to Community.</p>
+              <p>Sets you sent to Community.</p>
             </div>
           </div>
           {modError ? <p className="form-error">{modError}</p> : null}
@@ -353,11 +353,11 @@ export function Community({ catalog, store, updateStore, account, shelves: share
       <section className="section">
         <div className="section-head">
           <div>
-            <h2>Your lists</h2>
+            <h2>Your sets</h2>
             <p>Every master set you follow, in one place.</p>
           </div>
           <button type="button" className="link" onClick={() => setCreating(true)}>
-            <Icon name="plus" size={14} /> New list
+            <Icon name="plus" size={14} /> {CREATE_CUSTOM_SET_LABEL}
           </button>
         </div>
         {mine.length ? (
@@ -369,10 +369,14 @@ export function Community({ catalog, store, updateStore, account, shelves: share
         ) : (
           <div className="panel empty">
             <h3>Nothing yet</h3>
-            <p>Add an official list, or start a custom list of your own.</p>
+            <p>Add an official list, or create a custom set of your own.</p>
           </div>
         )}
-        {custom.length ? <p className="page-note">{custom.length} custom lists in this browser.</p> : null}
+        {custom.length ? (
+          <p className="page-note">
+            {custom.length} custom {custom.length === 1 ? "set" : "sets"} in this browser.
+          </p>
+        ) : null}
       </section>
 
       <NewCustomList open={creating} onClose={() => setCreating(false)} updateStore={updateStore} />

@@ -13,7 +13,7 @@ export function defaultConfig(kind: ListKind, accent = "violet"): ListConfig {
   return {
     variants: { normal: true, holofoil: true, reverse: true, firstEdition: true },
     layout: "grid",
-    // Custom lists keep the order their cards were picked or arranged in.
+    // Custom sets keep the order their cards were picked or arranged in.
     sort: kind === "custom" ? "manual" : "number",
     accent,
     promos: false,
@@ -27,14 +27,14 @@ export function makeId(prefix = "list"): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/** Make a new empty custom list in My order. */
+/** Make a new empty custom set in My order. */
 export function createCustomList(title: string, note = "", accent = "bloom"): MasterList {
   const detail = note.trim();
   return {
     id: makeId("custom"),
     kind: "custom",
     title: title.trim(),
-    subtitle: detail || "A custom master set",
+    subtitle: detail || "A custom set",
     description: detail || undefined,
     keys: [],
     exclude: [],
@@ -105,6 +105,7 @@ function migrate(raw: Partial<Store>): Store {
         }
       }
       if (legacySpecies && list.kind === "species") config.cameo = true;
+      if (list.kind === "custom" && subtitle === "A custom master set") subtitle = "A custom set";
       return { ...list, subtitle, exclude: list.exclude ?? [], config };
     }),
   };
@@ -220,7 +221,7 @@ export function removeList(store: Store, id: string): Store {
   return { ...store, lists: store.lists.filter((list) => list.id !== id) };
 }
 
-/** Put one card key before or after another card key in a custom list. */
+/** Put one card key before or after another card key in a custom set. */
 export function moveCardKey(keys: string[], key: string, targetKey: string, after: boolean): string[] {
   if (key === targetKey) return keys;
   const from = keys.indexOf(key);
@@ -231,7 +232,7 @@ export function moveCardKey(keys: string[], key: string, targetKey: string, afte
   return next;
 }
 
-/** Save a custom list order and show it as My order. */
+/** Save a custom set order and show it as My order. */
 export function setListOrder(store: Store, id: string, keys: string[]): Store {
   return {
     ...store,

@@ -12,6 +12,10 @@ export interface ViewProps {
   openAccount: () => void;
 }
 
+export const CUSTOM_SET_LABEL = "Custom set";
+export const CREATE_CUSTOM_SET_LABEL = "Create custom set";
+export const NEW_CUSTOM_SET_TITLE = "New custom set";
+
 export const KIND_LABEL: Record<ListKind, string> = {
   set: "Official set",
   species: "Pokémon master set",
@@ -19,7 +23,7 @@ export const KIND_LABEL: Record<ListKind, string> = {
   illustrator: "Illustrator master set",
   era: "Era master set",
   recipe: "Subset list",
-  custom: "Custom list",
+  custom: CUSTOM_SET_LABEL,
 };
 
 export function kindLabel(kind: ListKind): string {

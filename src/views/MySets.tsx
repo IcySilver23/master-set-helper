@@ -5,7 +5,7 @@ import { Icon, Segmented } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
 import { num, pct } from "../lib/format";
 import { finishCost, loadPriceBook, type SetPrices } from "../lib/prices";
-import type { ViewProps } from "../lib/props";
+import { CREATE_CUSTOM_SET_LABEL, type ViewProps } from "../lib/props";
 import { href } from "../lib/router";
 
 type Shelf = "all" | "doing" | "todo" | "done";
@@ -107,7 +107,7 @@ export function MySets({ catalog, store, updateStore }: ViewProps) {
         </div>
         <div className="head-actions">
           <button type="button" className="btn primary" onClick={() => setCreating(true)}>
-            <Icon name="plus" size={15} /> Create custom set
+            <Icon name="plus" size={15} /> {CREATE_CUSTOM_SET_LABEL}
           </button>
         </div>
       </header>

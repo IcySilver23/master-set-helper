@@ -198,7 +198,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
           <a className="path panel" href={href.community}>
             <span className="path-icon"><Icon name="sparkle" size={20} /></span>
             <h3>Community</h3>
-            <p>Official lists for themes and subsets, plus your own custom master sets.</p>
+            <p>Official lists for themes and subsets, plus your own custom sets.</p>
             <span className="link">See lists <Icon name="right" size={14} /></span>
           </a>
         </div>

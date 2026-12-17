@@ -77,7 +77,7 @@ export function PublishModal({
             onChange={(event) => setDescription(event.target.value)}
             rows={3}
             maxLength={2000}
-            placeholder="What is this list about?"
+            placeholder="What is this set about?"
           />
         </label>
         <label className="field">
@@ -85,7 +85,7 @@ export function PublishModal({
           <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={60} />
         </label>
         {reservedAuthor ? <p className="form-error">That name is for site lists. Pick another name.</p> : null}
-        {tooBig ? <p className="form-error">This list is too large to upload. A list can hold about 5,000 cards.</p> : null}
+        {tooBig ? <p className="form-error">This set is too large to upload. A set can hold about 5,000 cards.</p> : null}
         {error ? <p className="form-error">{error}</p> : null}
         <div className="form-actions">
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>

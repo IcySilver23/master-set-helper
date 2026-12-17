@@ -16,7 +16,7 @@ export interface CommunitySet {
   artists?: string[];
   series?: string[];
   rule?: ListRule;
-  /** Card keys of a custom list. */
+  /** Card keys of a custom set. */
   keys?: string[];
   /** Sort mode saved with the shelf, when it has one. */
   sort?: SortMode;
@@ -331,11 +331,12 @@ export const COMMUNITY: CommunitySet[] = [
 export function listFromCommunity(set: CommunitySet): MasterList {
   const config = defaultConfig(set.kind, set.accent);
   if (set.sort) config.sort = set.sort;
+  const subtitle = set.kind === "custom" && set.subtitle === "A custom master set" ? "A custom set" : set.subtitle;
   return {
     id: makeId("community"),
     kind: set.kind,
     title: set.title,
-    subtitle: set.subtitle,
+    subtitle,
     description: set.description,
     author: set.author,
     likes: set.likes,

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { createCustomList, setList } from "../lib/collection";
+import { CREATE_CUSTOM_SET_LABEL, NEW_CUSTOM_SET_TITLE } from "../lib/props";
 import { href, navigate } from "../lib/router";
 import type { Store } from "../lib/types";
 import { Modal } from "./ui";
 
-/** Ask for a name and description, then open the new custom list. */
+/** Ask for a name and description, then open the new custom set. */
 export function NewCustomList({
   open,
   onClose,
@@ -35,7 +36,7 @@ export function NewCustomList({
     <Modal
       open={open}
       onClose={onClose}
-      title="New custom master set"
+      title={NEW_CUSTOM_SET_TITLE}
       subtitle="Name it now, then pick cards from any set."
     >
       <form
@@ -51,14 +52,14 @@ export function NewCustomList({
         </label>
         <label className="field">
           <span>Description (optional)</span>
-          <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} placeholder="What goes in this list?" />
+          <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} placeholder="What goes in this set?" />
         </label>
         <div className="form-actions">
           <button type="button" className="btn ghost" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className="btn primary" disabled={!title.trim()}>
-            Create list
+            {CREATE_CUSTOM_SET_LABEL}
           </button>
         </div>
       </form>
