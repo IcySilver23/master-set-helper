@@ -3,7 +3,7 @@ import { CardRow, CardSheet, Pocket } from "../components/Cards";
 import { CardPicker } from "../components/Picker";
 import { PublishModal } from "../components/Publish";
 import { accentStyle, Bar, Chip, Empty, Icon, Ring, SearchField, Segmented, SetLogo } from "../components/ui";
-import { ACCENTS, computeStats, eraPromoCards, listCards, variantLabel } from "../lib/catalog";
+import { ACCENTS, computeStats, eraPromoCards, listCards, supportsCameos, variantLabel } from "../lib/catalog";
 import {
   makeId,
   patchList,
@@ -132,7 +132,7 @@ export function MasterSet({
   // Count the cameo cards the list would hold with the option on. This uses
   // listCards so hidden cards and switched-off printings match the list.
   const cameoCount = useMemo(() => {
-    if (list.kind !== "species") return 0;
+    if (!supportsCameos(list.kind)) return 0;
     const probe: MasterList = list.config.cameo ? list : { ...list, config: { ...list.config, cameo: true } };
     const keys = new Set<string>();
     for (const entry of listCards(catalog, probe, store)) {
@@ -316,7 +316,7 @@ export function MasterSet({
               <Chip>{num(stats.cards)} cards</Chip>
               <Chip>{num(stats.slots)} printings</Chip>
               {list.config.promos || list.config.split ? <Chip tone="accent">Grandmaster</Chip> : null}
-              {list.kind === "species" && list.config.cameo && cameoCount ? (
+              {supportsCameos(list.kind) && list.config.cameo && cameoCount ? (
                 <Chip tone="accent">{num(cameoCount)} cameos</Chip>
               ) : null}
               {list.official ? (
@@ -564,11 +564,13 @@ export function MasterSet({
               </button>
             </div>
 
-            {list.kind === "species" ? (
+            {supportsCameos(list.kind) ? (
               <div className="config-group">
-                <h4>Secondary cards</h4>
+                <h4>{list.kind === "trainer" ? "Cameo cards" : "Secondary cards"}</h4>
                 <p className="config-note">
-                  Cards where this Pokémon stands in the art while another card is the subject. Off by default.
+                  {list.kind === "trainer"
+                    ? "Cards where a character stands in the art while another card is the subject. On by default."
+                    : "Cards where this Pokémon stands in the art while another card is the subject. Off by default."}
                 </p>
                 <button
                   type="button"
@@ -579,7 +581,7 @@ export function MasterSet({
                       patchListConfig(state, list.id, { cameo: !list.config.cameo }),
                     )
                   }
-                  disabled={!tracked || cameoCount === 0}
+                  disabled={!tracked || (cameoCount === 0 && !list.config.cameo)}
                 >
                   <span className={`switch${list.config.cameo ? " on" : ""}`} />
                   <span>Include cameo cards</span>
@@ -660,7 +662,9 @@ export function MasterSet({
             ? "No cards match this filter. Try All, or another search."
             : list.kind === "custom"
               ? "Add cards to start this master set."
-              : "No cards were found for this list."}
+              : cameoCount && !list.config.cameo
+                ? `This list has ${num(cameoCount)} cameo ${cameoCount === 1 ? "card" : "cards"}. Turn on cameo cards in the list settings to see them.`
+                : "No cards were found for this list."}
         </Empty>
       ) : list.config.layout === "grid" ? (
         <>

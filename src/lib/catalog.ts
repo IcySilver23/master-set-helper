@@ -363,15 +363,48 @@ function escapeRegExp(text: string): string {
 function trainerProbe(name: string) {
   const safe = escapeRegExp(name);
   return {
+    name,
     cameo: TRAINER_CAMEOS[name] ?? [],
     own: new RegExp(`^${safe}['’]s `, "i"),
     word: new RegExp(`(^|[^a-z0-9])${safe}([^a-z0-9]|$)`, "i"),
   };
 }
 
+type TrainerProbe = ReturnType<typeof trainerProbe>;
+
 /** True when a card belongs to a character's Trainer master set by name. */
-function trainerNameMatch(probe: ReturnType<typeof trainerProbe>, card: Card): boolean {
+function trainerNameMatch(probe: TrainerProbe, card: Card): boolean {
   return probe.own.test(card.name) || (card.supertype === "T" && probe.word.test(card.name));
+}
+
+function trainerCameoOwners(probes: TrainerProbe[]): Map<string, string[]> {
+  const owners = new Map<string, string[]>();
+  for (const probe of probes) {
+    for (const key of probe.cameo) {
+      const list = owners.get(key) ?? [];
+      if (!list.includes(probe.name)) list.push(probe.name);
+      owners.set(key, list);
+    }
+  }
+  return owners;
+}
+
+/**
+ * Split a card for a Trainer list. A card named after a character is always a
+ * named card. A cameo card is extra only when no name in the list matches it.
+ */
+function trainerCardOwners(probes: TrainerProbe[], cameoOwners: Map<string, string[]>, card: Card) {
+  const named: string[] = [];
+  for (const probe of probes) {
+    if (trainerNameMatch(probe, card)) named.push(probe.name);
+  }
+  const cameoOnly = (cameoOwners.get(card.key) ?? []).filter((name) => !named.includes(name));
+  return { named, cameoOnly };
+}
+
+/** True for the master sets that have optional secondary cameo cards. */
+export function supportsCameos(kind: MasterList["kind"]): boolean {
+  return kind === "species" || kind === "trainer";
 }
 
 /** Named characters for the Trainers tab. Each needs a Trainer card in the
@@ -385,27 +418,26 @@ export function trainerPeople(catalog: Catalog): string[] {
   ).sort((a, b) => a.localeCompare(b));
 }
 
-/** Number of cards in each named character's Trainer master set. */
-export function trainerCardCounts(catalog: Catalog, names: string[]): Map<string, number> {
-  const probes = names.map((name) => ({ name, ...trainerProbe(name) }));
-  const counts = new Map(names.map((name) => [name, 0]));
-  const cameoOwners = new Map<string, string[]>();
-  for (const probe of probes) {
-    for (const key of probe.cameo) {
-      const owners = cameoOwners.get(key) ?? [];
-      owners.push(probe.name);
-      cameoOwners.set(key, owners);
-    }
-  }
+/** Number of named cards and art cameo cards for each named character. */
+export function trainerCardCounts(
+  catalog: Catalog,
+  names: string[],
+): Map<string, { cards: number; cameos: number }> {
+  const probes = names.map(trainerProbe);
+  const counts = new Map(names.map((name) => [name, { cards: 0, cameos: 0 }]));
+  const cameoOwners = trainerCameoOwners(probes);
   const possessive = /['’]s /i;
   for (const card of catalog.cards) {
-    const cameo = cameoOwners.get(card.key);
-    if (!cameo && card.supertype !== "T" && !possessive.test(card.name)) continue;
-    const matched = new Set<string>(cameo ?? []);
-    for (const probe of probes) {
-      if (trainerNameMatch(probe, card)) matched.add(probe.name);
+    if (!cameoOwners.has(card.key) && card.supertype !== "T" && !possessive.test(card.name)) continue;
+    const { named, cameoOnly } = trainerCardOwners(probes, cameoOwners, card);
+    for (const name of named) {
+      const entry = counts.get(name);
+      if (entry) entry.cards += 1;
     }
-    for (const name of matched) counts.set(name, (counts.get(name) ?? 0) + 1);
+    for (const name of cameoOnly) {
+      const entry = counts.get(name);
+      if (entry) entry.cameos += 1;
+    }
   }
   return counts;
 }
@@ -443,15 +475,23 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
       break;
     }
     case "trainer": {
-      // A Trainer list holds the Trainer cards of that name, the cards named
-      // after the character (such as N's Zorua), and the cards where the
-      // character stands in the art.
+      // A Trainer list holds the Trainer cards of that name and the cards named
+      // after the character (such as N's Zorua). Art cameos are extra cards and
+      // show only when the list has them switched on.
       const probes = (list.names ?? []).map(trainerProbe);
-      const cameo = new Set<string>();
-      probes.forEach((probe) => probe.cameo.forEach((key) => cameo.add(key)));
-      cards = catalog.cards.filter(
-        (card) => cameo.has(card.key) || probes.some((probe) => trainerNameMatch(probe, card)),
-      );
+      const cameoOwners = trainerCameoOwners(probes);
+      const extras = new Set<string>();
+      cards = [];
+      for (const card of catalog.cards) {
+        const { named, cameoOnly } = trainerCardOwners(probes, cameoOwners, card);
+        if (named.length) {
+          cards.push(card);
+        } else if (cameoOnly.length) {
+          extras.add(card.key);
+          if (list.config.cameo) cards.push(card);
+        }
+      }
+      if (list.config.cameo) cameoKeys = extras;
       break;
     }
     case "illustrator": {

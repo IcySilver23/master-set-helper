@@ -345,7 +345,7 @@ export function listFromCommunity(set: CommunitySet): MasterList {
     recipeId: set.id,
     official: set.official,
     exclude: [],
-    config: defaultConfig(set.accent),
+    config: defaultConfig(set.accent, set.kind),
     createdAt: Date.now(),
   };
 }

@@ -1,4 +1,4 @@
-import type { Catalog, ListConfig, MasterList, ResolvedCard, Settings, Store } from "./types";
+import type { Catalog, ListConfig, ListKind, MasterList, ResolvedCard, Settings, Store } from "./types";
 
 const KEY = "master-set-helper/store/v1";
 
@@ -9,7 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   compact: false,
 };
 
-export function defaultConfig(accent = "violet"): ListConfig {
+export function defaultConfig(accent = "violet", kind?: ListKind): ListConfig {
   return {
     variants: { normal: true, holofoil: true, reverse: true, firstEdition: true },
     layout: "grid",
@@ -17,7 +17,8 @@ export function defaultConfig(accent = "violet"): ListConfig {
     accent,
     promos: false,
     split: false,
-    cameo: false,
+    // Trainer lists held art cameos before the switch existed, so they start on.
+    cameo: kind === "trainer",
   };
 }
 
@@ -48,7 +49,7 @@ export function createStore(catalog?: Catalog): Store {
     });
   });
   return {
-    version: 1,
+    version: 2,
     settings: { ...DEFAULT_SETTINGS },
     collection: {},
     wants: {},
@@ -59,18 +60,32 @@ export function createStore(catalog?: Catalog): Store {
 }
 
 function migrate(raw: Partial<Store>): Store {
+  // Version 1 Trainer lists always held art cameos. Keep them on when an old
+  // store loads, then let the list settings switch them off.
+  const legacy = (raw.version ?? 1) < 2;
   return {
-    version: 1,
+    version: 2,
     settings: { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) },
     collection: raw.collection ?? {},
     wants: raw.wants ?? {},
     notes: raw.notes ?? {},
     overrides: raw.overrides ?? {},
-    lists: (raw.lists ?? []).map((list) => ({
-      ...list,
-      exclude: list.exclude ?? [],
-      config: { ...defaultConfig(), ...(list.config ?? {}), variants: { ...defaultConfig().variants, ...(list.config?.variants ?? {}) } },
-    })),
+    lists: (raw.lists ?? []).map((list) => {
+      const base = defaultConfig("violet", list.kind);
+      const config = {
+        ...base,
+        ...(list.config ?? {}),
+        variants: { ...base.variants, ...(list.config?.variants ?? {}) },
+      };
+      let subtitle = list.subtitle;
+      if (legacy && list.kind === "trainer") {
+        config.cameo = true;
+        if (subtitle === "Every card for this character: Trainer cards, named cards and art cards") {
+          subtitle = "Trainer cards, named cards and optional art cameos";
+        }
+      }
+      return { ...list, subtitle, exclude: list.exclude ?? [], config };
+    }),
   };
 }
 

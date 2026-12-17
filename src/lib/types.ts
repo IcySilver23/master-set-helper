@@ -95,7 +95,7 @@ export interface ListConfig {
   promos: boolean;
   /** Put every printing on its own row instead of one row per card. */
   split: boolean;
-  /** Add secondary cameo cards (species lists only). Off by default. */
+  /** Add secondary cameo cards. Off by default for species lists; on by default for trainer lists. */
   cameo: boolean;
 }
 
@@ -158,6 +158,6 @@ export interface ResolvedCard {
   /** Unique key for this row (a card can appear once per printing). */
   renderKey: string;
   split: boolean;
-  /** True when a species list shows this card only as a secondary cameo. */
+  /** True when a species or trainer list shows this card only as a secondary cameo. */
   cameo?: boolean;
 }

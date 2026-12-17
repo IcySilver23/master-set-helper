@@ -54,9 +54,9 @@ export function previewForTrainer(catalog: Catalog, name: string): MasterList | 
     kind: "trainer",
     names: [name],
     title: name,
-    subtitle: "Every card for this character: Trainer cards, named cards and art cards",
+    subtitle: "Trainer cards, named cards and optional art cameos",
     exclude: [],
-    config: defaultConfig("moss"),
+    config: defaultConfig("moss", "trainer"),
     createdAt: 0,
   };
 }

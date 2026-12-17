@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { ListCard } from "../components/ListCard";
 import { Chip, Icon, SearchField } from "../components/ui";
 import { computeStats, listCards, trainerCardCounts, trainerPeople } from "../lib/catalog";
-import { TRAINER_CAMEOS } from "../lib/cameos";
 import { num } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
@@ -20,8 +19,7 @@ export function Trainers({ catalog, store }: ViewProps) {
   // Only named characters, not items or generic Trainer classes.
   const people = useMemo(() => trainerPeople(catalog), [catalog]);
 
-  // Count every card in the character's master set, not only the cards named
-  // exactly after the character.
+  // Count every card in each character's master set and the art cameo cards in it.
   const counts = useMemo(() => trainerCardCounts(catalog, people), [catalog, people]);
 
   const trainers = useMemo(() => {
@@ -40,8 +38,9 @@ export function Trainers({ catalog, store }: ViewProps) {
         <span className="eyebrow">Trainer master sets</span>
         <h1>Every character, every card</h1>
         <p>
-          The Trainers who are named characters. Each one holds the Trainer cards, the cards named after the character
-          and the cards where the character stands in the art. Follow Iono, Cynthia, N, or any character you like.
+          The Trainers who are named characters. Each one holds the Trainer cards and the cards named after the
+          character. Cameo cards show where the character stands in the art. Turn cameo cards on or off in the list
+          settings. Follow Iono, Cynthia, N, or any character you like.
         </p>
       </header>
 
@@ -70,8 +69,9 @@ export function Trainers({ catalog, store }: ViewProps) {
 
       <div className="trainer-grid">
         {trainers.map((name) => {
-          const count = counts.get(name) ?? 0;
-          const artCount = TRAINER_CAMEOS[name]?.length ?? 0;
+          const entry = counts.get(name);
+          const artCount = entry?.cameos ?? 0;
+          const count = (entry?.cards ?? 0) + artCount;
           return (
             <a className="trainer-tile panel" key={name} href={href.trainer(name)}>
               <span className="trainer-icon">
