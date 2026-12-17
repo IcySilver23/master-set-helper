@@ -79,18 +79,26 @@ export function CardRow({
             <span className="row-num">{entry.card.number}</span>
             <span className="row-name">{entry.card.name}</span>
             {entry.isSecret ? <span className="row-secret">Secret</span> : null}
-            {entry.cameo ? <span className="row-cameo">Cameo</span> : null}
+            {entry.cameo ? <span className="row-cameo row-cameo-compact">Cameo</span> : null}
           </div>
           <div className="row-sub">
             <span>{entry.card.rarity || "Unlisted"}</span>
             <span className="dot-sep" />
             <span>{entry.card.supertype === "T" ? "Trainer" : entry.card.supertype === "E" ? "Energy" : entry.card.types[0] ?? "Colorless"}</span>
             <span className="dot-sep" />
-            <span>{entry.set.name}</span>
+            <span className="row-set">{entry.set.name}</span>
             {typeof price === "number" ? (
               <>
                 <span className="dot-sep" />
-                <span className="row-price">from {money(price)}</span>
+                <span className="row-cost">
+                  <span className="row-price">from {money(price)}</span>
+                  {entry.cameo ? <span className="row-cameo">Cameo</span> : null}
+                </span>
+              </>
+            ) : entry.cameo ? (
+              <>
+                <span className="dot-sep" />
+                <span className="row-cameo">Cameo</span>
               </>
             ) : null}
             {entry.split ? (
@@ -180,13 +188,18 @@ export function Pocket({
       onClick={onOpen}
       onPointerMove={tilt}
       onPointerLeave={untilt}
-      title={entry.cameo ? "Secondary cameo" : entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : undefined}
+      title={entry.cameo ? "Cameo card" : entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : undefined}
     >
       <CardArt card={entry.card} />
       <span className="pocket-glare" aria-hidden="true" />
-      {typeof price === "number" ? (
-        <span className="pocket-price" title="Market price of the cheapest printing">
-          {money(price)}
+      {typeof price === "number" || entry.cameo ? (
+        <span className="pocket-tags">
+          {typeof price === "number" ? (
+            <span className="pocket-price" title="Market price of the cheapest printing">
+              {money(price)}
+            </span>
+          ) : null}
+          {entry.cameo ? <span className="pocket-cameo">Cameo</span> : null}
         </span>
       ) : null}
       <div className="pocket-foot">
@@ -345,7 +358,7 @@ export function CardSheet({
               <Chip key={sub}>{sub}</Chip>
             ))}
             {entry.isSecret ? <Chip tone="warn">Secret rare</Chip> : null}
-            {entry.cameo ? <Chip tone="accent">Secondary cameo</Chip> : null}
+            {entry.cameo ? <Chip tone="gold">Cameo</Chip> : null}
           </div>
           <h2>{entry.card.name}</h2>
           <p className="sheet-set">
