@@ -9,7 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   compact: false,
 };
 
-export function defaultConfig(accent = "violet", kind?: ListKind): ListConfig {
+export function defaultConfig(kind: ListKind, accent = "violet"): ListConfig {
   return {
     variants: { normal: true, holofoil: true, reverse: true, firstEdition: true },
     layout: "grid",
@@ -17,8 +17,8 @@ export function defaultConfig(accent = "violet", kind?: ListKind): ListConfig {
     accent,
     promos: false,
     split: false,
-    // Trainer lists held art cameos before the switch existed, so they start on.
-    cameo: kind === "trainer",
+    // Species and Trainer master sets include art cameos unless switched off.
+    cameo: kind === "species" || kind === "trainer",
   };
 }
 
@@ -44,12 +44,12 @@ export function createStore(catalog?: Catalog): Store {
       subtitle: set ? `${set.series} · ${set.total} cards` : undefined,
       setId: item.setId,
       exclude: [],
-      config: defaultConfig(item.accent),
+      config: defaultConfig("set", item.accent),
       createdAt: now - i,
     });
   });
   return {
-    version: 2,
+    version: 3,
     settings: { ...DEFAULT_SETTINGS },
     collection: {},
     wants: {},
@@ -60,30 +60,34 @@ export function createStore(catalog?: Catalog): Store {
 }
 
 function migrate(raw: Partial<Store>): Store {
-  // Version 1 Trainer lists always held art cameos. Keep them on when an old
-  // store loads, then let the list settings switch them off.
-  const legacy = (raw.version ?? 1) < 2;
+  // Version 1 Trainer lists always held art cameos. Species lists start with
+  // them on from version 3. Keep both on when an old store loads, then let the
+  // list settings switch them off.
+  const version = raw.version ?? 1;
+  const legacyTrainer = version < 2;
+  const legacySpecies = version < 3;
   return {
-    version: 2,
+    version: 3,
     settings: { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) },
     collection: raw.collection ?? {},
     wants: raw.wants ?? {},
     notes: raw.notes ?? {},
     overrides: raw.overrides ?? {},
     lists: (raw.lists ?? []).map((list) => {
-      const base = defaultConfig("violet", list.kind);
+      const base = defaultConfig(list.kind);
       const config = {
         ...base,
         ...(list.config ?? {}),
         variants: { ...base.variants, ...(list.config?.variants ?? {}) },
       };
       let subtitle = list.subtitle;
-      if (legacy && list.kind === "trainer") {
+      if (legacyTrainer && list.kind === "trainer") {
         config.cameo = true;
         if (subtitle === "Every card for this character: Trainer cards, named cards and art cards") {
           subtitle = "Trainer cards, named cards and optional art cameos";
         }
       }
+      if (legacySpecies && list.kind === "species") config.cameo = true;
       return { ...list, subtitle, exclude: list.exclude ?? [], config };
     }),
   };

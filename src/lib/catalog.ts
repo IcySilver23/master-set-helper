@@ -407,6 +407,37 @@ export function supportsCameos(kind: MasterList["kind"]): boolean {
   return kind === "species" || kind === "trainer";
 }
 
+/** Card keys of the secondary cameos for a species, without main cards or repeats. */
+function speciesCameoKeys(catalog: Catalog, dex: number): string[] {
+  const seen = new Set<string>();
+  const keys: string[] = [];
+  for (const key of catalog.cameos.get(dex) ?? []) {
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const card = catalog.byKey.get(key);
+    if (!card || card.dex.includes(dex)) continue;
+    keys.push(key);
+  }
+  return keys;
+}
+
+/** Card totals for each species, with and without cameo cards. */
+export function speciesCardCounts(
+  catalog: Catalog,
+): Map<number, { cards: number; cameos: number; total: number }> {
+  const counts = new Map<number, { cards: number; cameos: number; total: number }>();
+  for (const entry of catalog.species) {
+    counts.set(entry.dex, { cards: entry.count, cameos: 0, total: entry.count });
+  }
+  for (const dex of catalog.cameos.keys()) {
+    const entry = counts.get(dex);
+    if (!entry) continue;
+    entry.cameos = speciesCameoKeys(catalog, dex).length;
+    entry.total = entry.cards + entry.cameos;
+  }
+  return counts;
+}
+
 /** Named characters for the Trainers tab. Each needs a Trainer card in the
  * catalog or a card where the character stands in the art. */
 export function trainerPeople(catalog: Catalog): string[] {
@@ -459,7 +490,7 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
         cameoKeys = new Set<string>();
         const extra: Card[] = [];
         for (const d of dex) {
-          for (const key of catalog.cameos.get(d) ?? []) {
+          for (const key of speciesCameoKeys(catalog, d)) {
             if (seen.has(key)) continue;
             const card = catalog.byKey.get(key);
             if (!card) continue;

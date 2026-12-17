@@ -95,7 +95,7 @@ export interface ListConfig {
   promos: boolean;
   /** Put every printing on its own row instead of one row per card. */
   split: boolean;
-  /** Add secondary cameo cards. Off by default for species lists; on by default for trainer lists. */
+  /** Add secondary cameo cards. On by default for species and trainer lists. */
   cameo: boolean;
 }
 

@@ -2671,7 +2671,7 @@ h3 {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "dex name go"
-    "dex count go";
+    "dex meta meta";
   align-items: center;
   column-gap: 10px;
   padding: 11px 14px;
@@ -2703,10 +2703,24 @@ h3 {
   white-space: nowrap;
 }
 
+.species-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
 .species-count {
-  grid-area: count;
   font-size: 11px;
   color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.species-art {
+  font-size: 10px;
+  padding: 2px 6px;
 }
 
 .species-go {
@@ -4854,14 +4868,21 @@ body.modal-open .mobile-nav {
   .species-tile {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "dex name name"
-      ". count go";
+      "dex name go"
+      "meta meta meta";
     row-gap: 5px;
     column-gap: 8px;
     padding: 12px;
     border-radius: 14px;
     min-height: 78px;
     align-content: center;
+  }
+
+  .species-tile.followed {
+    grid-template-areas:
+      "dex name name"
+      "meta meta meta"
+      "go go go";
   }
 
   .dex-badge {
@@ -4878,9 +4899,18 @@ body.modal-open .mobile-nav {
     line-height: 1.25;
   }
 
+  .species-meta {
+    gap: 4px 5px;
+  }
+
   .species-count {
     font-size: 12.5px;
     padding-left: 1px;
+  }
+
+  .species-meta .chip {
+    font-size: 11.5px;
+    padding: 3px 7px;
   }
 
   .species-chip {

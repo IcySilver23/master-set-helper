@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ListCard } from "../components/ListCard";
 import { Chip, Icon, SearchField } from "../components/ui";
-import { computeStats, listCards } from "../lib/catalog";
+import { computeStats, listCards, speciesCardCounts } from "../lib/catalog";
 import { num } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
@@ -21,17 +21,20 @@ export function Pokemon({ catalog, store }: ViewProps) {
     return set;
   }, [tracked]);
 
+  const counts = useMemo(() => speciesCardCounts(catalog), [catalog]);
+
   const species = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = catalog.species.filter((entry) => {
       if (!q) return true;
       return entry.name.toLowerCase().includes(q) || String(entry.dex) === q || `#${entry.dex}` === q;
     });
+    const total = (entry: { dex: number; count: number }) => counts.get(entry.dex)?.total ?? entry.count;
     const sorted = [...list].sort((a, b) =>
-      sort === "cards" ? b.count - a.count || a.dex - b.dex : a.dex - b.dex,
+      sort === "cards" ? total(b) - total(a) || a.dex - b.dex : a.dex - b.dex,
     );
     return sorted.slice(0, q ? 120 : 48);
-  }, [catalog.species, query, sort]);
+  }, [catalog.species, counts, query, sort]);
 
   const trackedCards = useMemo(
     () =>
@@ -48,8 +51,9 @@ export function Pokemon({ catalog, store }: ViewProps) {
         <span className="eyebrow">Pokémon master sets</span>
         <h1>One Pokémon, every printing</h1>
         <p>
-          Pick a species and the tracker pulls every card of it from all {num(catalog.sets.length)} sets. Regional
-          forms and Mega evolutions count as the same National Dex number.
+          Pick a species and the tracker pulls every card of it from all {num(catalog.sets.length)} sets. Cameo cards
+          show where the Pokémon appears in another card's art. Turn cameo cards on or off in the list settings.
+          Regional forms and Mega evolutions count as the same National Dex number.
         </p>
       </header>
 
@@ -84,22 +88,33 @@ export function Pokemon({ catalog, store }: ViewProps) {
       </div>
 
       <div className="species-grid">
-        {species.map((entry) => (
-          <a className="species-tile panel" key={entry.dex} href={href.species(entry.dex)}>
-            <span className="dex-badge">#{String(entry.dex).padStart(3, "0")}</span>
-            <span className="species-name">{entry.name}</span>
-            <span className="species-count">{num(entry.count)} cards</span>
-            {trackedDex.has(entry.dex) ? (
-              <Chip tone="good" className="species-chip">
-                Following
-              </Chip>
-            ) : (
-              <span className="species-go">
-                <Icon name="right" size={14} />
+        {species.map((entry) => {
+          const info = counts.get(entry.dex);
+          const artCount = info?.cameos ?? 0;
+          const count = info?.total ?? entry.count;
+          const followed = trackedDex.has(entry.dex);
+          return (
+            <a className={`species-tile panel${followed ? " followed" : ""}`} key={entry.dex} href={href.species(entry.dex)}>
+              <span className="dex-badge">#{String(entry.dex).padStart(3, "0")}</span>
+              <span className="species-name">{entry.name}</span>
+              <span className="species-meta">
+                <span className="species-count">
+                  {num(count)} {count === 1 ? "card" : "cards"}
+                </span>
+                {artCount ? <Chip tone="accent" className="species-art">{num(artCount)} in art</Chip> : null}
               </span>
-            )}
-          </a>
-        ))}
+              {followed ? (
+                <Chip tone="good" className="species-chip">
+                  Following
+                </Chip>
+              ) : (
+                <span className="species-go">
+                  <Icon name="right" size={14} />
+                </span>
+              )}
+            </a>
+          );
+        })}
       </div>
 
       {!species.length ? (
@@ -110,7 +125,7 @@ export function Pokemon({ catalog, store }: ViewProps) {
       ) : null}
 
       <p className="page-note">
-        {query ? `Showing ${species.length} matches` : `Showing the 48 most printed species. Search to find any of ${num(catalog.species.length)}.`}
+        {query ? `Showing ${species.length} matches` : `Showing the 48 species with the most cards. Search to find any of ${num(catalog.species.length)}.`}
       </p>
     </div>
   );

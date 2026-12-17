@@ -566,11 +566,11 @@ export function MasterSet({
 
             {supportsCameos(list.kind) ? (
               <div className="config-group">
-                <h4>{list.kind === "trainer" ? "Cameo cards" : "Secondary cards"}</h4>
+                <h4>Cameo cards</h4>
                 <p className="config-note">
                   {list.kind === "trainer"
                     ? "Cards where a character stands in the art while another card is the subject. On by default."
-                    : "Cards where this Pokémon stands in the art while another card is the subject. Off by default."}
+                    : "Cards where this Pokémon stands in the art while another card is the subject. On by default."}
                 </p>
                 <button
                   type="button"

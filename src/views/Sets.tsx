@@ -37,7 +37,7 @@ export function Sets({ catalog, store, updateStore }: ViewProps) {
       title: set.name,
       subtitle: `${set.series} · ${set.total} cards`,
       exclude: [],
-      config: defaultConfig(accents[set.index % accents.length]),
+      config: defaultConfig("set", accents[set.index % accents.length]),
       createdAt: Date.now(),
     };
     updateStore((state) =>

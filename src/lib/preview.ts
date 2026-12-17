@@ -12,7 +12,7 @@ export function previewForSet(catalog: Catalog, setId: string): MasterList | nul
     title: set.name,
     subtitle: `${set.series} · ${set.printed} cards + ${set.total - set.printed} secret rares`,
     exclude: [],
-    config: defaultConfig("violet"),
+    config: defaultConfig("set", "violet"),
     createdAt: 0,
   };
 }
@@ -27,7 +27,7 @@ export function previewForSpecies(catalog: Catalog, dex: number): MasterList | n
     title: species.name,
     subtitle: `National Dex #${String(dex).padStart(3, "0")} · every card of this species`,
     exclude: [],
-    config: defaultConfig("ember"),
+    config: defaultConfig("species", "ember"),
     createdAt: 0,
   };
 }
@@ -42,7 +42,7 @@ export function previewForIllustrator(catalog: Catalog, name: string): MasterLis
     title: name,
     subtitle: `Illustrator · ${artist.count} ${artist.count === 1 ? "card" : "cards"}`,
     exclude: [],
-    config: defaultConfig("tide"),
+    config: defaultConfig("illustrator", "tide"),
     createdAt: 0,
   };
 }
@@ -56,7 +56,7 @@ export function previewForTrainer(catalog: Catalog, name: string): MasterList | 
     title: name,
     subtitle: "Trainer cards, named cards and optional art cameos",
     exclude: [],
-    config: defaultConfig("moss", "trainer"),
+    config: defaultConfig("trainer", "moss"),
     createdAt: 0,
   };
 }

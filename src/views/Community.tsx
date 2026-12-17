@@ -101,7 +101,7 @@ export function Community({ catalog, store, updateStore, account, shelves: share
       description: note.trim() || undefined,
       keys: [],
       exclude: [],
-      config: defaultConfig("bloom"),
+      config: defaultConfig("custom", "bloom"),
       createdAt: Date.now(),
     };
     updateStore((state) => setList(state, list));
