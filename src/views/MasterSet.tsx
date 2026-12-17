@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrangeCards } from "../components/ArrangeCards";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { CardRow, CardSheet, Pocket } from "../components/Cards";
 import { CardPicker } from "../components/Picker";
 import { PublishModal } from "../components/Publish";
@@ -7,6 +6,7 @@ import { accentStyle, Bar, Chip, Empty, Icon, Ring, SearchField, Segmented, SetL
 import { ACCENTS, computeStats, eraPromoCards, listCards, supportsCameos, variantLabel } from "../lib/catalog";
 import {
   makeId,
+  moveCardKey,
   patchList,
   patchListConfig,
   setList,
@@ -18,6 +18,7 @@ import { cardPrice, finishCost, loadSetLinks, loadSetPrices, money, priceDate, p
 import { kindLabel, type ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
 import type { MasterList, ResolvedCard, Store } from "../lib/types";
+import { useBinderDrag } from "../lib/useBinderDrag";
 
 type Filter = "all" | "missing" | "owned" | "wanted" | "dupes";
 
@@ -65,23 +66,10 @@ export function MasterSet({
   const [picking, setPicking] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [arranging, setArranging] = useState(false);
+  const [status, setStatus] = useState("");
 
   const entries = useMemo(() => listCards(catalog, list, store), [catalog, list, store.overrides]);
   const stats = useMemo(() => computeStats(entries, store), [entries, store]);
-
-  // One row for each card in a custom list, in the order the list view shows.
-  // Split printings show one row for the whole card in the arrange tool.
-  const arrangeEntries = useMemo(() => {
-    const seen = new Set<string>();
-    const out: ResolvedCard[] = [];
-    for (const entry of entries) {
-      if (seen.has(entry.card.key)) continue;
-      seen.add(entry.card.key);
-      out.push(entry);
-    }
-    return out;
-  }, [entries]);
 
   // Prices arrive per set. Every list shows prices, so a list that spans sets
   // reads the price file of each set it holds and joins them into one book.
@@ -234,6 +222,86 @@ export function MasterSet({
   const pageCount = pages.length;
   const pageIndex = Math.min(pageNo, Math.max(0, pageCount - 1));
 
+  // Drag or keyboard-move pockets right in the binder for a tracked custom
+  // list. Duplicate rows from split printings would move together, so moving
+  // waits until that option is off.
+  const { binderOrderKeys, uniqueEntries } = useMemo(() => {
+    const seen = new Set<string>();
+    const shown: string[] = [];
+    for (const entry of entries) {
+      if (seen.has(entry.card.key)) continue;
+      seen.add(entry.card.key);
+      shown.push(entry.card.key);
+    }
+    return {
+      binderOrderKeys: [...shown, ...(list.keys ?? []).filter((key) => !seen.has(key))],
+      uniqueEntries: entries.length === shown.length,
+    };
+  }, [entries, list.keys]);
+  const canDragBinder =
+    tracked &&
+    list.kind === "custom" &&
+    list.config.layout === "grid" &&
+    visible.length >= 2 &&
+    uniqueEntries;
+  const focusKeyRef = useRef<string | null>(null);
+
+  const commitBinderOrder = (nextKeys: string[], key: string) => {
+    const entry = entries.find((item) => item.card.key === key);
+    updateStore((state) => setListOrder(state, list.id, nextKeys));
+    if (entry) {
+      const position = nextKeys.indexOf(key);
+      setStatus(
+        `${entry.card.name} (${entry.set.name} #${entry.card.number}) moved to position ${Math.min(position + 1, entries.length)} of ${entries.length}.`,
+      );
+    }
+  };
+
+  const moveBinderKey = (key: string, dir: number) => {
+    const pos = visible.findIndex((entry) => entry.card.key === key);
+    const target = visible[pos + dir];
+    if (pos < 0 || !target) return;
+    const nextKeys = moveCardKey(binderOrderKeys, key, target.card.key, dir > 0);
+    if (nextKeys.length === binderOrderKeys.length && nextKeys.every((item, index) => item === binderOrderKeys[index])) return;
+    focusKeyRef.current = key;
+    commitBinderOrder(nextKeys, key);
+    const nextPage = Math.floor((pos + dir) / PAGE_SIZE);
+    if (nextPage !== pageIndex && nextPage >= 0 && nextPage < pageCount) setPageNo(nextPage);
+  };
+
+  const handlePocketKeyDown = (key: string, event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (!event.altKey) return;
+    const dir =
+      event.key === "ArrowLeft" || event.key === "ArrowUp"
+        ? -1
+        : event.key === "ArrowRight" || event.key === "ArrowDown"
+          ? 1
+          : 0;
+    if (!dir) return;
+    event.preventDefault();
+    moveBinderKey(key, dir);
+  };
+
+  const { dragKey, drop, startDrag, allowClick } = useBinderDrag({
+    enabled: canDragBinder,
+    orderKeys: binderOrderKeys,
+    endKey: canDragBinder ? visible[visible.length - 1]?.card.key ?? null : null,
+    pageIndex,
+    pageCount,
+    setPageNo,
+    onMove: commitBinderOrder,
+  });
+
+  useEffect(() => {
+    const key = focusKeyRef.current;
+    if (!key) return;
+    focusKeyRef.current = null;
+    const button = document.querySelector<HTMLButtonElement>(
+      `.pocket-slot[data-binder-key="${CSS.escape(key)}"] .pocket`,
+    );
+    button?.focus();
+  }, [pageIndex, list.keys, visible]);
+
   const open = openKey ? entries.find((entry) => entry.renderKey === openKey) ?? null : null;
   const set = list.kind === "set" && list.setId ? catalog.sets.find((entry) => entry.id === list.setId) : undefined;
   const reverse = stats.variants.find((variant) => variant.kind === "reverse");
@@ -261,12 +329,6 @@ export function MasterSet({
       updateStore((state) => patchList(state, list.id, { exclude: [...(list.exclude ?? []), entry.card.key] }));
     }
     setOpenKey(null);
-  };
-
-  const openArrange = () => {
-    if (!tracked || list.kind !== "custom" || arrangeEntries.length < 2) return;
-    setOpenKey(null);
-    setArranging(true);
   };
 
   const exportCsv = () => {
@@ -375,20 +437,9 @@ export function MasterSet({
           <Icon name="download" size={15} /> Checklist CSV
         </button>
         {list.kind === "custom" && tracked ? (
-          <>
-            <button type="button" className="btn" onClick={() => setPicking(true)}>
-              <Icon name="plus" size={15} /> Add cards
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={openArrange}
-              disabled={arrangeEntries.length < 2}
-              title={arrangeEntries.length < 2 ? "Add at least two cards to arrange them" : undefined}
-            >
-              <Icon name="grip" size={15} /> Arrange cards
-            </button>
-          </>
+          <button type="button" className="btn" onClick={() => setPicking(true)}>
+            <Icon name="plus" size={15} /> Add cards
+          </button>
         ) : null}
         {tracked && account.ready && !list.recipeId ? (
           <button
@@ -518,7 +569,7 @@ export function MasterSet({
                 ]}
               />
               {list.kind === "custom" ? (
-                <p className="config-note">Pick My order to keep your own arrangement. Use Arrange cards to move cards.</p>
+                <p className="config-note">Pick My order to keep your own arrangement. Drag cards in the binder to move them.</p>
               ) : null}
             </div>
             <div className="config-group">
@@ -631,7 +682,7 @@ export function MasterSet({
               <h4>This list</h4>
               <p className="config-note">
                 {list.kind === "custom"
-                  ? "A custom list holds any cards you pick, from any set. Arrange cards to set your own order."
+                  ? "A custom list holds any cards you pick, from any set. Drag cards in the binder to set your own order."
                   : list.kind === "set"
                     ? "Every card in the set, with its standard printings."
                     : "Every matching card across the whole catalog."}
@@ -705,11 +756,30 @@ export function MasterSet({
         </Empty>
       ) : list.config.layout === "grid" ? (
         <>
+          {list.kind === "custom" && tracked && entries.length >= 2 ? (
+            <p className="binder-hint">
+              <Icon name="grip" size={14} />
+              {!uniqueEntries ? (
+                <span>Turn off split printings in the settings to drag cards in the binder.</span>
+              ) : canDragBinder ? (
+                <span>
+                  Drag cards in the binder to move them.{" "}
+                  <span className="binder-hint-touch">On touch, press and hold a card first. </span>
+                  <span className="binder-hint-keyboard">With a keyboard, hold Alt and press an arrow key. </span>
+                  Your order saves as My order.
+                  {pageCount > 1 ? " Hold a card over Back or Next to turn the page." : ""}
+                </span>
+              ) : (
+                <span>Show at least two cards to drag them in the binder.</span>
+              )}
+            </p>
+          ) : null}
           {pageCount > 1 ? (
             <div className="binder-nav">
               <button
                 type="button"
                 className="btn small"
+                data-binder-turn="prev"
                 onClick={() => setPageNo(pageIndex - 1)}
                 disabled={pageIndex === 0}
               >
@@ -735,6 +805,7 @@ export function MasterSet({
               <button
                 type="button"
                 className="btn small"
+                data-binder-turn="next"
                 onClick={() => setPageNo(pageIndex + 1)}
                 disabled={pageIndex >= pageCount - 1}
               >
@@ -753,7 +824,16 @@ export function MasterSet({
                       store={store}
                       price={prices ? cardPrice(prices, entry.card.key) : null}
                       url={linkOf(entry)}
-                      onOpen={() => setOpenKey(entry.renderKey)}
+                      binderKey={canDragBinder ? entry.card.key : undefined}
+                      draggable={canDragBinder}
+                      dragging={dragKey === entry.card.key}
+                      drop={drop && drop.key === entry.card.key ? (drop.after ? "after" : "before") : null}
+                      onDragStart={canDragBinder ? (event) => startDrag(event, entry.card.key) : undefined}
+                      onKeyDown={canDragBinder ? (event) => handlePocketKeyDown(entry.card.key, event) : undefined}
+                      onOpen={() => {
+                        if (!allowClick()) return;
+                        setOpenKey(entry.renderKey);
+                      }}
                     />
                   ))}
                   {Array.from({ length: PAGE_SIZE - pages[pageIndex].length }, (_, index) => (
@@ -804,6 +884,10 @@ export function MasterSet({
         </>
       )}
 
+      <span className="sr-only" role="status" aria-live="polite">
+        {status}
+      </span>
+
       <CardSheet
         entry={open}
         store={store}
@@ -814,16 +898,6 @@ export function MasterSet({
         onRemove={tracked ? removeEntry : undefined}
         removeLabel={list.kind === "custom" ? "Remove from this list" : "Hide from this master set"}
       />
-
-      {list.kind === "custom" && tracked ? (
-        <ArrangeCards
-          open={arranging}
-          entries={arrangeEntries}
-          keys={list.keys ?? []}
-          onClose={() => setArranging(false)}
-          onReorder={(keys) => updateStore((state) => setListOrder(state, list.id, keys))}
-        />
-      ) : null}
 
       {publishing && account.user ? (
         <PublishModal

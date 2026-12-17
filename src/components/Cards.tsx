@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from "react";
+import { useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from "react";
 import type { CardActions } from "../lib/actions";
 import { baseVariants, variantLabel } from "../lib/catalog";
 import { cx, num, pct, shortDate } from "../lib/format";
@@ -148,12 +148,24 @@ export function Pocket({
   onOpen,
   price,
   url,
+  binderKey,
+  draggable = false,
+  dragging = false,
+  drop = null,
+  onDragStart,
+  onKeyDown,
 }: {
   entry: ResolvedCard;
   store: Store;
   onOpen: () => void;
   price?: number | null;
   url?: string;
+  binderKey?: string;
+  draggable?: boolean;
+  dragging?: boolean;
+  drop?: "before" | "after" | null;
+  onDragStart?: (event: PointerEvent<HTMLButtonElement>) => void;
+  onKeyDown?: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const own = ownedMap(store, entry.card.key);
   const ownedAny = entry.variants.some((variant) => (own[variant] ?? 0) > 0);
@@ -161,7 +173,7 @@ export function Pocket({
 
   // Tilt the card a little towards the mouse, and move the glare with it.
   const tilt = (event: PointerEvent<HTMLButtonElement>) => {
-    if (event.pointerType !== "mouse") return;
+    if (dragging || event.pointerType !== "mouse") return;
     const box = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
@@ -180,15 +192,25 @@ export function Pocket({
     style.removeProperty("--gy");
   };
 
+  const baseTitle = entry.cameo ? "Cameo card" : entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : null;
+  const dragTitle = draggable ? "Drag to move. Hold Alt and press an arrow key to move one place." : null;
+
   return (
-    <div className="pocket-slot">
+    <div
+      className={cx("pocket-slot", dragging && "is-dragging", drop && `drop-${drop}`)}
+      data-binder-key={binderKey}
+    >
     <button
       type="button"
-      className={cx("pocket", !ownedAny && "pocket-missing")}
+      className={cx("pocket", !ownedAny && "pocket-missing", draggable && "pocket-draggable")}
       onClick={onOpen}
+      onPointerDown={onDragStart}
+      onKeyDown={onKeyDown}
       onPointerMove={tilt}
       onPointerLeave={untilt}
-      title={entry.cameo ? "Cameo card" : entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : undefined}
+      onDragStart={(event) => event.preventDefault()}
+      aria-keyshortcuts={draggable ? "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown" : undefined}
+      title={[baseTitle, dragTitle].filter(Boolean).join(" · ") || undefined}
     >
       <CardArt card={entry.card} />
       <span className="pocket-glare" aria-hidden="true" />
