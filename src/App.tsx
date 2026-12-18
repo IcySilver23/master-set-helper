@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountModal } from "./components/Account";
+import { ChangelogPopup } from "./components/Changelog";
 import type { CardActions } from "./lib/actions";
 import { accentStyle, Icon, Modal, type IconName } from "./components/ui";
 import { useAccount, useShelves } from "./lib/account";
@@ -486,6 +487,7 @@ export default function App() {
       </Modal>
     </div>
     <AccountModal open={accountOpen} account={account} sync={sync} onClose={() => setAccountOpen(false)} />
+    <ChangelogPopup />
     </>
   );
 }

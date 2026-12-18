@@ -30,7 +30,8 @@ export type IconName =
   | "minus"
   | "lock"
   | "menu"
-  | "message";
+  | "message"
+  | "sync";
 
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z" />,
@@ -152,6 +153,14 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <rect x="4.5" y="10" width="15" height="10" rx="2" />
       <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" />
+    </>
+  ),
+  sync: (
+    <>
+      <path d="M20 11a8 8 0 0 0-14.6-3.5L4 9" />
+      <path d="M4 4v5h5" />
+      <path d="M4 13a8 8 0 0 0 14.6 3.5L20 15" />
+      <path d="M20 20v-5h-5" />
     </>
   ),
 };
