@@ -37,8 +37,8 @@ export interface ProfileShowcase {
   accent: string;
   /** Cards of the showcase with owned and total printing counts. */
   cards: ProfileShowcaseCard[];
-  /** All card rows in the showcase before the share limit. */
-  cardTotal: number;
+  /** All card rows in the showcase before the share limit. Null for old showcases with no card details. */
+  cardTotal: number | null;
 }
 
 export interface Profile {
@@ -107,6 +107,7 @@ function toProfile(uid: string, raw: Record<string, unknown>): Profile {
               .map((card) => ({ key: str(card?.key), owned: num(card?.owned), total: num(card?.total) }))
               .filter((card) => !!card.key)
           : [];
+        const rawTotal = item?.cardTotal;
         return {
           title: str(item?.title),
           owned: num(item?.owned),
@@ -114,7 +115,8 @@ function toProfile(uid: string, raw: Record<string, unknown>): Profile {
           pct: num(item?.pct),
           accent: str(item?.accent) || "violet",
           cards,
-          cardTotal: Math.max(num(item?.cardTotal), cards.length),
+          cardTotal:
+            typeof rawTotal === "number" ? Math.max(Math.floor(rawTotal), cards.length) : cards.length ? cards.length : null,
         };
       })
     : [];
@@ -163,7 +165,15 @@ export async function saveProfile(uid: string, profile: Profile): Promise<void> 
       avatar: profile.avatar,
       banner: profile.banner,
       favorites: profile.favorites,
-      showcase: profile.showcase,
+      // Old showcases with no card details keep their stored shape until data is available.
+      showcase: profile.showcase.map((entry) => ({
+        title: entry.title,
+        owned: entry.owned,
+        total: entry.total,
+        pct: entry.pct,
+        accent: entry.accent,
+        ...(entry.cardTotal !== null ? { cards: entry.cards, cardTotal: entry.cardTotal } : {}),
+      })),
       updatedAt: profile.updatedAt,
     });
   } catch (cause) {

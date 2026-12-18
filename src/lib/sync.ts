@@ -10,6 +10,8 @@ export type SyncStatus = "off" | "syncing" | "synced" | "error";
 export interface SyncState {
   status: SyncStatus;
   message: string | null;
+  /** Member id whose first cloud check is done. Empty while the check runs. */
+  checked: string;
 }
 
 /** The largest store text the Firestore rules let a save hold. */
@@ -30,7 +32,7 @@ export interface CloudSync extends SyncState {
 export function useCloudSync(options: CloudSyncOptions): CloudSync {
   const optionsRef = useRef(options);
   optionsRef.current = options;
-  const [state, setState] = useState<SyncState>({ status: "off", message: null });
+  const [state, setState] = useState<SyncState>({ status: "off", message: null, checked: "" });
   const [attempt, setAttempt] = useState(0);
   const uidRef = useRef<string | null>(null);
   const syncedRef = useRef<string | null>(null);
@@ -54,10 +56,10 @@ export function useCloudSync(options: CloudSyncOptions): CloudSync {
         }
         await writeCloudSave(job.uid, payload, job.stamp);
       }
-      if (uidRef.current) setState({ status: "synced", message: null });
+      if (uidRef.current) setState({ status: "synced", message: null, checked: uidRef.current });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
-      setState({ status: "error", message });
+      setState({ status: "error", message, checked: uidRef.current ?? "" });
     } finally {
       flushingRef.current = false;
     }
@@ -98,14 +100,14 @@ export function useCloudSync(options: CloudSyncOptions): CloudSync {
     if (!memberId) {
       uidRef.current = null;
       syncedRef.current = null;
-      setState({ status: "off", message: null });
+      setState({ status: "off", message: null, checked: "" });
       return;
     }
     const uid = memberId;
     uidRef.current = uid;
     syncedRef.current = null;
     let alive = true;
-    setState({ status: "syncing", message: null });
+    setState({ status: "syncing", message: null, checked: "" });
     void (async () => {
       try {
         const cloud = await loadCloudSave(uid);
@@ -121,12 +123,12 @@ export function useCloudSync(options: CloudSyncOptions): CloudSync {
           pendingRef.current = { uid, store: plan.store, stamp: plan.stamp };
           await flush();
         } else if (alive) {
-          setState({ status: "synced", message: null });
+          setState({ status: "synced", message: null, checked: uid });
         }
       } catch (cause) {
         if (alive) {
           const message = cause instanceof Error ? cause.message : String(cause);
-          setState({ status: "error", message });
+          setState({ status: "error", message, checked: uid });
         }
       }
     })();

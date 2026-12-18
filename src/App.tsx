@@ -7,6 +7,7 @@ import { loadCatalog } from "./lib/catalog";
 import {
   addPrinting,
   clearOverrides,
+  hasStoreData,
   hidePrinting,
   loadLocalStamp,
   loadStore,
@@ -31,6 +32,7 @@ import {
   trackedTrainer,
 } from "./lib/preview";
 import { href, navigate, useRoute } from "./lib/router";
+import { backfillOwnShowcases } from "./lib/showcase";
 import { useCloudSync } from "./lib/sync";
 import type { Catalog, Store } from "./lib/types";
 import { Community } from "./views/Community";
@@ -100,6 +102,10 @@ export default function App() {
   const [moreOpen, setMoreOpen] = useState(false);
   const route = useRoute();
   const routeKey = useRef("");
+  const backfillUidRef = useRef("");
+  const [profileTick, setProfileTick] = useState(0);
+  const [backfillRetry, setBackfillRetry] = useState(0);
+  const [backfillFailed, setBackfillFailed] = useState(false);
   const currentKey = JSON.stringify(route);
 
   useEffect(() => {
@@ -125,6 +131,43 @@ export default function App() {
       window.scrollTo({ top: 0 });
     }
   }, [currentKey]);
+
+  // Old profile showcases get their card details from this browser's lists
+  // without a manual profile save. Wait until cloud sync finishes its first
+  // check for this account, so a device with only some data cannot replace it.
+  useEffect(() => {
+    if (!account.user) {
+      backfillUidRef.current = "";
+      setBackfillFailed(false);
+      return;
+    }
+    const uid = account.user.id;
+    if (!catalog || sync.checked !== uid) return;
+    if (backfillUidRef.current === uid) return;
+    if (!hasStoreData(storeRef.current)) return;
+    backfillUidRef.current = uid;
+    void backfillOwnShowcases(uid, catalog, storeRef.current, { trusted: sync.status === "synced" })
+      .then((result) => {
+        setBackfillFailed(false);
+        if (result.filled) setProfileTick((value) => value + 1);
+      })
+      .catch(() => {
+        if (backfillUidRef.current === uid) backfillUidRef.current = "";
+        setBackfillFailed(true);
+      });
+  }, [catalog, account.user, sync.status, sync.checked, backfillRetry]);
+
+  // Try the showcase fill again when the page gets focus or the network returns.
+  useEffect(() => {
+    if (!backfillFailed) return;
+    const retry = () => setBackfillRetry((value) => value + 1);
+    window.addEventListener("focus", retry);
+    window.addEventListener("online", retry);
+    return () => {
+      window.removeEventListener("focus", retry);
+      window.removeEventListener("online", retry);
+    };
+  }, [backfillFailed]);
 
   const updateStore = useCallback((fn: (state: Store) => Store) => {
     pendingLocalRef.current = true;
@@ -267,7 +310,7 @@ export default function App() {
       view = <Social {...props} />;
       break;
     case "profile":
-      view = <Profile key={route.id || "me"} {...props} id={route.id} />;
+      view = <Profile key={route.id || "me"} {...props} id={route.id} profileTick={profileTick} />;
       break;
     case "shelf": {
       const pick =

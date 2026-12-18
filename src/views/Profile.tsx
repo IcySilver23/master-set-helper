@@ -6,6 +6,7 @@ import { initials, num, pct as pctOf, plural } from "../lib/format";
 import { shrinkImage } from "../lib/image";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
+import { showcaseEntryForList } from "../lib/showcase";
 import {
   isFollowing,
   loadFollowState,
@@ -51,7 +52,7 @@ function ShowcaseArt({ card }: { card: Card }) {
   );
 }
 
-export function Profile({ id, catalog, store, account, openAccount }: ViewProps & { id: string }) {
+export function Profile({ id, catalog, store, account, openAccount, profileTick = 0 }: ViewProps & { id: string; profileTick?: number }) {
   const self = account.user;
   const uid = id || self?.id || "";
   const isSelf = !!uid && !!self && uid === self.id;
@@ -109,7 +110,7 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
     return () => {
       alive = false;
     };
-  }, [uid, tick, self?.id, account.ready]);
+  }, [uid, tick, self?.id, account.ready, profileTick]);
 
   const localLists = useMemo(
     () =>
@@ -119,26 +120,6 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
       }),
     [catalog, store],
   );
-
-  const cardsForList = (listId: string): { cards: ProfileShowcaseCard[]; total: number } => {
-    const list = store.lists.find((entry) => entry.id === listId);
-    if (!list) return { cards: [], total: 0 };
-    const byKey = new Map<string, ProfileShowcaseCard>();
-    for (const entry of listCards(catalog, list, store)) {
-      const own = store.collection[entry.card.key] ?? {};
-      const owned = entry.variants.filter((variant) => (own[variant] ?? 0) > 0).length;
-      const total = entry.variants.length;
-      const current = byKey.get(entry.card.key);
-      if (current) {
-        current.owned += owned;
-        current.total += total;
-      } else {
-        byKey.set(entry.card.key, { key: entry.card.key, owned, total });
-      }
-    }
-    const all = [...byKey.values()];
-    return { cards: all.slice(0, 500), total: all.length };
-  };
 
   const displayName = profile?.displayName || (isSelf && self ? self.name : "Collector");
   const bio = profile?.bio ?? "";
@@ -223,17 +204,10 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
       const showcaseNext: ProfileShowcase[] = localLists
         .filter((item) => pickedLists.includes(item.id))
         .slice(0, 4)
-        .map((item) => {
-          const detail = cardsForList(item.id);
-          return {
-            title: item.title,
-            owned: item.owned,
-            total: item.total,
-            pct: pctOf(item.owned, item.total),
-            accent: "violet",
-            cards: detail.cards,
-            cardTotal: detail.total,
-          };
+        .flatMap((item) => {
+          const list = store.lists.find((entry) => entry.id === item.id);
+          if (!list) return [];
+          return [showcaseEntryForList({ title: item.title, accent: "violet" }, list, catalog, store)];
         });
       const next: ProfileData = {
         uid: self.id,
@@ -568,9 +542,9 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
                 {isSelf ? "No progress shown yet. Click Edit profile to pick lists." : "No progress shown yet."}
               </p>
             )}
-            {isSelf && showcase.some((item) => !item.cards.length) ? (
+            {isSelf && showcase.some((item) => item.cardTotal === null) ? (
               <p className="page-note showcase-backfill">
-                Some showcases do not have card details yet. Click Edit profile, then Save profile to add them.
+                Some showcases have no card details yet. They fill in from your lists in this browser.
               </p>
             ) : null}
           </section>
@@ -633,7 +607,7 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
                   ]}
                 />
               </div>
-              {activeShowcase.cardTotal > activeCards.length ? (
+              {activeShowcase.cardTotal !== null && activeShowcase.cardTotal > activeCards.length ? (
                 <p className="page-note">
                   Showing the first {num(activeCards.length)} of {num(activeShowcase.cardTotal)} cards.
                 </p>
@@ -669,7 +643,7 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
           ) : (
             <p className="page-note">
               {isSelf
-                ? "This showcase has no card details yet. Click Edit profile and save again to share your cards."
+                ? "This showcase has no card details yet. Open Edit profile to pick lists from this browser."
                 : "This collector has not shared card details for this showcase yet."}
             </p>
           )
