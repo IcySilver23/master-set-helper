@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountModal } from "./components/Account";
-import { ChangelogPopup } from "./components/Changelog";
+import { ChangelogModal, hasSeenChangelog, markChangelogSeen } from "./components/Changelog";
 import type { CardActions } from "./lib/actions";
 import { accentStyle, Icon, Modal, type IconName } from "./components/ui";
 import { useAccount, useShelves } from "./lib/account";
@@ -100,6 +100,7 @@ export default function App() {
   });
   const queueUpload = sync.queueUpload;
   const [accountOpen, setAccountOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(() => !hasSeenChangelog());
   const [moreOpen, setMoreOpen] = useState(false);
   const route = useRoute();
   const routeKey = useRef("");
@@ -344,7 +345,7 @@ export default function App() {
       break;
     }
     case "settings":
-      view = <Settings {...props} />;
+      view = <Settings {...props} openChangelog={() => setChangelogOpen(true)} />;
       break;
     default:
       view = <Home {...props} />;
@@ -487,7 +488,13 @@ export default function App() {
       </Modal>
     </div>
     <AccountModal open={accountOpen} account={account} sync={sync} onClose={() => setAccountOpen(false)} />
-    <ChangelogPopup />
+    <ChangelogModal
+      open={changelogOpen}
+      onClose={() => {
+        markChangelogSeen();
+        setChangelogOpen(false);
+      }}
+    />
     </>
   );
 }

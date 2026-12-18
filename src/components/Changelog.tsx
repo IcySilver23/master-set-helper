@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Icon, Modal, type IconName } from "./ui";
 
 // Change the version to show the popup again after a new changelog entry.
@@ -39,7 +38,7 @@ const ITEMS: ChangelogItem[] = [
   },
 ];
 
-function hasSeen(): boolean {
+export function hasSeenChangelog(): boolean {
   try {
     return localStorage.getItem(SEEN_KEY) === CHANGELOG_VERSION;
   } catch {
@@ -47,7 +46,7 @@ function hasSeen(): boolean {
   }
 }
 
-function markSeen(): void {
+export function markChangelogSeen(): void {
   try {
     localStorage.setItem(SEEN_KEY, CHANGELOG_VERSION);
   } catch {
@@ -55,18 +54,9 @@ function markSeen(): void {
   }
 }
 
-export function ChangelogPopup() {
-  const [open, setOpen] = useState(() => !hasSeen());
-
-  if (!open) return null;
-
-  const close = () => {
-    markSeen();
-    setOpen(false);
-  };
-
+export function ChangelogModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Modal open onClose={close} title="What's new" subtitle="Recent updates to Master Set Helper.">
+    <Modal open={open} onClose={onClose} title="What's new" subtitle="Recent updates to Master Set Helper.">
       <div className="changelog">
         <ul className="changelog-list">
           {ITEMS.map((item) => (
@@ -82,7 +72,7 @@ export function ChangelogPopup() {
           ))}
         </ul>
         <div className="changelog-actions">
-          <button type="button" className="btn primary" onClick={close}>
+          <button type="button" className="btn primary" onClick={onClose}>
             Got it
           </button>
         </div>

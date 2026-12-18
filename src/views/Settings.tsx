@@ -5,7 +5,7 @@ import { backupSize, createStore, exportStore, importStore, updateSettings } fro
 import { num } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 
-export function Settings({ catalog, store, updateStore, account }: ViewProps) {
+export function Settings({ catalog, store, updateStore, account, openChangelog }: ViewProps & { openChangelog: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const wants = Object.values(store.wants).reduce((sum, variants) => sum + variants.length, 0);
@@ -196,6 +196,19 @@ export function Settings({ catalog, store, updateStore, account }: ViewProps) {
             Your collection stays in this browser first. When you sign in, a copy saves to your account so your other
             devices can load it. <Chip>Local first</Chip>
           </p>
+        </div>
+      </section>
+
+      <section className="panel settings-block">
+        <div className="settings-head">
+          <h2>Updates</h2>
+          <p>See the latest features and changes in Master Set Helper.</p>
+        </div>
+        <div className="setting-row">
+          <span className="setting-label">Changelog</span>
+          <button type="button" className="btn" onClick={openChangelog}>
+            <Icon name="sparkle" size={15} /> What's new
+          </button>
         </div>
       </section>
     </div>
