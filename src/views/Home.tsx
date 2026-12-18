@@ -92,7 +92,8 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
           <h1>Every card. Every printing. One binder.</h1>
           <p>
             Follow official sets printing by printing, build single-Pokémon, Trainer and illustrator master sets, and
-            collect the official and community lists you like. Everything saves in this browser.
+            collect the official and community lists you like. It saves in this browser and syncs to your account when you
+            sign in.
           </p>
           <div className="hero-actions">
             <a className="btn primary" href={href.sets}>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountModal } from "./components/Account";
 import type { CardActions } from "./lib/actions";
 import { accentStyle, Icon, Modal, type IconName } from "./components/ui";
@@ -8,7 +8,9 @@ import {
   addPrinting,
   clearOverrides,
   hidePrinting,
+  loadLocalStamp,
   loadStore,
+  saveLocalStamp,
   saveStore,
   setList,
   setNote,
@@ -29,6 +31,7 @@ import {
   trackedTrainer,
 } from "./lib/preview";
 import { href, navigate, useRoute } from "./lib/router";
+import { useCloudSync } from "./lib/sync";
 import type { Catalog, Store } from "./lib/types";
 import { Community } from "./views/Community";
 import { Home } from "./views/Home";
@@ -56,13 +59,14 @@ const NAV: { key: string; label: string; icon: IconName; href: string; match: st
 
 const MOBILE_TABS: { key: string; label: string; icon: IconName; href: string }[] = [
   { key: "home", label: "Home", icon: "home", href: href.home },
-  { key: "sets", label: "Sets", icon: "layers", href: href.sets },
   { key: "mine", label: "My Sets", icon: "grid", href: href.mine },
+  { key: "social", label: "Social", icon: "message", href: href.social },
 ];
 
-const MORE_KEYS = ["pokemon", "trainers", "illustrators", "community", "social", "settings"];
+const MORE_KEYS = ["sets", "pokemon", "trainers", "illustrators", "community", "settings"];
 const MORE_LINKS = NAV.filter((item) => MORE_KEYS.includes(item.key));
 const MORE_DESC: Record<string, string> = {
+  sets: "Every official set, from Base to the newest release.",
   pokemon: "Follow one species across every set.",
   trainers: "Named characters and the art they appear in.",
   illustrators: "Every card drawn by an artist.",
@@ -75,8 +79,23 @@ export default function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [store, setStore] = useState<Store>(() => refreshShelves(loadStore()));
+  const storeRef = useRef(store);
+  storeRef.current = store;
+  const localStampRef = useRef(loadLocalStamp());
+  const pendingLocalRef = useRef(false);
   const account = useAccount();
   const shelves = useShelves(account.user, account.moderator);
+  const sync = useCloudSync({
+    member: account.user,
+    getStore: () => storeRef.current,
+    getStamp: () => localStampRef.current,
+    setStamp: (stamp) => {
+      localStampRef.current = stamp;
+      saveLocalStamp(stamp);
+    },
+    applyRemote: (next) => setStore(refreshShelves(next)),
+  });
+  const queueUpload = sync.queueUpload;
   const [accountOpen, setAccountOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const route = useRoute();
@@ -91,7 +110,13 @@ export default function App() {
 
   useEffect(() => {
     saveStore(store);
-  }, [store]);
+    if (!pendingLocalRef.current) return;
+    pendingLocalRef.current = false;
+    const stamp = Date.now();
+    localStampRef.current = stamp;
+    saveLocalStamp(stamp);
+    queueUpload(store, stamp);
+  }, [store, queueUpload]);
 
   useEffect(() => {
     if (routeKey.current !== currentKey) {
@@ -101,19 +126,22 @@ export default function App() {
     }
   }, [currentKey]);
 
-  const updateStore = (fn: (state: Store) => Store) => setStore((state) => fn(state));
+  const updateStore = useCallback((fn: (state: Store) => Store) => {
+    pendingLocalRef.current = true;
+    setStore((state) => fn(state));
+  }, []);
 
   const actions = useMemo<CardActions>(
     () => ({
-      toggleOwned: (key, variant) => setStore((state) => toggleOwned(state, key, variant)),
-      setQty: (key, variant, qty) => setStore((state) => setQty(state, key, variant, qty)),
-      toggleWant: (key, variant) => setStore((state) => toggleWant(state, key, variant)),
-      setNote: (key, note) => setStore((state) => setNote(state, key, note)),
-      addPrinting: (key, variant) => setStore((state) => addPrinting(state, key, variant)),
-      hidePrinting: (key, variant) => setStore((state) => hidePrinting(state, key, variant)),
-      resetPrintings: (key) => setStore((state) => clearOverrides(state, key)),
+      toggleOwned: (key, variant) => updateStore((state) => toggleOwned(state, key, variant)),
+      setQty: (key, variant, qty) => updateStore((state) => setQty(state, key, variant, qty)),
+      toggleWant: (key, variant) => updateStore((state) => toggleWant(state, key, variant)),
+      setNote: (key, note) => updateStore((state) => setNote(state, key, note)),
+      addPrinting: (key, variant) => updateStore((state) => addPrinting(state, key, variant)),
+      hidePrinting: (key, variant) => updateStore((state) => hidePrinting(state, key, variant)),
+      resetPrintings: (key) => updateStore((state) => clearOverrides(state, key)),
     }),
-    [],
+    [updateStore],
   );
 
   const printings = Object.values(store.collection).reduce((sum, variants) => sum + Object.keys(variants).length, 0);
@@ -121,6 +149,13 @@ export default function App() {
   const setsTracked = store.lists.filter((list) => list.kind === "set").length;
   const active = NAV.find((item) => item.match.includes(route.name))?.key ?? "home";
   const moreActive = MORE_LINKS.some((item) => item.key === active);
+  const syncNote = !account.user
+    ? "Saved in this browser. Sign in to sync."
+    : sync.status === "error"
+      ? "Sync needs attention. Open your account."
+      : sync.status === "syncing"
+        ? "Syncing your collection…"
+        : "Saved in this browser and your account.";
 
   if (error) {
     return (
@@ -159,7 +194,13 @@ export default function App() {
     case "set": {
       const list = trackedSet(store, route.id) ?? previewForSet(catalog, route.id);
       view = list ? (
-        <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
+        <MasterSet
+          key={list.id}
+          {...props}
+          list={list}
+          tracked={!list.id.startsWith("preview")}
+          backHref={href.sets}
+        />
       ) : (
         <NotFound title="Set not found" text="That set is not in the catalog." />
       );
@@ -171,7 +212,13 @@ export default function App() {
     case "species": {
       const list = trackedSpecies(store, route.dex) ?? previewForSpecies(catalog, route.dex);
       view = list ? (
-        <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
+        <MasterSet
+          key={list.id}
+          {...props}
+          list={list}
+          tracked={!list.id.startsWith("preview")}
+          backHref={href.pokemon}
+        />
       ) : (
         <NotFound title="Pokémon not found" text="That National Dex number is not in the catalog." />
       );
@@ -183,7 +230,13 @@ export default function App() {
     case "trainer": {
       const list = trackedTrainer(store, route.trainer) ?? previewForTrainer(catalog, route.trainer);
       view = list ? (
-        <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
+        <MasterSet
+          key={list.id}
+          {...props}
+          list={list}
+          tracked={!list.id.startsWith("preview")}
+          backHref={href.trainers}
+        />
       ) : (
         <NotFound title="Trainer not found" text="That Trainer name is not in the catalog." />
       );
@@ -195,7 +248,13 @@ export default function App() {
     case "illustrator": {
       const list = trackedIllustrator(store, route.illustrator) ?? previewForIllustrator(catalog, route.illustrator);
       view = list ? (
-        <MasterSet key={list.id} {...props} list={list} tracked={!list.id.startsWith("preview")} />
+        <MasterSet
+          key={list.id}
+          {...props}
+          list={list}
+          tracked={!list.id.startsWith("preview")}
+          backHref={href.illustrators}
+        />
       ) : (
         <NotFound title="Illustrator not found" text="That illustrator is not in the catalog." />
       );
@@ -219,6 +278,7 @@ export default function App() {
           {...props}
           list={shelfPreview(pick)}
           tracked={false}
+          backHref={href.community}
           onFollow={() => {
             const list = listFromCommunity(pick);
             updateStore((state) => setList(state, list));
@@ -233,7 +293,7 @@ export default function App() {
     case "list": {
       const list = store.lists.find((entry) => entry.id === route.id);
       view = list ? (
-        <MasterSet key={list.id} {...props} list={list} tracked />
+        <MasterSet key={list.id} {...props} list={list} tracked backHref={href.mine} />
       ) : (
         <NotFound title="List not found" text="That master set is not in this browser." />
       );
@@ -290,7 +350,7 @@ export default function App() {
             <strong>{num(wants)}</strong>
             <span>on the want list</span>
           </div>
-          <p className="foot-note">Saved in this browser only.</p>
+          <p className="foot-note">{syncNote}</p>
         </div>
       </aside>
       <header className="mobile-top">
@@ -379,10 +439,10 @@ export default function App() {
             <span>on the want list</span>
           </div>
         </div>
-        <p className="more-note">Saved in this browser only.</p>
+        <p className="more-note">{syncNote}</p>
       </Modal>
     </div>
-    <AccountModal open={accountOpen} account={account} onClose={() => setAccountOpen(false)} />
+    <AccountModal open={accountOpen} account={account} sync={sync} onClose={() => setAccountOpen(false)} />
     </>
   );
 }

@@ -19,10 +19,12 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getFirestore,
   getDocs,
   limit,
   query,
+  setDoc,
   updateDoc,
   where,
   type Firestore,
@@ -48,6 +50,7 @@ const auth: Auth | null = app ? getAuth(app) : null;
 const db: Firestore | null = app ? getFirestore(app) : null;
 
 const SHELVES = "shelves";
+const SAVES = "saves";
 
 export interface Member {
   id: string;
@@ -293,6 +296,36 @@ export async function deleteUpload(rowId: string): Promise<void> {
   const store = needDb();
   try {
     await deleteDoc(doc(store, SHELVES, rowId));
+  } catch (cause) {
+    fail(cause);
+  }
+}
+
+/* -------------------------------------------------------------------- saves */
+
+export interface CloudSave {
+  data: string;
+  updatedAt: number;
+}
+
+/** The collection saved under this account, or null when it has none yet. */
+export async function loadCloudSave(uid: string): Promise<CloudSave | null> {
+  const store = needDb();
+  try {
+    const snap = await getDoc(doc(store, SAVES, uid));
+    if (!snap.exists()) return null;
+    const raw = snap.data() as Record<string, unknown>;
+    return { data: String(raw.payload ?? ""), updatedAt: Number(raw.updatedAt ?? 0) || 0 };
+  } catch (cause) {
+    return fail(cause);
+  }
+}
+
+/** Save the collection text under this account. */
+export async function writeCloudSave(uid: string, data: string, updatedAt: number): Promise<void> {
+  const store = needDb();
+  try {
+    await setDoc(doc(store, SAVES, uid), { payload: data, updatedAt });
   } catch (cause) {
     fail(cause);
   }

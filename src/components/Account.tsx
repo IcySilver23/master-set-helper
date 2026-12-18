@@ -1,15 +1,18 @@
 import { useState } from "react";
 import type { AccountState } from "../lib/account";
 import { href } from "../lib/router";
+import type { SyncState } from "../lib/sync";
 import { Modal } from "./ui";
 
 export function AccountModal({
   open,
   account,
+  sync,
   onClose,
 }: {
   open: boolean;
   account: AccountState;
+  sync?: SyncState;
   onClose: () => void;
 }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -30,8 +33,8 @@ export function AccountModal({
 
   const title = account.user ? "Your account" : mode === "signup" ? "Create an account" : "Sign in";
   const subtitle = account.user
-    ? "Your uploads are tied to this account."
-    : "Sign in so you can publish sets to Community.";
+    ? "Your collection syncs with this account."
+    : "Sign in to sync your collection across devices and publish sets.";
 
   return (
     <Modal open={open} onClose={onClose} title={title} subtitle={subtitle}>
@@ -42,6 +45,19 @@ export function AccountModal({
             <span>{account.user.email}</span>
             {account.moderator ? <span className="account-role">Can approve Community uploads</span> : null}
           </div>
+          {sync ? (
+            sync.status === "error" ? (
+              <p className="form-error">{sync.message ?? "Sync did not work. Try again."}</p>
+            ) : (
+              <p className="muted small">
+                {sync.status === "syncing"
+                  ? "Syncing your collection…"
+                  : sync.status === "synced"
+                    ? "Your collection syncs with this account. Sign in on each device to see the same data."
+                    : "Sign in again to sync your collection."}
+              </p>
+            )
+          ) : null}
           <div className="form-actions">
             <a className="btn" href={href.profile()} onClick={onClose}>
               View my profile
@@ -56,6 +72,7 @@ export function AccountModal({
         </div>
       ) : (
         <>
+          {account.error ? <p className="form-error">{account.error}</p> : null}
           <div className="auth-options">
             <button
               type="button"
@@ -140,7 +157,6 @@ export function AccountModal({
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
             />
           </label>
-          {account.error ? <p className="form-error">{account.error}</p> : null}
           <div className="form-actions">
             <button
               type="button"

@@ -49,6 +49,20 @@ service cloud.firestore {
       allow delete: if isOwner() || isModerator();
     }
 
+    // Collection saves: one document per account. Only the owner can read or write it.
+    match /saves/{uid} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 900000
+        && request.resource.data.updatedAt is number;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     // Collector profiles: anyone can read. Only the owner can write their own.
     match /profiles/{uid} {
       function signedIn() {

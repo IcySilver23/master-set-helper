@@ -2,6 +2,12 @@ import type { Catalog, ListConfig, ListKind, MasterList, ResolvedCard, Settings,
 
 const KEY = "master-set-helper/store/v1";
 
+const STARTER_SETS: { setId: string; title: string; accent: string }[] = [
+  { setId: "sv3pt5", title: "151", accent: "violet" },
+  { setId: "sv8", title: "Surging Sparks", accent: "ember" },
+  { setId: "swsh7", title: "Evolving Skies", accent: "tide" },
+];
+
 export const DEFAULT_SETTINGS: Settings = {
   accent: "violet",
   cardSize: "m",
@@ -45,13 +51,8 @@ export function createCustomList(title: string, note = "", accent = "bloom"): Ma
 
 export function createStore(catalog?: Catalog): Store {
   const now = Date.now();
-  const seed: { setId: string; title: string; accent: string }[] = [
-    { setId: "sv3pt5", title: "151", accent: "violet" },
-    { setId: "sv8", title: "Surging Sparks", accent: "ember" },
-    { setId: "swsh7", title: "Evolving Skies", accent: "tide" },
-  ];
   const lists: MasterList[] = [];
-  seed.forEach((item, i) => {
+  STARTER_SETS.forEach((item, i) => {
     const set = catalog?.sets.find((entry) => entry.id === item.setId);
     if (catalog && !set) return;
     lists.push({
@@ -261,6 +262,91 @@ export function wantMissing(store: Store, entries: ResolvedCard[]): Store {
 
 export function clearWants(store: Store): Store {
   return { ...store, wants: {} };
+}
+
+/* ------------------------------------------------------------- cloud stamps */
+
+const STAMP_KEY = "master-set-helper/store/v1/updated";
+
+/** When this browser last changed the saved collection. */
+export function loadLocalStamp(): number {
+  try {
+    const raw = localStorage.getItem(STAMP_KEY);
+    const value = raw ? Number(raw) : 0;
+    return Number.isFinite(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveLocalStamp(stamp: number): void {
+  try {
+    localStorage.setItem(STAMP_KEY, String(stamp));
+  } catch {
+    /* storage may be full or blocked */
+  }
+}
+
+/** True when the store holds more than the starter layout. */
+export function hasStoreData(store: Store): boolean {
+  if (Object.keys(store.collection).length) return true;
+  if (Object.keys(store.wants).length) return true;
+  if (Object.keys(store.notes).length) return true;
+  if (Object.keys(store.overrides).length) return true;
+  if (store.lists.some((list) => list.kind !== "set" || !!list.recipeId)) return true;
+  const seeds = new Set(STARTER_SETS.map((item) => item.setId));
+  return store.lists.some((list) => !seeds.has(list.setId ?? ""));
+}
+
+/** Two lists are the same collection when they point at the same set or subject. */
+function listIdentity(list: MasterList): string {
+  if (list.recipeId) return `recipe:${list.recipeId}`;
+  if (list.kind === "set" && list.setId) return `set:${list.setId}`;
+  if (list.kind === "species" && list.dex?.length) return `species:${[...list.dex].sort((a, b) => a - b).join(",")}`;
+  if (list.kind === "trainer" && list.names?.length)
+    return `trainer:${list.names.map((name) => name.toLowerCase()).sort().join("|")}`;
+  if (list.kind === "illustrator" && list.artists?.length)
+    return `illustrator:${list.artists.map((name) => name.toLowerCase()).sort().join("|")}`;
+  if (list.kind === "era" && list.series?.length) return `era:${[...list.series].sort().join("|")}`;
+  return `id:${list.id}`;
+}
+
+/** Combine two copies: keep all cards, wants and lists from both. */
+export function mergeStores(base: Store, extra: Store): Store {
+  const collection: Store["collection"] = {};
+  for (const source of [extra.collection, base.collection]) {
+    for (const [key, variants] of Object.entries(source)) {
+      const bucket = (collection[key] ??= {});
+      for (const [variant, qty] of Object.entries(variants)) {
+        const value = Math.max(bucket[variant] ?? 0, qty ?? 0);
+        if (value > 0) bucket[variant] = value;
+      }
+      if (!Object.keys(bucket).length) delete collection[key];
+    }
+  }
+  const wants: Store["wants"] = {};
+  for (const source of [extra.wants, base.wants]) {
+    for (const [key, variants] of Object.entries(source)) {
+      wants[key] = [...new Set([...(wants[key] ?? []), ...variants])];
+    }
+  }
+  const lists = [...base.lists];
+  const seen = new Set(lists.map(listIdentity));
+  for (const list of extra.lists) {
+    const key = listIdentity(list);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lists.push(list);
+  }
+  return {
+    version: Math.max(base.version, extra.version),
+    settings: base.settings,
+    collection,
+    wants,
+    notes: { ...extra.notes, ...base.notes },
+    overrides: { ...extra.overrides, ...base.overrides },
+    lists,
+  };
 }
 
 /* ---------------------------------------------------------------- backup io */

@@ -56,7 +56,8 @@ export function MasterSet({
   list,
   tracked,
   onFollow,
-}: ViewProps & { list: MasterList; tracked: boolean; onFollow?: () => void }) {
+  backHref,
+}: ViewProps & { list: MasterList; tracked: boolean; onFollow?: () => void; backHref?: string }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(150);
@@ -307,7 +308,8 @@ export function MasterSet({
   const reverse = stats.variants.find((variant) => variant.kind === "reverse");
   const value = pct(stats.ownedSlots, stats.slots);
   const back =
-    list.kind === "set"
+    backHref ??
+    (list.kind === "set"
       ? href.sets
       : list.kind === "species"
         ? href.pokemon
@@ -315,7 +317,7 @@ export function MasterSet({
           ? href.trainers
           : list.kind === "illustrator"
             ? href.illustrators
-            : href.community;
+            : href.community);
 
   const toggleVariant = (key: string, variant: string) => actions.toggleOwned(key, variant);
 

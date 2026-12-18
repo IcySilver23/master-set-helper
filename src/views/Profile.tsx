@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CardPicker } from "../components/Picker";
-import { Bar, Icon, useCardArt } from "../components/ui";
+import { Bar, Chip, Icon, Modal, Segmented, useCardArt } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
 import { initials, num, pct as pctOf, plural } from "../lib/format";
 import { shrinkImage } from "../lib/image";
@@ -15,6 +15,7 @@ import {
   type FollowState,
   type Profile as ProfileData,
   type ProfileShowcase,
+  type ProfileShowcaseCard,
 } from "../lib/social";
 import type { Card } from "../lib/types";
 
@@ -41,6 +42,15 @@ function FavCard({ card }: { card: Card }) {
   );
 }
 
+function ShowcaseArt({ card }: { card: Card }) {
+  const { src, onError } = useCardArt(card);
+  return (
+    <div className="showcase-tile-art">
+      {src ? <img src={src} alt="" loading="lazy" onError={onError} /> : <span>#{card.number}</span>}
+    </div>
+  );
+}
+
 export function Profile({ id, catalog, store, account, openAccount }: ViewProps & { id: string }) {
   const self = account.user;
   const uid = id || self?.id || "";
@@ -63,6 +73,8 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
   const [pickedLists, setPickedLists] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [openedShowcase, setOpenedShowcase] = useState<number | null>(null);
+  const [showFilter, setShowFilter] = useState<"all" | "have" | "missing">("all");
 
   useEffect(() => {
     if (!uid || !account.ready) return;
@@ -108,6 +120,26 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
     [catalog, store],
   );
 
+  const cardsForList = (listId: string): { cards: ProfileShowcaseCard[]; total: number } => {
+    const list = store.lists.find((entry) => entry.id === listId);
+    if (!list) return { cards: [], total: 0 };
+    const byKey = new Map<string, ProfileShowcaseCard>();
+    for (const entry of listCards(catalog, list, store)) {
+      const own = store.collection[entry.card.key] ?? {};
+      const owned = entry.variants.filter((variant) => (own[variant] ?? 0) > 0).length;
+      const total = entry.variants.length;
+      const current = byKey.get(entry.card.key);
+      if (current) {
+        current.owned += owned;
+        current.total += total;
+      } else {
+        byKey.set(entry.card.key, { key: entry.card.key, owned, total });
+      }
+    }
+    const all = [...byKey.values()];
+    return { cards: all.slice(0, 500), total: all.length };
+  };
+
   const displayName = profile?.displayName || (isSelf && self ? self.name : "Collector");
   const bio = profile?.bio ?? "";
   const avatar = profile?.avatar ?? "";
@@ -118,6 +150,22 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
     () => favorites.map((key) => catalog.byKey.get(key)).filter((card): card is Card => !!card),
     [catalog, favorites],
   );
+  const activeShowcase = openedShowcase !== null ? showcase[openedShowcase] ?? null : null;
+  const activeCards = useMemo(
+    () =>
+      (activeShowcase?.cards ?? [])
+        .map((entry) => ({ entry, card: catalog.byKey.get(entry.key) }))
+        .filter((item): item is { entry: ProfileShowcaseCard; card: Card } => !!item.card),
+    [activeShowcase, catalog],
+  );
+  const haveCount = activeCards.filter((item) => item.entry.owned > 0).length;
+  const missingCount = activeCards.length - haveCount;
+  const shownCards =
+    showFilter === "all"
+      ? activeCards
+      : showFilter === "have"
+        ? activeCards.filter((item) => item.entry.owned > 0)
+        : activeCards.filter((item) => item.entry.owned <= 0);
 
   const startEdit = () => {
     if (!self) return;
@@ -175,13 +223,18 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
       const showcaseNext: ProfileShowcase[] = localLists
         .filter((item) => pickedLists.includes(item.id))
         .slice(0, 4)
-        .map((item) => ({
-          title: item.title,
-          owned: item.owned,
-          total: item.total,
-          pct: pctOf(item.owned, item.total),
-          accent: "violet",
-        }));
+        .map((item) => {
+          const detail = cardsForList(item.id);
+          return {
+            title: item.title,
+            owned: item.owned,
+            total: item.total,
+            pct: pctOf(item.owned, item.total),
+            accent: "violet",
+            cards: detail.cards,
+            cardTotal: detail.total,
+          };
+        });
       const next: ProfileData = {
         uid: self.id,
         displayName: name.trim().slice(0, 60) || self.name,
@@ -387,7 +440,9 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
               <div className="edit-block-head">
                 <div>
                   <strong>Progress showcase</strong>
-                  <p className="muted small">Pick up to 4 of your lists. People see a snapshot of your progress.</p>
+                  <p className="muted small">
+                    Pick up to 4 of your lists. People see your progress and can open each showcase to see your cards.
+                  </p>
                 </div>
                 <span className="muted small">{pickedLists.length} / 4</span>
               </div>
@@ -474,23 +529,38 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
                 <h2>Progress showcase</h2>
                 <p>
                   Master sets {isSelf ? "you follow" : `${displayName} follows`}
-                  {showcase.length ? ` · ${showcase.length} list${showcase.length === 1 ? "" : "s"}` : ""}.
+                  {showcase.length ? ` · ${showcase.length} list${showcase.length === 1 ? "" : "s"}` : ""}. Click a
+                  showcase to see its cards.
                 </p>
               </div>
             </div>
             {showcase.length ? (
               <div className="showcase-grid">
-                {showcase.map((item) => (
-                  <article className="panel showcase-card" key={item.title}>
+                {showcase.map((item, index) => (
+                  <button
+                    type="button"
+                    className="panel showcase-card"
+                    key={`${item.title}-${index}`}
+                    onClick={() => {
+                      setShowFilter("all");
+                      setOpenedShowcase(index);
+                    }}
+                    aria-label={`Open ${item.title} showcase`}
+                  >
                     <div className="showcase-top">
                       <h3>{item.title}</h3>
                       <strong>{item.pct}%</strong>
                     </div>
                     <Bar owned={item.owned} total={item.total} />
-                    <p className="muted small">
-                      {num(item.owned)} / {num(item.total)} printings collected
-                    </p>
-                  </article>
+                    <div className="showcase-foot">
+                      <p className="muted small">
+                        {num(item.owned)} / {num(item.total)} printings collected
+                      </p>
+                      <span className="showcase-open">
+                        View cards <Icon name="right" size={13} />
+                      </span>
+                    </div>
+                  </button>
                 ))}
               </div>
             ) : (
@@ -498,6 +568,11 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
                 {isSelf ? "No progress shown yet. Click Edit profile to pick lists." : "No progress shown yet."}
               </p>
             )}
+            {isSelf && showcase.some((item) => !item.cards.length) ? (
+              <p className="page-note showcase-backfill">
+                Some showcases do not have card details yet. Click Edit profile, then Save profile to add them.
+              </p>
+            ) : null}
           </section>
 
           <section className="section">
@@ -532,6 +607,74 @@ export function Profile({ id, catalog, store, account, openAccount }: ViewProps 
           onClose={() => setPicking(false)}
         />
       ) : null}
+
+      <Modal
+        open={!!activeShowcase}
+        onClose={() => setOpenedShowcase(null)}
+        title={activeShowcase?.title ?? "Progress showcase"}
+        subtitle={
+          activeShowcase
+            ? `${num(activeShowcase.owned)} of ${num(activeShowcase.total)} printings · ${activeShowcase.pct}% collected`
+            : undefined
+        }
+        wide
+      >
+        {activeShowcase ? (
+          activeCards.length ? (
+            <div className="showcase-view">
+              <div className="showcase-view-tools">
+                <Segmented
+                  value={showFilter}
+                  onChange={setShowFilter}
+                  options={[
+                    { value: "all", label: "All", count: activeCards.length },
+                    { value: "have", label: "Have", count: haveCount },
+                    { value: "missing", label: "Missing", count: missingCount },
+                  ]}
+                />
+              </div>
+              {activeShowcase.cardTotal > activeCards.length ? (
+                <p className="page-note">
+                  Showing the first {num(activeCards.length)} of {num(activeShowcase.cardTotal)} cards.
+                </p>
+              ) : null}
+              {shownCards.length ? (
+                <div className="showcase-cards">
+                  {shownCards.map(({ entry, card }) => {
+                    const complete = entry.total > 0 && entry.owned >= entry.total;
+                    const missing = entry.owned <= 0;
+                    const setName = catalog.setById.get(card.setId)?.name ?? card.setId;
+                    return (
+                      <div className={`showcase-tile${missing ? " missing" : ""}`} key={entry.key}>
+                        <ShowcaseArt card={card} />
+                        <div className="showcase-tile-meta">
+                          <strong>{card.name}</strong>
+                          <span className="muted small">
+                            {setName} · #{card.number}
+                          </span>
+                        </div>
+                        <Chip tone={complete ? "good" : missing ? "muted" : "accent"}>
+                          {complete ? "Have" : missing ? "Missing" : `${entry.owned} / ${entry.total}`}
+                        </Chip>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="page-note">
+                  {showFilter === "missing" ? "No cards are missing from this showcase." : "No cards here are owned yet."}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="page-note">
+              {isSelf
+                ? "This showcase has no card details yet. Click Edit profile and save again to share your cards."
+                : "This collector has not shared card details for this showcase yet."}
+            </p>
+          )
+        ) : null}
+      </Modal>
     </div>
   );
 }

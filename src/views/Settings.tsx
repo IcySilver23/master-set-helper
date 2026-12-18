@@ -5,7 +5,7 @@ import { backupSize, createStore, exportStore, importStore, updateSettings } fro
 import { num } from "../lib/format";
 import type { ViewProps } from "../lib/props";
 
-export function Settings({ catalog, store, updateStore }: ViewProps) {
+export function Settings({ catalog, store, updateStore, account }: ViewProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const wants = Object.values(store.wants).reduce((sum, variants) => sum + variants.length, 0);
@@ -89,8 +89,9 @@ export function Settings({ catalog, store, updateStore }: ViewProps) {
         <div className="settings-head">
           <h2>Your data</h2>
           <p>
-            {num(printings)} {printings === 1 ? "printing" : "printings"} and {num(wants)} wants, saved in this
-            browser. Export a copy before you clear site data.
+            {account.user
+              ? `${num(printings)} ${printings === 1 ? "printing" : "printings"} and ${num(wants)} wants. They save in this browser and in your account, so your other devices load them when you sign in.`
+              : `${num(printings)} ${printings === 1 ? "printing" : "printings"} and ${num(wants)} wants, saved in this browser. Sign in to sync them across devices, or export a copy before you clear site data.`}
           </p>
         </div>
         <div className="setting-row">
@@ -192,7 +193,8 @@ export function Settings({ catalog, store, updateStore }: ViewProps) {
         <div className="setting-row">
           <span className="setting-label">Storage</span>
           <p className="setting-copy">
-            Nothing leaves this browser. <Chip>Local first</Chip>
+            Your collection stays in this browser first. When you sign in, a copy saves to your account so your other
+            devices can load it. <Chip>Local first</Chip>
           </p>
         </div>
       </section>

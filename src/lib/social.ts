@@ -23,12 +23,22 @@ const PROFILES = "profiles";
 const POSTS = "posts";
 const FOLLOWS = "follows";
 
+export interface ProfileShowcaseCard {
+  key: string;
+  owned: number;
+  total: number;
+}
+
 export interface ProfileShowcase {
   title: string;
   owned: number;
   total: number;
   pct: number;
   accent: string;
+  /** Cards of the showcase with owned and total printing counts. */
+  cards: ProfileShowcaseCard[];
+  /** All card rows in the showcase before the share limit. */
+  cardTotal: number;
 }
 
 export interface Profile {
@@ -91,13 +101,22 @@ function strings(value: unknown): string[] {
 
 function toProfile(uid: string, raw: Record<string, unknown>): Profile {
   const showcase = Array.isArray(raw.showcase)
-    ? (raw.showcase as Record<string, unknown>[]).map((item) => ({
-        title: str(item?.title),
-        owned: num(item?.owned),
-        total: num(item?.total),
-        pct: num(item?.pct),
-        accent: str(item?.accent) || "violet",
-      }))
+    ? (raw.showcase as Record<string, unknown>[]).map((item) => {
+        const cards = Array.isArray(item?.cards)
+          ? (item.cards as Record<string, unknown>[])
+              .map((card) => ({ key: str(card?.key), owned: num(card?.owned), total: num(card?.total) }))
+              .filter((card) => !!card.key)
+          : [];
+        return {
+          title: str(item?.title),
+          owned: num(item?.owned),
+          total: num(item?.total),
+          pct: num(item?.pct),
+          accent: str(item?.accent) || "violet",
+          cards,
+          cardTotal: Math.max(num(item?.cardTotal), cards.length),
+        };
+      })
     : [];
   return {
     uid,
