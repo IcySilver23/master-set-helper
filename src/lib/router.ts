@@ -17,7 +17,10 @@ export type Route =
   | { name: "profile"; id: string }
   | { name: "list"; id: string }
   | { name: "moderation" }
-  | { name: "settings" };
+  | { name: "settings" }
+  | { name: "privacy" }
+  | { name: "terms" }
+  | { name: "thanks" };
 
 export function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
@@ -46,6 +49,12 @@ export function parseHash(hash: string): Route {
       return { name: "moderation" };
     case "settings":
       return { name: "settings" };
+    case "privacy":
+      return { name: "privacy" };
+    case "terms":
+      return { name: "terms" };
+    case "thanks":
+      return { name: "thanks" };
     default:
       return { name: "home" };
   }
@@ -83,4 +92,7 @@ export const href = {
   list: (id: string) => `#/lists/${encodeURIComponent(id)}`,
   moderation: "#/moderation",
   settings: "#/settings",
+  privacy: "#/privacy",
+  terms: "#/terms",
+  thanks: "#/thanks",
 };

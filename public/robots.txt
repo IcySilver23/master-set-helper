@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://icysilver23.github.io/master-set-helper/sitemap.xml

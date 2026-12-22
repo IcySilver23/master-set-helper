@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountModal } from "./components/Account";
 import { ChangelogModal, hasSeenChangelog, markChangelogSeen } from "./components/Changelog";
+import { CookieBanner } from "./components/CookieBanner";
 import type { CardActions } from "./lib/actions";
+import { logPageView } from "./lib/analytics";
 import { accentStyle, Icon, Modal, type IconName } from "./components/ui";
 import { useAccount, useShelves } from "./lib/account";
 import { loadCatalog } from "./lib/catalog";
+import { routeMeta, usePageMeta } from "./lib/meta";
 import {
   addPrinting,
   clearOverrides,
@@ -36,11 +39,13 @@ import {
 } from "./lib/preview";
 import { href, navigate, useRoute } from "./lib/router";
 import { backfillOwnShowcases } from "./lib/showcase";
+import { CONTACT_EMAIL } from "./lib/site";
 import { useCloudSync } from "./lib/sync";
 import type { Catalog, Store } from "./lib/types";
 import { Community } from "./views/Community";
 import { Home } from "./views/Home";
 import { Illustrators } from "./views/Illustrators";
+import { Privacy, Terms } from "./views/Legal";
 import { MasterSet } from "./views/MasterSet";
 import { Moderation } from "./views/Moderation";
 import { MySets } from "./views/MySets";
@@ -49,6 +54,7 @@ import { Profile } from "./views/Profile";
 import { Sets } from "./views/Sets";
 import { Settings } from "./views/Settings";
 import { Social } from "./views/Social";
+import { Thanks } from "./views/Thanks";
 import { Trainers } from "./views/Trainers";
 
 const NAV: { key: string; label: string; icon: IconName; href: string; match: string[] }[] = [
@@ -115,6 +121,12 @@ export default function App() {
   const [backfillFailed, setBackfillFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const currentKey = JSON.stringify(route);
+  const meta = routeMeta(route, catalog, store, shelves.all);
+  usePageMeta(meta);
+
+  useEffect(() => {
+    void logPageView(route.name);
+  }, [route.name]);
 
   useEffect(() => {
     let alive = true;
@@ -386,6 +398,15 @@ export default function App() {
     case "settings":
       view = <Settings {...props} openChangelog={() => setChangelogOpen(true)} />;
       break;
+    case "privacy":
+      view = <Privacy />;
+      break;
+    case "terms":
+      view = <Terms />;
+      break;
+    case "thanks":
+      view = <Thanks {...props} />;
+      break;
     default:
       view = <Home {...props} />;
   }
@@ -461,7 +482,17 @@ export default function App() {
           </button>
         ) : null}
       </header>
-      <main className="main">{view}</main>
+      <main className="main">
+        {view}
+        <footer className="site-footer">
+          <span>© {new Date().getFullYear()} Master Set Helper · Unofficial fan project</span>
+          <nav aria-label="Site links">
+            <a href={href.privacy}>Privacy policy</a>
+            <a href={href.terms}>Terms of use</a>
+            <a href={`mailto:${CONTACT_EMAIL}`}>Contact: {CONTACT_EMAIL}</a>
+          </nav>
+        </footer>
+      </main>
       <nav className="mobile-nav" aria-label="Mobile main">
         {MOBILE_TABS.map((item) => (
           <a
@@ -528,6 +559,7 @@ export default function App() {
       </Modal>
     </div>
     <AccountModal open={accountOpen} account={account} sync={sync} onClose={() => setAccountOpen(false)} />
+    <CookieBanner />
     <ChangelogModal
       open={changelogOpen}
       onClose={() => {
@@ -543,7 +575,7 @@ function NotFound({ title, text }: { title: string; text: string }) {
   return (
     <div className="page">
       <div className="panel empty">
-        <h3>{title}</h3>
+        <h1>{title}</h1>
         <p>{text}</p>
         <a className="btn primary" href={href.sets}>
           Browse sets

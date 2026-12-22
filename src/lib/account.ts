@@ -31,7 +31,7 @@ export interface AccountState {
   error: string | null;
   signIn: (email: string, password: string) => Promise<boolean>;
   signUp: (email: string, password: string, name: string) => Promise<boolean>;
-  signInWith: (provider: SocialProvider) => Promise<boolean>;
+  signInWith: (provider: SocialProvider) => Promise<"created" | "existing" | null>;
   signOut: () => Promise<void>;
   clearError: () => void;
 }
@@ -128,15 +128,16 @@ export function useAccount(): AccountState {
 
   const signInWith = useCallback(
     async (provider: SocialProvider) => {
-      if (!begin()) return false;
+      if (!begin()) return null;
       try {
-        setUser(await signInWithProvider(provider));
-        return true;
+        const { member, created } = await signInWithProvider(provider);
+        setUser(member);
+        return created ? "created" : "existing";
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause);
-        if (message === "cancelled-popup" || /popup-closed|cancelled-popup/i.test(message)) return false;
+        if (message === "cancelled-popup" || /popup-closed|cancelled-popup/i.test(message)) return null;
         setError(explain(cause));
-        return false;
+        return null;
       } finally {
         end();
       }

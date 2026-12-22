@@ -6,6 +6,7 @@ import {
   GithubAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
   getAuth,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -248,7 +249,7 @@ export async function signUpMember(email: string, password: string, name: string
 export type SocialProvider = "google" | "github";
 
 /** Sign in with a Google or GitHub account in a small pop-up window. */
-export async function signInWithProvider(provider: SocialProvider): Promise<Member> {
+export async function signInWithProvider(provider: SocialProvider): Promise<{ member: Member; created: boolean }> {
   const service = needAuth();
   try {
     needOnline();
@@ -257,7 +258,7 @@ export async function signInWithProvider(provider: SocialProvider): Promise<Memb
       choice.setCustomParameters({ prompt: "select_account" });
     }
     const result = await signInWithPopup(service, choice);
-    return memberOf(result.user);
+    return { member: memberOf(result.user), created: getAdditionalUserInfo(result)?.isNewUser === true };
   } catch (cause) {
     return fail(cause);
   }

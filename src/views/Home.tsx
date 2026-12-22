@@ -1,4 +1,4 @@
-import { useMemo, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { HeroLogos, LogoRibbon } from "../components/HeroLogos";
 import { ListCard } from "../components/ListCard";
 import { Bar, Chip, Icon, Ring, SetLogo } from "../components/ui";
@@ -83,6 +83,32 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
   const fresh = catalog.sets.filter((set) => !trackedSets.has(set.id)).slice(0, 4);
   const picks = COMMUNITY.slice(0, 3);
 
+  // On a phone, keep the main action on screen after the hero scrolls away,
+  // except near the footer so it never covers the legal links.
+  const heroActionsRef = useRef<HTMLDivElement>(null);
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [footerVisible, setFooterVisible] = useState(false);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const hero = heroActionsRef.current;
+    const footer = document.querySelector(".site-footer");
+    const heroObserver = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (entry) setHeroVisible(entry.isIntersecting);
+    });
+    const footerObserver = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (entry) setFooterVisible(entry.isIntersecting);
+    });
+    if (hero) heroObserver.observe(hero);
+    if (footer) footerObserver.observe(footer);
+    return () => {
+      heroObserver.disconnect();
+      footerObserver.disconnect();
+    };
+  }, []);
+  const showMobileCta = !heroVisible && !footerVisible;
+
   return (
     <div className="page">
       <section className="hero panel" onPointerMove={onHeroMove} onPointerLeave={onHeroLeave}>
@@ -95,7 +121,7 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
             collect the official and community lists you like. It saves in this browser and syncs to your account when you
             sign in.
           </p>
-          <div className="hero-actions">
+          <div className="hero-actions" ref={heroActionsRef}>
             <a className="btn primary" href={href.sets}>
               Browse sets <Icon name="right" size={16} />
             </a>
@@ -297,6 +323,11 @@ export function Home({ catalog, store, updateStore }: ViewProps) {
           })}
         </div>
       </section>
+      {showMobileCta ? (
+        <a className="mobile-cta" href={href.sets}>
+          Browse sets <Icon name="right" size={16} />
+        </a>
+      ) : null}
     </div>
   );
 }

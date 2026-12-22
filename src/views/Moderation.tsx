@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chip, Icon, Modal, SearchField, Segmented } from "../components/ui";
+import { loadVisitStats, pageLabel, type TrafficSummary } from "../lib/analytics";
 import { deleteUpload, setUploadApproved, type UploadRow } from "../lib/backend";
 import { initials, num } from "../lib/format";
 import {
@@ -98,6 +99,7 @@ function ModerationPanel({ account, shelves }: Pick<ViewProps, "account" | "shel
   const [banTarget, setBanTarget] = useState<ModerationAccount | null>(null);
   const [banReason, setBanReason] = useState("");
   const [banError, setBanError] = useState<string | null>(null);
+  const [traffic, setTraffic] = useState<TrafficSummary | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -113,6 +115,21 @@ function ModerationPanel({ account, shelves }: Pick<ViewProps, "account" | "shel
       })
       .finally(() => {
         if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tick]);
+
+  // Page views are optional. A read error never blocks the moderation tools.
+  useEffect(() => {
+    let alive = true;
+    loadVisitStats(7)
+      .then((next) => {
+        if (alive) setTraffic(next);
+      })
+      .catch(() => {
+        if (alive) setTraffic(null);
       });
     return () => {
       alive = false;
@@ -176,6 +193,7 @@ function ModerationPanel({ account, shelves }: Pick<ViewProps, "account" | "shel
   const pendingCount = (data?.uploads ?? []).filter((row) => !row.approved).length;
   const liveCount = (data?.uploads ?? []).length - pendingCount;
   const bannedCount = (data?.bans ?? []).length;
+  const topPage = traffic?.pages[0];
 
   const selectTab = (next: Tab) => {
     setTab(next);
@@ -332,6 +350,17 @@ function ModerationPanel({ account, shelves }: Pick<ViewProps, "account" | "shel
             <span className="stat-label">Uploads waiting</span>
             <strong className="stat-value">{num(pendingCount)}</strong>
             <span className="stat-sub">{num(liveCount)} live in Community</span>
+          </div>
+          <div className="stat panel">
+            <span className="stat-label">Page views (7 days)</span>
+            <strong className="stat-value">{traffic ? num(traffic.total) : "—"}</strong>
+            <span className="stat-sub">
+              {traffic
+                ? topPage
+                  ? `Top: ${pageLabel(topPage.page)} (${num(topPage.count)})`
+                  : "No views counted yet"
+                : "Counted without cookies"}
+            </span>
           </div>
         </section>
       ) : null}

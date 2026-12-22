@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AccountState } from "../lib/account";
-import { href } from "../lib/router";
+import { href, navigate } from "../lib/router";
 import type { SyncState } from "../lib/sync";
 import { Icon, Modal } from "./ui";
 
@@ -28,8 +28,16 @@ export function AccountModal({
         : await account.signIn(email, password);
     if (ok) {
       setPassword("");
+      if (mode === "signup") navigate(href.thanks);
       onClose();
     }
+  };
+
+  const joinWith = async (provider: "google" | "github") => {
+    const result = await account.signInWith(provider);
+    if (!result) return;
+    if (result === "created") navigate(href.thanks);
+    onClose();
   };
 
   const title = account.user ? "Your account" : mode === "signup" ? "Create an account" : "Sign in";
@@ -94,7 +102,7 @@ export function AccountModal({
             <button
               type="button"
               className="btn auth-provider"
-              onClick={() => void account.signInWith("google")}
+              onClick={() => void joinWith("google")}
               disabled={account.busy}
             >
               <span className="provider-mark">
@@ -122,7 +130,7 @@ export function AccountModal({
             <button
               type="button"
               className="btn auth-provider"
-              onClick={() => void account.signInWith("github")}
+              onClick={() => void joinWith("github")}
               disabled={account.busy}
             >
               <span className="provider-mark provider-github">

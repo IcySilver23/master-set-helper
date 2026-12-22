@@ -235,5 +235,33 @@ service cloud.firestore {
         && request.resource.data.bannedAt is number;
       allow delete: if isModerator() && request.auth.uid != uid;
     }
+
+    // Page view counts. One row per counted page view: the day, the page group
+    // and the number one. Anyone can add a view; only the moderator can read the
+    // rows. No cookies and no personal data are stored, and rows never change.
+    match /views/{viewId} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      function isModerator() {
+        return signedIn() && request.auth.token.email == 'cschaffer007@gmail.com';
+      }
+      function validPage() {
+        return request.resource.data.page in ['home', 'mine', 'sets', 'set', 'pokemon', 'species', 'trainers', 'trainer', 'illustrators', 'illustrator', 'community', 'shelf', 'social', 'profile', 'list', 'moderation', 'settings', 'privacy', 'terms', 'thanks'];
+      }
+      function validDoc() {
+        return request.resource.data.keys().hasOnly(['day', 'page', 'count'])
+          && request.resource.data.day is string
+          && request.resource.data.day.size() == 10
+          && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.page is string
+          && validPage()
+          && request.resource.data.count is int
+          && request.resource.data.count == 1;
+      }
+      allow read: if isModerator();
+      allow create: if validDoc();
+      allow update, delete: if false;
+    }
   }
 }
