@@ -235,7 +235,7 @@ export default function App() {
   const printings = Object.values(store.collection).reduce((sum, variants) => sum + Object.keys(variants).length, 0);
   const wants = Object.values(store.wants).reduce((sum, variants) => sum + variants.length, 0);
   const setsTracked = store.lists.filter((list) => list.kind === "set").length;
-  const active = NAV.find((item) => item.match.includes(route.name))?.key ?? "home";
+  const active = NAV.find((item) => item.match.includes(route.name))?.key ?? "";
   const navItems = NAV.filter((item) => item.key !== "moderation" || account.moderator);
   const moreLinks = MORE_LINKS.filter((item) => item.key !== "moderation" || account.moderator);
   const moreActive = moreLinks.some((item) => item.key === active);
