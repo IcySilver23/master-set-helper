@@ -20,7 +20,8 @@ import {
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
-import { fail, readAllPages, socialStore } from "./backend";
+import { fail, needOnline, readAllPages, socialStore } from "./backend";
+import { clip } from "./format";
 
 const PROFILES = "profiles";
 const POSTS = "posts";
@@ -162,9 +163,10 @@ export async function loadProfiles(): Promise<Record<string, Profile>> {
 /** Write the whole profile document. Only the owner can do this (see rules). */
 export async function saveProfile(uid: string, profile: Profile): Promise<void> {
   try {
+    needOnline();
     await setDoc(doc(db(), PROFILES, uid), {
-      displayName: profile.displayName,
-      bio: profile.bio,
+      displayName: clip(profile.displayName, 60),
+      bio: clip(profile.bio, 500),
       avatar: profile.avatar,
       banner: profile.banner,
       favorites: profile.favorites,
@@ -233,11 +235,12 @@ export async function createPost(
   text: string,
 ): Promise<void> {
   try {
+    needOnline();
     await addDoc(collection(db(), POSTS), {
       authorId,
-      authorName,
+      authorName: clip(authorName, 60),
       authorAvatar,
-      text,
+      text: clip(text, 1000),
       likedBy: [],
       createdAt: Date.now(),
     });
@@ -248,6 +251,7 @@ export async function createPost(
 
 export async function deletePost(postId: string): Promise<void> {
   try {
+    needOnline();
     const store = db();
     // Remove the post's comments first, in batches of 500 until none remain.
     // The rules let the post author delete comments on their own post while
@@ -268,6 +272,7 @@ export async function deletePost(postId: string): Promise<void> {
 
 export async function togglePostLike(post: Post, uid: string): Promise<void> {
   try {
+    needOnline();
     await updateDoc(doc(db(), POSTS, post.id), {
       likedBy: post.likedBy.includes(uid) ? arrayRemove(uid) : arrayUnion(uid),
     });
@@ -336,11 +341,12 @@ export async function addComment(
   text: string,
 ): Promise<void> {
   try {
+    needOnline();
     await addDoc(collection(db(), POSTS, postId, "comments"), {
       authorId,
-      authorName,
+      authorName: clip(authorName, 60),
       authorAvatar,
-      text,
+      text: clip(text, 600),
       createdAt: Date.now(),
     });
   } catch (cause) {
@@ -350,6 +356,7 @@ export async function addComment(
 
 export async function deleteComment(postId: string, commentId: string): Promise<void> {
   try {
+    needOnline();
     await deleteDoc(doc(db(), POSTS, postId, "comments", commentId));
   } catch (cause) {
     fail(cause);
@@ -385,6 +392,7 @@ export async function isFollowing(followerId: string, followingId: string): Prom
 
 export async function toggleFollow(followerId: string, followingId: string): Promise<boolean> {
   try {
+    needOnline();
     const ref = doc(db(), FOLLOWS, `${followerId}_${followingId}`);
     const current = await getDoc(ref);
     if (current.exists()) {

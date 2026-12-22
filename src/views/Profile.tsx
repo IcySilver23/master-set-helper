@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BanNotice } from "../components/BanNotice";
 import { CardPicker } from "../components/Picker";
 import { Bar, Chip, Icon, Modal, Segmented, useCardArt } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
-import { initials, num, pct as pctOf, plural } from "../lib/format";
+import { clip, initials, num, pct as pctOf, plural } from "../lib/format";
 import { shrinkImage } from "../lib/image";
 import type { ViewProps } from "../lib/props";
 import { href } from "../lib/router";
@@ -75,6 +75,8 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
   const [pickedLists, setPickedLists] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const followRef = useRef(false);
   const [openedShowcase, setOpenedShowcase] = useState<number | null>(null);
   const [showFilter, setShowFilter] = useState<"all" | "have" | "missing">("all");
 
@@ -198,7 +200,8 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
   };
 
   const save = async () => {
-    if (!self) return;
+    if (!self || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -212,8 +215,8 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
         });
       const next: ProfileData = {
         uid: self.id,
-        displayName: name.trim().slice(0, 60) || self.name,
-        bio: bioDraft.trim().slice(0, 500),
+        displayName: clip(name.trim(), 60) || self.name,
+        bio: clip(bioDraft.trim(), 500),
         avatar: avatarDraft,
         banner: bannerDraft,
         favorites: favoritesDraft.slice(0, 12),
@@ -227,6 +230,7 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
     } catch (cause) {
       setError(message(cause));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -265,6 +269,8 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
       setError("Banned accounts cannot follow collectors.");
       return;
     }
+    if (followRef.current) return;
+    followRef.current = true;
     setError(null);
     try {
       const now = await toggleFollow(self.id, uid);
@@ -272,6 +278,8 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
       setTick((value) => value + 1);
     } catch (cause) {
       setError(message(cause));
+    } finally {
+      followRef.current = false;
     }
   };
 
@@ -297,9 +305,9 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
             {editAvatar ? <img src={editAvatar} alt="" /> : <span>{initials(editing ? name : displayName) || "?"}</span>}
           </div>
           <div className="profile-meta">
-            <h1>{editing ? name.trim() || displayName : displayName}</h1>
+            <h1 dir="auto">{editing ? name.trim() || displayName : displayName}</h1>
             {!editing ? (
-              <p className={`profile-bio${bio ? "" : " muted"}`}>{bio || "No bio yet."}</p>
+              <p dir="auto" className={`profile-bio${bio ? "" : " muted"}`}>{bio || "No bio yet."}</p>
             ) : null}
             <div className="profile-stats">
               <span className="chip">
@@ -350,7 +358,7 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
           <div className="form edit-form">
             <label className="field">
               <span>Display name</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} placeholder="Your name or handle" />
+              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} dir="auto" placeholder="Your name or handle" />
             </label>
             <label className="field">
               <span>Bio</span>
@@ -359,6 +367,7 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
                 onChange={(event) => setBioDraft(event.target.value)}
                 rows={3}
                 maxLength={500}
+                dir="auto"
                 placeholder="Tell people what you collect."
               />
             </label>

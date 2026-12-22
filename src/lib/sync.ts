@@ -49,7 +49,10 @@ export function useCloudSync(options: CloudSyncOptions): CloudSync {
         pendingRef.current = null;
         if (uidRef.current !== job.uid) continue;
         const payload = JSON.stringify(job.store);
-        if (payload.length > MAX_CLOUD_SAVE_CHARS) {
+        // Rules count UTF-16 code units, where emoji use two. The UTF-8 byte
+        // size is a stricter guard so emoji-heavy saves fail before the rules do.
+        const size = new TextEncoder().encode(payload).length;
+        if (size > MAX_CLOUD_SAVE_CHARS) {
           throw new Error(
             "Your collection is too large to sync. Export a backup in Settings, then remove some notes or lists.",
           );
@@ -90,6 +93,41 @@ export function useCloudSync(options: CloudSyncOptions): CloudSync {
   );
 
   const memberId = options.member?.id ?? "";
+
+  // Pick up a newer save from another device when this tab comes back.
+  const refreshFromCloud = useCallback(async () => {
+    const uid = uidRef.current;
+    if (!uid || syncedRef.current !== uid || pendingRef.current || flushingRef.current) return;
+    try {
+      const cloud = await loadCloudSave(uid);
+      if (!cloud || !cloud.data || uidRef.current !== uid) return;
+      const current = optionsRef.current;
+      const localStamp = current.getStamp();
+      if ((cloud.updatedAt || 0) <= localStamp) return;
+      const local = current.getStore();
+      const plan = planSync(local, localStamp, cloud);
+      current.setStamp(plan.stamp);
+      if (plan.store !== local) current.applyRemote(plan.store);
+      setState({ status: "synced", message: null, checked: uid });
+    } catch {
+      /* keep the local copy when the refresh cannot reach the server */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!memberId) return;
+    const refresh = () => {
+      if (document.visibilityState !== "hidden") void refreshFromCloud();
+    };
+    window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [memberId, refreshFromCloud]);
 
   useEffect(() => {
     if (timerRef.current) {

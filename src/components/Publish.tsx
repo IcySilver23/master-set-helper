@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { AccountState } from "../lib/account";
 import { BanNotice } from "./BanNotice";
 import { publishUpload } from "../lib/backend";
@@ -25,13 +25,14 @@ export function PublishModal({
   const [author, setAuthor] = useState(account.user?.name ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const busyRef = useRef(false);
   const payload = shelfPayload(list);
   const tooBig = payload.length > MAX_PAYLOAD;
   const shownAuthor = author.trim() || account.user?.name || "";
   const reservedAuthor = isReservedAuthor(shownAuthor);
 
   const submit = async () => {
-    if (!account.user) return;
+    if (!account.user || busyRef.current) return;
     if (account.ban) {
       setError("Banned accounts cannot publish sets.");
       return;
@@ -40,6 +41,7 @@ export function PublishModal({
       setError("That name is for site lists. Pick another name.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -55,6 +57,7 @@ export function PublishModal({
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -70,11 +73,11 @@ export function PublishModal({
         {account.ban ? <BanNotice ban={account.ban} /> : null}
         <label className="field">
           <span>Title</span>
-          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} />
+          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} dir="auto" />
         </label>
         <label className="field">
           <span>Short line (optional)</span>
-          <input value={subtitle} onChange={(event) => setSubtitle(event.target.value)} maxLength={200} />
+          <input value={subtitle} onChange={(event) => setSubtitle(event.target.value)} maxLength={200} dir="auto" />
         </label>
         <label className="field">
           <span>Note (optional)</span>
@@ -83,12 +86,13 @@ export function PublishModal({
             onChange={(event) => setDescription(event.target.value)}
             rows={3}
             maxLength={2000}
+            dir="auto"
             placeholder="What is this set about?"
           />
         </label>
         <label className="field">
           <span>Name to show</span>
-          <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={60} />
+          <input value={author} onChange={(event) => setAuthor(event.target.value)} maxLength={60} dir="auto" />
         </label>
         {reservedAuthor ? <p className="form-error">That name is for site lists. Pick another name.</p> : null}
         {tooBig ? <p className="form-error">This set is too large to upload. A set can hold about 5,000 cards.</p> : null}

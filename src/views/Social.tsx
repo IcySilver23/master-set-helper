@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BanNotice } from "../components/BanNotice";
 import { Chip, Icon, Segmented } from "../components/ui";
 import { initials } from "../lib/format";
@@ -59,6 +59,19 @@ export function Social({ account, openAccount }: ViewProps) {
   const [following, setFollowing] = useState<string[]>([]);
   const [feed, setFeed] = useState<"all" | "following">("all");
   const [tick, setTick] = useState(0);
+  const postingRef = useRef(false);
+  const commentBusyRef = useRef(false);
+  const pendingRef = useRef<Set<string>>(new Set());
+
+  const once = async (key: string, work: () => Promise<void>) => {
+    if (pendingRef.current.has(key)) return;
+    pendingRef.current.add(key);
+    try {
+      await work();
+    } finally {
+      pendingRef.current.delete(key);
+    }
+  };
 
   const reload = () => setTick((value) => value + 1);
   const me = account.user;
@@ -122,7 +135,8 @@ export function Social({ account, openAccount }: ViewProps) {
   );
 
   const submitPost = async () => {
-    if (!me || !draft.trim() || banned) return;
+    if (!me || !draft.trim() || banned || postingRef.current) return;
+    postingRef.current = true;
     setPosting(true);
     setError(null);
     try {
@@ -132,20 +146,23 @@ export function Social({ account, openAccount }: ViewProps) {
     } catch (cause) {
       setError(message(cause));
     } finally {
+      postingRef.current = false;
       setPosting(false);
     }
   };
 
   const removePost = async (item: Post) => {
     if (!window.confirm("Delete this post? Its comments go too.")) return;
-    setError(null);
-    try {
-      await deletePost(item.id);
-      if (openId === item.id) setOpenId(null);
-      reload();
-    } catch (cause) {
-      setError(message(cause));
-    }
+    await once(`delete-post:${item.id}`, async () => {
+      setError(null);
+      try {
+        await deletePost(item.id);
+        if (openId === item.id) setOpenId(null);
+        reload();
+      } catch (cause) {
+        setError(message(cause));
+      }
+    });
   };
 
   const like = async (item: Post) => {
@@ -154,20 +171,22 @@ export function Social({ account, openAccount }: ViewProps) {
       return;
     }
     if (banned) return;
-    const liked = item.likedBy.includes(me.id);
-    setError(null);
-    try {
-      await togglePostLike(item, me.id);
-      setPosts((prev) =>
-        prev.map((entry) =>
-          entry.id === item.id
-            ? { ...entry, likedBy: liked ? entry.likedBy.filter((id) => id !== me.id) : [...entry.likedBy, me.id] }
-            : entry,
-        ),
-      );
-    } catch (cause) {
-      setError(message(cause));
-    }
+    await once(`like:${item.id}`, async () => {
+      const liked = item.likedBy.includes(me.id);
+      setError(null);
+      try {
+        await togglePostLike(item, me.id);
+        setPosts((prev) =>
+          prev.map((entry) =>
+            entry.id === item.id
+              ? { ...entry, likedBy: liked ? entry.likedBy.filter((id) => id !== me.id) : [...entry.likedBy, me.id] }
+              : entry,
+          ),
+        );
+      } catch (cause) {
+        setError(message(cause));
+      }
+    });
   };
 
   const toggleComments = async (item: Post) => {
@@ -188,7 +207,8 @@ export function Social({ account, openAccount }: ViewProps) {
   };
 
   const sendComment = async (postId: string) => {
-    if (!me || !commentDraft.trim() || banned) return;
+    if (!me || !commentDraft.trim() || banned || commentBusyRef.current) return;
+    commentBusyRef.current = true;
     setCommentBusy(true);
     setError(null);
     try {
@@ -199,19 +219,22 @@ export function Social({ account, openAccount }: ViewProps) {
     } catch (cause) {
       setError(message(cause));
     } finally {
+      commentBusyRef.current = false;
       setCommentBusy(false);
     }
   };
 
   const removeComment = async (postId: string, commentId: string) => {
-    setError(null);
-    try {
-      await deleteComment(postId, commentId);
-      const list = await loadComments(postId);
-      setComments((prev) => ({ ...prev, [postId]: list }));
-    } catch (cause) {
-      setError(message(cause));
-    }
+    await once(`delete-comment:${commentId}`, async () => {
+      setError(null);
+      try {
+        await deleteComment(postId, commentId);
+        const list = await loadComments(postId);
+        setComments((prev) => ({ ...prev, [postId]: list }));
+      } catch (cause) {
+        setError(message(cause));
+      }
+    });
   };
 
   const follow = async (uid: string) => {
@@ -220,13 +243,15 @@ export function Social({ account, openAccount }: ViewProps) {
       return;
     }
     if (banned) return;
-    setError(null);
-    try {
-      const now = await toggleFollow(me.id, uid);
-      setFollowing((prev) => (now ? [...new Set([...prev, uid])] : prev.filter((id) => id !== uid)));
-    } catch (cause) {
-      setError(message(cause));
-    }
+    await once(`follow:${uid}`, async () => {
+      setError(null);
+      try {
+        const now = await toggleFollow(me.id, uid);
+        setFollowing((prev) => (now ? [...new Set([...prev, uid])] : prev.filter((id) => id !== uid)));
+      } catch (cause) {
+        setError(message(cause));
+      }
+    });
   };
 
   if (!account.ready) {
@@ -273,6 +298,7 @@ export function Social({ account, openAccount }: ViewProps) {
               onChange={(event) => setDraft(event.target.value)}
               rows={3}
               maxLength={1000}
+              dir="auto"
               placeholder={`What are you chasing today, ${myName.split(" ")[0]}?`}
             />
             <div className="composer-foot">
@@ -337,7 +363,7 @@ export function Social({ account, openAccount }: ViewProps) {
                     </a>
                     <div className="post-who">
                       <a href={href.profile(item.authorId)}>
-                        <strong>{name}</strong>
+                        <strong dir="auto">{name}</strong>
                       </a>
                       <span className="muted small">{timeAgo(item.createdAt)}</span>
                     </div>
@@ -347,7 +373,7 @@ export function Social({ account, openAccount }: ViewProps) {
                       </button>
                     ) : null}
                   </div>
-                  <p className="post-text">{item.text}</p>
+                  <p className="post-text" dir="auto">{item.text}</p>
                   <div className="post-actions">
                     <button
                       type="button"
@@ -378,7 +404,7 @@ export function Social({ account, openAccount }: ViewProps) {
                               <div className="comment-body">
                                 <div className="comment-head">
                                   <a href={href.profile(entry.authorId)}>
-                                    <strong>{cName}</strong>
+                                    <strong dir="auto">{cName}</strong>
                                   </a>
                                   <span className="muted small">{timeAgo(entry.createdAt)}</span>
                                   {own ? (
@@ -392,7 +418,7 @@ export function Social({ account, openAccount }: ViewProps) {
                                     </button>
                                   ) : null}
                                 </div>
-                                <p>{entry.text}</p>
+                                <p dir="auto">{entry.text}</p>
                               </div>
                             </div>
                           );
@@ -410,6 +436,7 @@ export function Social({ account, openAccount }: ViewProps) {
                             onChange={(event) => setCommentDraft(event.target.value)}
                             placeholder="Write a comment…"
                             maxLength={600}
+                            dir="auto"
                             onKeyDown={(event) => {
                               if (event.key === "Enter") {
                                 event.preventDefault();
@@ -475,8 +502,8 @@ export function Social({ account, openAccount }: ViewProps) {
                   <div className="person-head">
                     <Avatar src={entry.avatar} name={entry.displayName} />
                     <div>
-                      <strong>{entry.displayName || "Collector"}</strong>
-                      <p className="muted small">{entry.bio || "No bio yet."}</p>
+                      <strong dir="auto">{entry.displayName || "Collector"}</strong>
+                      <p className="muted small" dir="auto">{entry.bio || "No bio yet."}</p>
                     </div>
                   </div>
                   <div className="person-actions">

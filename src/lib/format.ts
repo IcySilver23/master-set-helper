@@ -26,11 +26,46 @@ export function num(value: number): string {
   return value.toLocaleString("en-US");
 }
 
+/** Drop broken surrogate halves so text is always valid UTF-8. */
+export function cleanText(text: string): string {
+  return Array.from(text)
+    .filter((ch) => {
+      const code = ch.codePointAt(0) ?? 0;
+      return code < 0xd800 || code > 0xdfff;
+    })
+    .join("");
+}
+
+/** Keep at most max Unicode characters without splitting an emoji. */
+export function clip(text: string, max: number): string {
+  const clean = cleanText(text);
+  const chars = Array.from(clean);
+  return chars.length <= max ? clean : chars.slice(0, max).join("");
+}
+
+function firstGrapheme(part: string): string {
+  const text = part.trim();
+  if (!text) return "";
+  try {
+    const Segmenter = (Intl as unknown as { Segmenter?: new (locale?: string, opts?: { granularity: string }) => { segment: (input: string) => Iterable<{ segment: string }> } }).Segmenter;
+    if (Segmenter) {
+      const iterator = new Segmenter(undefined, { granularity: "grapheme" }).segment(text)[Symbol.iterator]();
+      const first = iterator.next();
+      if (!first.done) return first.value.segment.toUpperCase();
+    }
+  } catch {
+    /* use the code point fallback below */
+  }
+  return (Array.from(cleanText(text))[0] ?? "").toUpperCase();
+}
+
 export function initials(name: string): string {
-  return name
+  return cleanText(name)
+    .trim()
     .split(/\s+/)
+    .filter(Boolean)
     .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
+    .map(firstGrapheme)
     .join("");
 }
 

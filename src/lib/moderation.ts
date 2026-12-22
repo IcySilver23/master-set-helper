@@ -13,7 +13,7 @@ import {
   setDoc,
   startAfter,
 } from "firebase/firestore";
-import { fail, loadAllUploads, readAllPages, socialStore, type UploadRow } from "./backend";
+import { fail, loadAllUploads, needOnline, readAllPages, socialStore, type UploadRow } from "./backend";
 import { deleteComment, deletePost, loadAllComments, loadAllPosts, type Comment, type Post } from "./social";
 
 const USERS = "users";
@@ -95,6 +95,7 @@ export async function banAccount(uid: string, reason: string): Promise<void> {
   const store = socialStore();
   if (!store) throw new Error("Accounts are not set up on this site yet.");
   try {
+    needOnline();
     await setDoc(doc(store, BANS, uid), {
       reason: reason.trim().slice(0, 300),
       bannedAt: Date.now(),
@@ -109,6 +110,7 @@ export async function unbanAccount(uid: string): Promise<void> {
   const store = socialStore();
   if (!store) throw new Error("Accounts are not set up on this site yet.");
   try {
+    needOnline();
     await deleteDoc(doc(store, BANS, uid));
   } catch (cause) {
     fail(cause);

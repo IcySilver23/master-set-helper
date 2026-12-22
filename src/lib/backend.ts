@@ -36,6 +36,7 @@ import {
   type QueryDocumentSnapshot,
   type QuerySnapshot,
 } from "firebase/firestore";
+import { clip } from "./format";
 
 const env = import.meta.env;
 const config = {
@@ -88,8 +89,8 @@ export interface PublishInput {
 }
 
 function memberOf(user: User): Member {
-  const email = user.email ?? "";
-  return { id: user.uid, name: user.displayName || email.split("@")[0] || "Collector", email };
+  const email = clip((user.email ?? "").trim(), 254);
+  return { id: user.uid, name: clip(user.displayName || email.split("@")[0] || "Collector", 60), email };
 }
 
 interface ErrorLike {
@@ -111,8 +112,10 @@ function explain(cause: unknown): string {
   if (code.includes("email-already-in-use")) return "An account with that email already exists. Sign in instead.";
   if (code.includes("weak-password")) return "Use a password of at least 8 characters.";
   if (code.includes("invalid-email")) return "Type a valid email address.";
-  if (code.includes("network-request-failed"))
-    return "Could not reach the account server. Check your connection and try again.";
+  if (code.includes("network-request-failed") || code.includes("unavailable") || code.includes("deadline-exceeded"))
+    return typeof navigator !== "undefined" && navigator.onLine === false
+      ? "You are offline. Connect to the internet and try again."
+      : "Could not reach the server. Check your connection and try again.";
   if (code.includes("too-many-requests")) return "Too many tries. Wait a few minutes and try again.";
   if (code.includes("operation-not-allowed") || code.includes("configuration-not-found"))
     return "That sign-in option is not turned on in Firebase yet.";
@@ -146,6 +149,18 @@ function needAuth(): Auth {
 function needDb(): Firestore {
   if (!db) throw new Error("Accounts are not set up on this site yet.");
   return db;
+}
+
+/** True when the browser reports that it has no network connection. */
+export function isOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+/** Stop a write at once in airplane mode instead of leaving the form busy. */
+export function needOnline(): void {
+  if (isOffline()) {
+    throw new Error("You are offline. Connect to the internet and try again.");
+  }
 }
 
 /** Shared Firestore handle for the social pages, or null when not set up. */
@@ -203,7 +218,8 @@ export async function currentMember(): Promise<Member | null> {
 export async function signInMember(email: string, password: string): Promise<Member> {
   const service = needAuth();
   try {
-    const result = await signInWithEmailAndPassword(service, email, password);
+    needOnline();
+    const result = await signInWithEmailAndPassword(service, clip(email, 254), password);
     return memberOf(result.user);
   } catch (cause) {
     return fail(cause);
@@ -213,10 +229,12 @@ export async function signInMember(email: string, password: string): Promise<Mem
 export async function signUpMember(email: string, password: string, name: string): Promise<Member> {
   const service = needAuth();
   try {
-    const result = await createUserWithEmailAndPassword(service, email, password);
-    if (name) {
+    needOnline();
+    const cleanName = clip(name.trim(), 60);
+    const result = await createUserWithEmailAndPassword(service, clip(email, 254), password);
+    if (cleanName) {
       try {
-        await updateProfile(result.user, { displayName: name });
+        await updateProfile(result.user, { displayName: cleanName });
       } catch {
         /* the account works without the display name */
       }
@@ -233,6 +251,7 @@ export type SocialProvider = "google" | "github";
 export async function signInWithProvider(provider: SocialProvider): Promise<Member> {
   const service = needAuth();
   try {
+    needOnline();
     const choice = provider === "google" ? new GoogleAuthProvider() : new GithubAuthProvider();
     if (provider === "google") {
       choice.setCustomParameters({ prompt: "select_account" });
@@ -255,12 +274,12 @@ export async function signOutMember(): Promise<void> {
 
 /** Keep a small account directory record so moderators can see every account. */
 export async function recordMemberActivity(member: Member): Promise<void> {
-  if (!db) return;
+  if (!db || isOffline()) return;
   try {
     const ref = doc(db, "users", member.id);
     const now = Date.now();
-    const name = member.name.slice(0, 60);
-    const email = member.email.slice(0, 200);
+    const name = clip(member.name, 60);
+    const email = clip(member.email, 254);
     try {
       await updateDoc(ref, { name, email, lastSeen: now });
     } catch {
@@ -327,6 +346,7 @@ export async function loadAllUploads(): Promise<UploadRow[]> {
 export async function publishUpload(member: Member, input: PublishInput): Promise<UploadRow> {
   const store = needDb();
   try {
+    needOnline();
     const data = {
       title: input.title,
       subtitle: input.subtitle,
@@ -349,6 +369,7 @@ export async function publishUpload(member: Member, input: PublishInput): Promis
 export async function setUploadApproved(rowId: string, approved: boolean): Promise<void> {
   const store = needDb();
   try {
+    needOnline();
     await updateDoc(doc(store, SHELVES, rowId), { approved });
   } catch (cause) {
     fail(cause);
@@ -363,6 +384,7 @@ export async function approveUpload(row: UploadRow): Promise<void> {
 export async function deleteUpload(rowId: string): Promise<void> {
   const store = needDb();
   try {
+    needOnline();
     await deleteDoc(doc(store, SHELVES, rowId));
   } catch (cause) {
     fail(cause);
@@ -393,6 +415,7 @@ export async function loadCloudSave(uid: string): Promise<CloudSave | null> {
 export async function writeCloudSave(uid: string, data: string, updatedAt: number): Promise<void> {
   const store = needDb();
   try {
+    needOnline();
     await setDoc(doc(store, SAVES, uid), { payload: data, updatedAt });
   } catch (cause) {
     fail(cause);

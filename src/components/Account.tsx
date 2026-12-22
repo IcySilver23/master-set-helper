@@ -21,6 +21,7 @@ export function AccountModal({
   const [name, setName] = useState("");
 
   const submit = async () => {
+    if (account.busy) return;
     const ok =
       mode === "signup"
         ? await account.signUp(email, password, name)
@@ -41,8 +42,8 @@ export function AccountModal({
       {account.user ? (
         <div className="form">
           <div className="account-who">
-            <strong>{account.user.name}</strong>
-            <span>{account.user.email}</span>
+            <strong dir="auto">{account.user.name}</strong>
+            <span dir="auto">{account.user.email}</span>
             {account.moderator ? <span className="account-role">Moderator: approvals, accounts and bans</span> : null}
           </div>
           {account.ban ? (
@@ -148,6 +149,7 @@ export function AccountModal({
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Your name or handle"
                 maxLength={60}
+                dir="auto"
                 autoComplete="nickname"
               />
             </label>
@@ -159,7 +161,10 @@ export function AccountModal({
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              maxLength={254}
               autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
             />
           </label>
           <label className="field">
@@ -187,7 +192,12 @@ export function AccountModal({
             <button
               type="submit"
               className="btn primary"
-              disabled={account.busy || !email.trim() || password.length < 8}
+              disabled={
+                account.busy ||
+                !email.trim() ||
+                password.length < 8 ||
+                (mode === "signup" && !password.trim())
+              }
             >
               {account.busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
             </button>

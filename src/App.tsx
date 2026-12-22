@@ -12,6 +12,8 @@ import {
   hidePrinting,
   loadLocalStamp,
   loadStore,
+  parseStore,
+  STORE_KEY,
   saveLocalStamp,
   saveStore,
   setList,
@@ -111,12 +113,36 @@ export default function App() {
   const [profileTick, setProfileTick] = useState(0);
   const [backfillRetry, setBackfillRetry] = useState(0);
   const [backfillFailed, setBackfillFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const currentKey = JSON.stringify(route);
 
   useEffect(() => {
+    let alive = true;
+    setError(null);
     loadCatalog()
-      .then(setCatalog)
-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)));
+      .then((loaded) => {
+        if (alive) setCatalog(loaded);
+      })
+      .catch((cause: unknown) => {
+        if (alive) setError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [loadAttempt]);
+
+  // A second tab saves the collection: keep this tab in step.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORE_KEY || !event.newValue) return;
+      const next = parseStore(event.newValue);
+      if (!next) return;
+      pendingLocalRef.current = false;
+      localStampRef.current = loadLocalStamp();
+      setStore(refreshShelves(next));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   useEffect(() => {
@@ -133,6 +159,7 @@ export default function App() {
     if (routeKey.current !== currentKey) {
       routeKey.current = currentKey;
       setMoreOpen(false);
+      setAccountOpen(false);
       window.scrollTo({ top: 0 });
     }
   }, [currentKey]);
@@ -214,7 +241,10 @@ export default function App() {
         <div className="boot-card panel">
           <h1>Catalog did not load</h1>
           <p>{error}</p>
-          <p className="muted">Run `node scripts/build-catalog.mjs` to rebuild public/data/catalog.json.</p>
+          <button type="button" className="btn primary" onClick={() => setLoadAttempt((value) => value + 1)}>
+            Try again
+          </button>
+          <p className="muted">Check your connection. The catalog loads again when you try.</p>
         </div>
       </div>
     );

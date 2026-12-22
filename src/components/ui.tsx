@@ -359,8 +359,8 @@ export function Modal({
         </button>
         {title ? (
           <header className="modal-head">
-            <h2>{title}</h2>
-            {subtitle ? <p>{subtitle}</p> : null}
+            <h2 dir="auto">{title}</h2>
+            {subtitle ? <p dir="auto">{subtitle}</p> : null}
           </header>
         ) : null}
         {children}

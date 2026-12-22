@@ -27,6 +27,8 @@
 
 html {
   min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -6794,4 +6796,106 @@ body.modal-open .mobile-nav {
   .mod-upload .upload-info {
     min-width: 0;
   }
+}
+
+/* --------------------------------------------------------------- hardening */
+
+.list-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(258px, 100%), 1fr));
+}
+
+.master-title > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.master-title h1,
+.master-sub,
+.master-desc,
+.master-tags {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.master-tags .chip {
+  white-space: normal;
+}
+
+.seg {
+  max-width: 100%;
+}
+
+.list-card {
+  min-width: 0;
+}
+
+.list-card h3,
+.list-card-sub {
+  overflow-wrap: anywhere;
+}
+
+.logo-ribbon,
+.hero-orbs {
+  max-width: 100%;
+}
+
+/* Long names, 500-character bios, emoji and right-to-left text must wrap
+   inside their card instead of making the page scroll sideways. */
+.account-who strong,
+.account-who span,
+.account-chip span,
+.profile-meta,
+.profile-meta h1,
+.profile-bio,
+.person,
+.person-head > div,
+.person-head strong,
+.person-head p,
+.post-who,
+.post-who strong,
+.post-text,
+.comment-head,
+.comment-head strong,
+.comment-body,
+.comment-body p,
+.composer-body,
+.community-card h3,
+.community-sub,
+.community-desc,
+.upload-info h3,
+.upload-info p,
+.showcase-top h3,
+.more-text,
+.more-text strong,
+.more-text span,
+.modal-head h2,
+.modal-head p,
+.form-error {
+  overflow-wrap: anywhere;
+}
+
+.person,
+.person-head > div,
+.composer-body,
+.modal-head,
+.boot-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.profile-meta {
+  min-width: min(200px, 100%);
+}
+
+.post-avatar span,
+.profile-avatar span,
+.edit-preview span {
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.boot-card .btn {
+  margin: 4px 0 2px;
 }

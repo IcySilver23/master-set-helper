@@ -70,14 +70,33 @@ interface RawReverse {
 
 export function loadCatalog(): Promise<Catalog> {
   if (!pending) {
-    const cards = fetch(`${BASE_URL}data/catalog.json`, { cache: "no-cache" }).then((res) => {
-      if (!res.ok) throw new Error(`Catalog request failed (${res.status})`);
-      return res.json();
-    });
-    const reverse: Promise<RawReverse | null> = fetch(`${BASE_URL}data/reverse.json`, { cache: "no-cache" })
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    const cards = fetch(`${BASE_URL}data/catalog.json`, { cache: "no-cache", signal: controller.signal }).then(
+      (res) => {
+        if (!res.ok) throw new Error(`Catalog request failed (${res.status})`);
+        return res.json();
+      },
+    );
+    const reverse: Promise<RawReverse | null> = fetch(`${BASE_URL}data/reverse.json`, {
+      cache: "no-cache",
+      signal: controller.signal,
+    })
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null);
-    pending = Promise.all([cards, reverse]).then(([raw, list]) => build(raw, list));
+    pending = Promise.all([cards, reverse])
+      .then(([raw, list]) => build(raw, list))
+      .catch((cause: unknown) => {
+        // Let the Retry button try again instead of keeping the failed request.
+        pending = null;
+        if (cause instanceof DOMException && cause.name === "AbortError") {
+          throw new Error("The catalog took too long to load. Check your connection and try again.");
+        }
+        const message = cause instanceof Error ? cause.message : String(cause);
+        if (message.startsWith("Catalog request failed")) throw cause;
+        throw new Error("Could not load the catalog. Check your connection and try again.");
+      })
+      .finally(() => clearTimeout(timer));
   }
   return pending;
 }

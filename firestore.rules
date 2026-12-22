@@ -1,6 +1,8 @@
 rules_version = '2';
 // Copy this into Firebase Console > Firestore Database > Rules.
 // The site owner is cschaffer007@gmail.com. Change it here if you use another email.
+// Text limits are doubled from the form limits because Firestore counts UTF-16
+// code units, so emoji and other astral characters count as two each.
 service cloud.firestore {
   match /databases/{database}/documents {
     // Community uploads. Anyone can read an approved upload. The owner sees their
@@ -29,19 +31,19 @@ service cloud.firestore {
         && request.resource.data.approved == false
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
-        && request.resource.data.title.size() <= 120
+        && request.resource.data.title.size() <= 240
         && request.resource.data.subtitle is string
-        && request.resource.data.subtitle.size() <= 200
+        && request.resource.data.subtitle.size() <= 400
         && request.resource.data.description is string
-        && request.resource.data.description.size() <= 2000
+        && request.resource.data.description.size() <= 4000
         && request.resource.data.author is string
         && request.resource.data.author.size() > 0
-        && request.resource.data.author.size() <= 60
+        && request.resource.data.author.size() <= 120
         && request.resource.data.author.trim().lower() != 'master set helper'
         && request.resource.data.accent is string
-        && request.resource.data.accent.size() <= 20
+        && request.resource.data.accent.size() <= 40
         && request.resource.data.payload is string
-        && request.resource.data.payload.size() <= 60000
+        && request.resource.data.payload.size() <= 120000
         && request.resource.data.ownerId is string
         && request.resource.data.createdAt is number;
 
@@ -83,9 +85,9 @@ service cloud.firestore {
         && !isBanned()
         && request.auth.uid == uid
         && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() <= 60
+        && request.resource.data.displayName.size() <= 120
         && request.resource.data.bio is string
-        && request.resource.data.bio.size() <= 500
+        && request.resource.data.bio.size() <= 1000
         && request.resource.data.avatar is string
         && request.resource.data.avatar.size() <= 250000
         && request.resource.data.banner is string
@@ -120,9 +122,9 @@ service cloud.firestore {
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 1000
+        && request.resource.data.text.size() <= 2000
         && request.resource.data.authorName is string
-        && request.resource.data.authorName.size() <= 60
+        && request.resource.data.authorName.size() <= 120
         && request.resource.data.authorAvatar is string
         && request.resource.data.authorAvatar.size() <= 250000
         && request.resource.data.likedBy is list
@@ -151,9 +153,9 @@ service cloud.firestore {
           && request.resource.data.authorId == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 600
+          && request.resource.data.text.size() <= 1200
           && request.resource.data.authorName is string
-          && request.resource.data.authorName.size() <= 60
+          && request.resource.data.authorName.size() <= 120
           && request.resource.data.authorAvatar is string
           && request.resource.data.authorAvatar.size() <= 250000
           && request.resource.data.createdAt is number;
@@ -196,9 +198,9 @@ service cloud.firestore {
       }
       function validDoc() {
         return request.resource.data.name is string
-          && request.resource.data.name.size() <= 60
+          && request.resource.data.name.size() <= 120
           && request.resource.data.email is string
-          && request.resource.data.email.size() <= 200
+          && request.resource.data.email.size() <= 254
           && (request.resource.data.email == request.auth.token.email || request.resource.data.email == '')
           && request.resource.data.createdAt is number
           && request.resource.data.lastSeen is number;
@@ -229,7 +231,7 @@ service cloud.firestore {
         && request.auth.uid != uid
         && request.resource.data.keys().hasOnly(['reason', 'bannedAt'])
         && request.resource.data.reason is string
-        && request.resource.data.reason.size() <= 300
+        && request.resource.data.reason.size() <= 600
         && request.resource.data.bannedAt is number;
       allow delete: if isModerator() && request.auth.uid != uid;
     }

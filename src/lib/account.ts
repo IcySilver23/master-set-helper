@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   adminEmail,
   backendReady,
@@ -16,6 +16,7 @@ import {
   type UploadRow,
 } from "./backend";
 import { shelfFromUpload, type CommunitySet } from "./community";
+import { clip } from "./format";
 import { watchMyBan, type BanInfo } from "./moderation";
 
 export interface AccountState {
@@ -67,6 +68,19 @@ export function useAccount(): AccountState {
   const [ban, setBan] = useState<BanInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const busyRef = useRef(false);
+
+  const begin = useCallback(() => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    return true;
+  }, []);
+  const end = useCallback(() => {
+    busyRef.current = false;
+    setBusy(false);
+  }, []);
 
   useEffect(() => {
     if (!backendReady) return;
@@ -91,57 +105,80 @@ export function useAccount(): AccountState {
     return watchMyBan(user.id, setBan);
   }, [user]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    setBusy(true);
-    setError(null);
-    try {
-      setUser(await signInMember(email.trim(), password));
-      return true;
-    } catch (cause) {
-      setError(explain(cause));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const address = clip(email.trim(), 254);
+      if (!address) {
+        setError("Type your email address.");
+        return false;
+      }
+      if (!begin()) return false;
+      try {
+        setUser(await signInMember(address, password));
+        return true;
+      } catch (cause) {
+        setError(explain(cause));
+        return false;
+      } finally {
+        end();
+      }
+    },
+    [begin, end],
+  );
 
-  const signInWith = useCallback(async (provider: SocialProvider) => {
-    setBusy(true);
-    setError(null);
-    try {
-      setUser(await signInWithProvider(provider));
-      return true;
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      if (message === "cancelled-popup" || /popup-closed|cancelled-popup/i.test(message)) return false;
-      setError(explain(cause));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const signInWith = useCallback(
+    async (provider: SocialProvider) => {
+      if (!begin()) return false;
+      try {
+        setUser(await signInWithProvider(provider));
+        return true;
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        if (message === "cancelled-popup" || /popup-closed|cancelled-popup/i.test(message)) return false;
+        setError(explain(cause));
+        return false;
+      } finally {
+        end();
+      }
+    },
+    [begin, end],
+  );
 
-  const signUp = useCallback(async (email: string, password: string, name: string) => {
-    setBusy(true);
-    setError(null);
-    try {
-      setUser(await signUpMember(email.trim(), password, name.trim()));
-      return true;
-    } catch (cause) {
-      setError(explain(cause));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const signUp = useCallback(
+    async (email: string, password: string, name: string) => {
+      const address = clip(email.trim(), 254);
+      if (!address) {
+        setError("Type your email address.");
+        return false;
+      }
+      if (!password.trim()) {
+        setError("Password cannot be only spaces.");
+        return false;
+      }
+      if (!begin()) return false;
+      try {
+        setUser(await signUpMember(address, password, clip(name.trim(), 60)));
+        return true;
+      } catch (cause) {
+        setError(explain(cause));
+        return false;
+      } finally {
+        end();
+      }
+    },
+    [begin, end],
+  );
 
   const signOut = useCallback(async () => {
-    setBusy(true);
-    await signOutMember();
-    setUser(null);
-    setError(null);
-    setBusy(false);
-  }, []);
+    if (!begin()) return;
+    try {
+      await signOutMember();
+      setUser(null);
+      setError(null);
+    } finally {
+      end();
+    }
+  }, [begin, end]);
 
   const clearError = useCallback(() => setError(null), []);
   const moderator = !!user && !!adminEmail && user.email.toLowerCase() === adminEmail;

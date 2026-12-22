@@ -1,6 +1,7 @@
 import type { Catalog, ListConfig, ListKind, MasterList, ResolvedCard, Settings, Store } from "./types";
 
-const KEY = "master-set-helper/store/v1";
+export const STORE_KEY = "master-set-helper/store/v1";
+const KEY = STORE_KEY;
 
 const STARTER_SETS: { setId: string; title: string; accent: string }[] = [
   { setId: "sv3pt5", title: "151", accent: "violet" },
@@ -112,10 +113,22 @@ function migrate(raw: Partial<Store>): Store {
   };
 }
 
+export function parseStore(raw: string | null): Store | null {
+  if (!raw) return null;
+  try {
+    return migrate(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
 export function loadStore(): Store {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return migrate(JSON.parse(raw));
+    if (raw) {
+      const parsed = parseStore(raw);
+      if (parsed) return parsed;
+    }
   } catch {
     /* a broken or blocked store falls back to the starter layout */
   }
