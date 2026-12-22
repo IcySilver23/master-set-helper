@@ -40,6 +40,7 @@ import { Community } from "./views/Community";
 import { Home } from "./views/Home";
 import { Illustrators } from "./views/Illustrators";
 import { MasterSet } from "./views/MasterSet";
+import { Moderation } from "./views/Moderation";
 import { MySets } from "./views/MySets";
 import { Pokemon } from "./views/Pokemon";
 import { Profile } from "./views/Profile";
@@ -57,6 +58,7 @@ const NAV: { key: string; label: string; icon: IconName; href: string; match: st
   { key: "illustrators", label: "Illustrators", icon: "brush", href: href.illustrators, match: ["illustrators", "illustrator"] },
   { key: "community", label: "Community", icon: "sparkle", href: href.community, match: ["community", "shelf"] },
   { key: "social", label: "Social", icon: "message", href: href.social, match: ["social", "profile"] },
+  { key: "moderation", label: "Moderation", icon: "shield", href: href.moderation, match: ["moderation"] },
   { key: "settings", label: "Settings", icon: "sliders", href: href.settings, match: ["settings"] },
 ];
 
@@ -66,7 +68,7 @@ const MOBILE_TABS: { key: string; label: string; icon: IconName; href: string }[
   { key: "social", label: "Social", icon: "message", href: href.social },
 ];
 
-const MORE_KEYS = ["sets", "pokemon", "trainers", "illustrators", "community", "settings"];
+const MORE_KEYS = ["sets", "pokemon", "trainers", "illustrators", "community", "moderation", "settings"];
 const MORE_LINKS = NAV.filter((item) => MORE_KEYS.includes(item.key));
 const MORE_DESC: Record<string, string> = {
   sets: "Every official set, from Base to the newest release.",
@@ -75,6 +77,7 @@ const MORE_DESC: Record<string, string> = {
   illustrators: "Every card drawn by an artist.",
   community: "Official lists, custom sets and shared shelves.",
   social: "Posts, comments and collector profiles.",
+  moderation: "Accounts, posts, comments, uploads and bans.",
   settings: "Accent, binder size, backup and reset.",
 };
 
@@ -144,6 +147,7 @@ export default function App() {
       return;
     }
     const uid = account.user.id;
+    if (account.ban) return;
     if (!catalog || sync.checked !== uid) return;
     if (backfillUidRef.current === uid) return;
     if (!hasStoreData(storeRef.current)) return;
@@ -157,11 +161,11 @@ export default function App() {
         if (backfillUidRef.current === uid) backfillUidRef.current = "";
         setBackfillFailed(true);
       });
-  }, [catalog, account.user, sync.status, sync.checked, backfillRetry]);
+  }, [catalog, account.user, account.ban, sync.status, sync.checked, backfillRetry]);
 
   // Try the showcase fill again when the page gets focus or the network returns.
   useEffect(() => {
-    if (!backfillFailed) return;
+    if (!backfillFailed || account.ban) return;
     const retry = () => setBackfillRetry((value) => value + 1);
     window.addEventListener("focus", retry);
     window.addEventListener("online", retry);
@@ -169,7 +173,7 @@ export default function App() {
       window.removeEventListener("focus", retry);
       window.removeEventListener("online", retry);
     };
-  }, [backfillFailed]);
+  }, [backfillFailed, account.ban]);
 
   const updateStore = useCallback((fn: (state: Store) => Store) => {
     pendingLocalRef.current = true;
@@ -193,7 +197,9 @@ export default function App() {
   const wants = Object.values(store.wants).reduce((sum, variants) => sum + variants.length, 0);
   const setsTracked = store.lists.filter((list) => list.kind === "set").length;
   const active = NAV.find((item) => item.match.includes(route.name))?.key ?? "home";
-  const moreActive = MORE_LINKS.some((item) => item.key === active);
+  const navItems = NAV.filter((item) => item.key !== "moderation" || account.moderator);
+  const moreLinks = MORE_LINKS.filter((item) => item.key !== "moderation" || account.moderator);
+  const moreActive = moreLinks.some((item) => item.key === active);
   const syncNote = !account.user
     ? "Saved in this browser. Sign in to sync."
     : sync.status === "error"
@@ -344,6 +350,9 @@ export default function App() {
       );
       break;
     }
+    case "moderation":
+      view = <Moderation {...props} />;
+      break;
     case "settings":
       view = <Settings {...props} openChangelog={() => setChangelogOpen(true)} />;
       break;
@@ -371,12 +380,13 @@ export default function App() {
           </span>
         </a>
         <nav className="nav" aria-label="Main">
-          {NAV.map((item) => (
+          {navItems.map((item) => (
             <a key={item.key} href={item.href} className={`nav-item${active === item.key ? " active" : ""}`}>
               <Icon name={item.icon} size={17} />
               <span>{item.label}</span>
               {item.key === "sets" && setsTracked ? <em>{setsTracked}</em> : null}
               {item.key === "mine" && store.lists.length ? <em>{store.lists.length}</em> : null}
+              {item.key === "moderation" && shelves.pending.length ? <em>{shelves.pending.length}</em> : null}
             </a>
           ))}
         </nav>
@@ -455,7 +465,7 @@ export default function App() {
         subtitle="Browse by collection type and open your tools."
       >
         <nav className="more-menu" aria-label="More pages">
-          {MORE_LINKS.map((item) => (
+          {moreLinks.map((item) => (
             <a
               key={item.key}
               href={item.href}

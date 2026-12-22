@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BanNotice } from "../components/BanNotice";
 import { Chip, Icon, Segmented } from "../components/ui";
 import { initials } from "../lib/format";
 import type { ViewProps } from "../lib/props";
@@ -64,6 +65,7 @@ export function Social({ account, openAccount }: ViewProps) {
   const myProfile = me ? profiles[me.id] : undefined;
   const myName = myProfile?.displayName || me?.name || "Collector";
   const myAvatar = myProfile?.avatar || "";
+  const banned = !!account.ban;
 
   useEffect(() => {
     if (!account.ready) return;
@@ -120,7 +122,7 @@ export function Social({ account, openAccount }: ViewProps) {
   );
 
   const submitPost = async () => {
-    if (!me || !draft.trim()) return;
+    if (!me || !draft.trim() || banned) return;
     setPosting(true);
     setError(null);
     try {
@@ -151,6 +153,7 @@ export function Social({ account, openAccount }: ViewProps) {
       openAccount();
       return;
     }
+    if (banned) return;
     const liked = item.likedBy.includes(me.id);
     setError(null);
     try {
@@ -185,7 +188,7 @@ export function Social({ account, openAccount }: ViewProps) {
   };
 
   const sendComment = async (postId: string) => {
-    if (!me || !commentDraft.trim()) return;
+    if (!me || !commentDraft.trim() || banned) return;
     setCommentBusy(true);
     setError(null);
     try {
@@ -216,6 +219,7 @@ export function Social({ account, openAccount }: ViewProps) {
       openAccount();
       return;
     }
+    if (banned) return;
     setError(null);
     try {
       const now = await toggleFollow(me.id, uid);
@@ -256,9 +260,11 @@ export function Social({ account, openAccount }: ViewProps) {
         </div>
       </header>
 
+      {account.ban ? <BanNotice ban={account.ban} /> : null}
       {error ? <p className="form-error">{error}</p> : null}
 
       {me ? (
+        banned ? null : (
         <section className="panel composer">
           <Avatar src={myAvatar} name={myName} />
           <div className="composer-body">
@@ -277,6 +283,7 @@ export function Social({ account, openAccount }: ViewProps) {
             </div>
           </div>
         </section>
+        )
       ) : (
         <section className="panel empty join-panel">
           <h3>Join the conversation</h3>
@@ -346,6 +353,8 @@ export function Social({ account, openAccount }: ViewProps) {
                       type="button"
                       className={`btn small${liked ? " active" : ""}`}
                       onClick={() => void like(item)}
+                      disabled={banned}
+                      title={banned ? "Banned accounts cannot like posts" : undefined}
                       aria-label="Like this post"
                     >
                       <Icon name="star-fill" size={13} /> {item.likedBy.length}
@@ -392,6 +401,9 @@ export function Social({ account, openAccount }: ViewProps) {
                         <p className="muted small">No comments yet.</p>
                       )}
                       {me ? (
+                        banned ? (
+                          <p className="page-note">Banned accounts cannot comment.</p>
+                        ) : (
                         <div className="comment-form">
                           <input
                             value={openId === item.id ? commentDraft : ""}
@@ -414,6 +426,7 @@ export function Social({ account, openAccount }: ViewProps) {
                             Send
                           </button>
                         </div>
+                        )
                       ) : (
                         <button type="button" className="link" onClick={openAccount}>
                           Sign in to comment
@@ -475,6 +488,8 @@ export function Social({ account, openAccount }: ViewProps) {
                         type="button"
                         className={`btn small${isFollowing ? "" : " primary"}`}
                         onClick={() => void follow(entry.uid)}
+                        disabled={banned}
+                        title={banned ? "Banned accounts cannot follow collectors" : undefined}
                       >
                         {isFollowing ? <Chip tone="good">Following</Chip> : "Follow"}
                       </button>

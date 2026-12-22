@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { AccountState } from "../lib/account";
+import { BanNotice } from "./BanNotice";
 import { publishUpload } from "../lib/backend";
 import { isReservedAuthor, shelfPayload } from "../lib/community";
 import type { MasterList } from "../lib/types";
@@ -31,6 +32,10 @@ export function PublishModal({
 
   const submit = async () => {
     if (!account.user) return;
+    if (account.ban) {
+      setError("Banned accounts cannot publish sets.");
+      return;
+    }
     if (reservedAuthor) {
       setError("That name is for site lists. Pick another name.");
       return;
@@ -62,6 +67,7 @@ export function PublishModal({
       subtitle="The site owner checks each upload before other people see it."
     >
       <div className="form">
+        {account.ban ? <BanNotice ban={account.ban} /> : null}
         <label className="field">
           <span>Title</span>
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} />
@@ -95,7 +101,7 @@ export function PublishModal({
             type="button"
             className="btn primary"
             onClick={() => void submit()}
-            disabled={busy || !title.trim() || !shownAuthor || tooBig || reservedAuthor || !account.user}
+            disabled={busy || !title.trim() || !shownAuthor || tooBig || reservedAuthor || !account.user || !!account.ban}
           >
             {busy ? "Sending…" : "Send for approval"}
           </button>

@@ -19,16 +19,22 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getFirestore,
   getDocs,
   limit,
+  orderBy,
   query,
   setDoc,
+  startAfter,
   updateDoc,
   where,
+  type DocumentData,
   type Firestore,
   type Query,
+  type QueryDocumentSnapshot,
+  type QuerySnapshot,
 } from "firebase/firestore";
 
 const env = import.meta.env;
@@ -39,7 +45,7 @@ const config = {
   appId: String(env.VITE_FIREBASE_APP_ID ?? "").trim(),
 };
 
-/** Email of the site owner: only this account sees the approval tools. */
+/** Email of the site owner: only this account sees the moderation tools. */
 export const adminEmail = String(env.VITE_ADMIN_EMAIL ?? "").trim().toLowerCase();
 
 /** True when this build has a Firebase project to talk to. */
@@ -170,6 +176,22 @@ async function rowsOf(q: Query): Promise<UploadRow[]> {
   return items.map((item) => toUpload(item.id, item.data));
 }
 
+/** Read every page of a query in steps of 500, so no fixed cap hides rows. */
+export async function readAllPages(
+  build: (cursor: QueryDocumentSnapshot<DocumentData> | null) => Query,
+): Promise<QueryDocumentSnapshot<DocumentData>[]> {
+  const out: QueryDocumentSnapshot<DocumentData>[] = [];
+  let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+  for (let page = 0; page < 10000; page += 1) {
+    const snap: QuerySnapshot<DocumentData> = await getDocs(build(cursor));
+    out.push(...snap.docs);
+    if (snap.size < 500) break;
+    cursor = snap.docs[snap.size - 1] ?? null;
+    if (!cursor) break;
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ account */
 
 export async function currentMember(): Promise<Member | null> {
@@ -231,6 +253,29 @@ export async function signOutMember(): Promise<void> {
   }
 }
 
+/** Keep a small account directory record so moderators can see every account. */
+export async function recordMemberActivity(member: Member): Promise<void> {
+  if (!db) return;
+  try {
+    const ref = doc(db, "users", member.id);
+    const now = Date.now();
+    const name = member.name.slice(0, 60);
+    const email = member.email.slice(0, 200);
+    try {
+      await updateDoc(ref, { name, email, lastSeen: now });
+    } catch {
+      try {
+        await setDoc(ref, { name, email, createdAt: now, lastSeen: now });
+      } catch {
+        // Another tab may have created the record at the same time.
+        await updateDoc(ref, { name, email, lastSeen: now });
+      }
+    }
+  } catch {
+    /* the directory is optional; account features still work without it */
+  }
+}
+
 /* ------------------------------------------------------------------ shelves */
 
 export async function loadApprovedUploads(): Promise<UploadRow[]> {
@@ -260,6 +305,24 @@ export async function loadPendingUploads(): Promise<UploadRow[]> {
   }
 }
 
+/** Every upload, pending and live. Only the moderator can read this list. */
+export async function loadAllUploads(): Promise<UploadRow[]> {
+  if (!db) return [];
+  try {
+    const store = db;
+    const docs = await readAllPages((cursor) =>
+      cursor
+        ? query(collection(store, SHELVES), orderBy(documentId()), startAfter(cursor), limit(500))
+        : query(collection(store, SHELVES), orderBy(documentId()), limit(500)),
+    );
+    const rows = docs.map((item) => toUpload(item.id, item.data() as Record<string, unknown>));
+    rows.sort((a, b) => (b.createdAt ? Date.parse(b.createdAt) : 0) - (a.createdAt ? Date.parse(a.createdAt) : 0));
+    return rows;
+  } catch (cause) {
+    return fail(cause);
+  }
+}
+
 /** A signed-in person sends a list in. Only they and the site owner can read it. */
 export async function publishUpload(member: Member, input: PublishInput): Promise<UploadRow> {
   const store = needDb();
@@ -282,14 +345,19 @@ export async function publishUpload(member: Member, input: PublishInput): Promis
   }
 }
 
-/** The site owner lets an upload go public. */
-export async function approveUpload(row: UploadRow): Promise<void> {
+/** The moderator approves or hides an upload. */
+export async function setUploadApproved(rowId: string, approved: boolean): Promise<void> {
   const store = needDb();
   try {
-    await updateDoc(doc(store, SHELVES, row.id), { approved: true });
+    await updateDoc(doc(store, SHELVES, rowId), { approved });
   } catch (cause) {
     fail(cause);
   }
+}
+
+/** The moderator lets an upload go public. */
+export async function approveUpload(row: UploadRow): Promise<void> {
+  await setUploadApproved(row.id, true);
 }
 
 export async function deleteUpload(rowId: string): Promise<void> {

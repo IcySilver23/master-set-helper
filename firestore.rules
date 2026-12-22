@@ -3,6 +3,8 @@ rules_version = '2';
 // The site owner is cschaffer007@gmail.com. Change it here if you use another email.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Community uploads. Anyone can read an approved upload. The owner sees their
+    // own uploads, and the moderator sees every upload.
     match /shelves/{shelfId} {
       function signedIn() {
         return request.auth != null;
@@ -13,13 +15,16 @@ service cloud.firestore {
       function isModerator() {
         return signedIn() && request.auth.token.email == 'cschaffer007@gmail.com';
       }
+      function isBanned() {
+        return signedIn() && exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+      }
 
-      // Anyone can read an approved upload. The owner sees their own uploads.
-      // The site owner sees pending uploads too.
       allow read: if resource.data.approved == true || isOwner() || isModerator();
 
-      // A signed-in person can add a list, but it always starts pending.
+      // A signed-in person can add a list, but it always starts pending. Banned
+      // accounts cannot publish.
       allow create: if signedIn()
+        && !isBanned()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.approved == false
         && request.resource.data.title is string
@@ -40,12 +45,13 @@ service cloud.firestore {
         && request.resource.data.ownerId is string
         && request.resource.data.createdAt is number;
 
-      // Only the site owner can approve an upload, and only the approved flag changes.
+      // Only the moderator can approve an upload, or hide a live upload. Only the
+      // approved flag can change.
       allow update: if isModerator()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved'])
-        && request.resource.data.approved == true;
+        && request.resource.data.approved is bool;
 
-      // The person who uploaded a list can delete it. The site owner can delete any.
+      // The person who uploaded a list can delete it. The moderator can delete any.
       allow delete: if isOwner() || isModerator();
     }
 
@@ -64,12 +70,17 @@ service cloud.firestore {
     }
 
     // Collector profiles: anyone can read. Only the owner can write their own.
+    // Banned accounts cannot change their profile.
     match /profiles/{uid} {
       function signedIn() {
         return request.auth != null;
       }
+      function isBanned() {
+        return signedIn() && exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+      }
       allow read: if true;
       allow create, update: if signedIn()
+        && !isBanned()
         && request.auth.uid == uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 60
@@ -87,7 +98,9 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
-    // Posts: anyone can read. A signed-in person posts as themself and can like any post.
+    // Posts: anyone can read. A signed-in person posts as themself and can like any
+    // post. Banned accounts cannot post, like or comment, but can still delete their
+    // own posts and comments.
     match /posts/{postId} {
       function signedIn() {
         return request.auth != null;
@@ -98,8 +111,12 @@ service cloud.firestore {
       function isSiteOwner() {
         return signedIn() && request.auth.token.email == 'cschaffer007@gmail.com';
       }
+      function isBanned() {
+        return signedIn() && exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+      }
       allow read: if true;
       allow create: if signedIn()
+        && !isBanned()
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
@@ -113,6 +130,7 @@ service cloud.firestore {
         && request.resource.data.createdAt is number;
       // A like adds or removes only your own user id.
       allow update: if signedIn()
+        && !isBanned()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy'])
         && (
           (request.resource.data.likedBy.hasAll(resource.data.likedBy)
@@ -124,10 +142,12 @@ service cloud.firestore {
         );
       allow delete: if isPostAuthor() || isSiteOwner();
 
-      // Comments live under their post. The comment author, the post author and the site owner can remove a comment.
+      // Comments live under their post. The comment author, the post author and the
+      // site owner can remove a comment.
       match /comments/{commentId} {
         allow read: if true;
         allow create: if signedIn()
+          && !isBanned()
           && request.resource.data.authorId == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
@@ -150,14 +170,68 @@ service cloud.firestore {
       function signedIn() {
         return request.auth != null;
       }
+      function isBanned() {
+        return signedIn() && exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+      }
       allow read: if true;
       allow create: if signedIn()
+        && !isBanned()
         && request.resource.data.followerId == request.auth.uid
         && request.resource.data.followingId is string
         && request.resource.data.followingId != request.auth.uid
         && followId == request.resource.data.followerId + '_' + request.resource.data.followingId
         && request.resource.data.createdAt is number;
       allow delete: if signedIn() && resource.data.followerId == request.auth.uid;
+    }
+
+    // Account directory: one small doc per account so the moderator can see all
+    // accounts. Each person writes only their own doc. Only they and the moderator
+    // can read it.
+    match /users/{uid} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      function isModerator() {
+        return signedIn() && request.auth.token.email == 'cschaffer007@gmail.com';
+      }
+      function validDoc() {
+        return request.resource.data.name is string
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.email is string
+          && request.resource.data.email.size() <= 200
+          && (request.resource.data.email == request.auth.token.email || request.resource.data.email == '')
+          && request.resource.data.createdAt is number
+          && request.resource.data.lastSeen is number;
+      }
+      allow read: if isModerator() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'createdAt', 'lastSeen'])
+        && validDoc();
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'lastSeen'])
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validDoc();
+    }
+
+    // Bans: one doc per banned account. The moderator adds and removes bans. A
+    // banned person can read their own ban to see the reason.
+    match /bans/{uid} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      function isModerator() {
+        return signedIn() && request.auth.token.email == 'cschaffer007@gmail.com';
+      }
+      allow read: if isModerator() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if isModerator()
+        && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['reason', 'bannedAt'])
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 300
+        && request.resource.data.bannedAt is number;
+      allow delete: if isModerator() && request.auth.uid != uid;
     }
   }
 }

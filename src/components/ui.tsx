@@ -31,6 +31,7 @@ export type IconName =
   | "lock"
   | "menu"
   | "message"
+  | "shield"
   | "sync";
 
 const PATHS: Record<IconName, ReactNode> = {
@@ -161,6 +162,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M4 4v5h5" />
       <path d="M4 13a8 8 0 0 0 14.6 3.5L20 15" />
       <path d="M20 20v-5h-5" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3 19 6v5.5c0 4.4-2.8 7.7-7 9.5-4.2-1.8-7-5.1-7-9.5V6z" />
+      <path d="m8.8 12 2.2 2.2 4.2-4.4" />
     </>
   ),
 };

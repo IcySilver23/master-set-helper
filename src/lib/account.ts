@@ -6,6 +6,7 @@ import {
   loadApprovedUploads,
   loadMyUploads,
   loadPendingUploads,
+  recordMemberActivity,
   signInMember,
   signInWithProvider,
   signOutMember,
@@ -15,13 +16,16 @@ import {
   type UploadRow,
 } from "./backend";
 import { shelfFromUpload, type CommunitySet } from "./community";
+import { watchMyBan, type BanInfo } from "./moderation";
 
 export interface AccountState {
   /** True when this build has a Firebase project. */
   ready: boolean;
   user: Member | null;
-  /** The site owner, who approves uploads. */
+  /** The site owner, who approves uploads and moderates the site. */
   moderator: boolean;
+  /** The signed-in account's ban, if the moderator has banned it. */
+  ban: BanInfo | null;
   busy: boolean;
   error: string | null;
   signIn: (email: string, password: string) => Promise<boolean>;
@@ -60,6 +64,7 @@ function explain(cause: unknown): string {
 
 export function useAccount(): AccountState {
   const [user, setUser] = useState<Member | null>(null);
+  const [ban, setBan] = useState<BanInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +80,16 @@ export function useAccount(): AccountState {
       alive = false;
     };
   }, []);
+
+  // Record the account in the directory, and follow its ban in real time.
+  useEffect(() => {
+    if (!user) {
+      setBan(null);
+      return;
+    }
+    void recordMemberActivity(user);
+    return watchMyBan(user.id, setBan);
+  }, [user]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     setBusy(true);
@@ -132,8 +147,8 @@ export function useAccount(): AccountState {
   const moderator = !!user && !!adminEmail && user.email.toLowerCase() === adminEmail;
 
   return useMemo(
-    () => ({ ready: backendReady, user, moderator, busy, error, signIn, signUp, signInWith, signOut, clearError }),
-    [user, moderator, busy, error, signIn, signUp, signInWith, signOut, clearError],
+    () => ({ ready: backendReady, user, moderator, ban, busy, error, signIn, signUp, signInWith, signOut, clearError }),
+    [user, moderator, ban, busy, error, signIn, signUp, signInWith, signOut, clearError],
   );
 }
 

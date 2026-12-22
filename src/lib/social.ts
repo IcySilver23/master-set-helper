@@ -11,13 +11,16 @@ import {
   getDoc,
   getDocs,
   limit,
+  orderBy,
   query,
   setDoc,
+  startAfter,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
 } from "firebase/firestore";
-import { fail, socialStore } from "./backend";
+import { fail, readAllPages, socialStore } from "./backend";
 
 const PROFILES = "profiles";
 const POSTS = "posts";
@@ -195,13 +198,29 @@ function toPost(id: string, raw: Record<string, unknown>): Post {
   };
 }
 
-export async function loadPosts(): Promise<Post[]> {
+export async function loadPosts(max = 100): Promise<Post[]> {
   if (!socialStore()) return [];
   try {
-    const snap = await getDocs(query(collection(db(), POSTS), limit(100)));
+    const snap = await getDocs(query(collection(db(), POSTS), limit(max)));
     return snap.docs
       .map((item) => toPost(item.id, item.data() as Record<string, unknown>))
       .sort((a, b) => b.createdAt - a.createdAt);
+  } catch (cause) {
+    return fail(cause);
+  }
+}
+
+/** Every post, newest first, for moderation. */
+export async function loadAllPosts(): Promise<Post[]> {
+  if (!socialStore()) return [];
+  try {
+    const store = db();
+    const docs = await readAllPages((cursor) =>
+      cursor
+        ? query(collection(store, POSTS), orderBy("createdAt", "desc"), startAfter(cursor), limit(500))
+        : query(collection(store, POSTS), orderBy("createdAt", "desc"), limit(500)),
+    );
+    return docs.map((item) => toPost(item.id, item.data() as Record<string, unknown>));
   } catch (cause) {
     return fail(cause);
   }
@@ -230,11 +249,16 @@ export async function createPost(
 export async function deletePost(postId: string): Promise<void> {
   try {
     const store = db();
-    // Remove the post's comments first. The rules let the post author delete
-    // comments on their own post while the post still exists.
-    const snap = await getDocs(query(collection(store, POSTS, postId, "comments"), limit(500)));
-    for (const item of snap.docs) {
-      await deleteDoc(doc(store, POSTS, postId, "comments", item.id));
+    // Remove the post's comments first, in batches of 500 until none remain.
+    // The rules let the post author delete comments on their own post while
+    // the post still exists.
+    for (;;) {
+      const snap = await getDocs(query(collection(store, POSTS, postId, "comments"), limit(500)));
+      if (snap.empty) break;
+      const batch = writeBatch(store);
+      for (const item of snap.docs) batch.delete(item.ref);
+      await batch.commit();
+      if (snap.size < 500) break;
     }
     await deleteDoc(doc(store, POSTS, postId));
   } catch (cause) {
@@ -254,9 +278,9 @@ export async function togglePostLike(post: Post, uid: string): Promise<void> {
 
 /* ----------------------------------------------------------------- comments */
 
-export async function loadComments(postId: string): Promise<Comment[]> {
+export async function loadComments(postId: string, max = 100): Promise<Comment[]> {
   try {
-    const snap = await getDocs(query(collection(db(), POSTS, postId, "comments"), limit(100)));
+    const snap = await getDocs(query(collection(db(), POSTS, postId, "comments"), limit(max)));
     return snap.docs
       .map((item) => {
         const raw = item.data() as Record<string, unknown>;
@@ -271,6 +295,34 @@ export async function loadComments(postId: string): Promise<Comment[]> {
         };
       })
       .sort((a, b) => a.createdAt - b.createdAt);
+  } catch (cause) {
+    return fail(cause);
+  }
+}
+
+function toComment(postId: string, id: string, raw: Record<string, unknown>): Comment {
+  return {
+    id,
+    postId,
+    authorId: str(raw.authorId),
+    authorName: str(raw.authorName),
+    authorAvatar: str(raw.authorAvatar),
+    text: str(raw.text),
+    createdAt: num(raw.createdAt),
+  };
+}
+
+/** Every comment on a post, newest first, for moderation. */
+export async function loadAllComments(postId: string): Promise<Comment[]> {
+  if (!socialStore()) return [];
+  try {
+    const store = db();
+    const docs = await readAllPages((cursor) =>
+      cursor
+        ? query(collection(store, POSTS, postId, "comments"), orderBy("createdAt", "desc"), startAfter(cursor), limit(500))
+        : query(collection(store, POSTS, postId, "comments"), orderBy("createdAt", "desc"), limit(500)),
+    );
+    return docs.map((item) => toComment(postId, item.id, item.data() as Record<string, unknown>));
   } catch (cause) {
     return fail(cause);
   }

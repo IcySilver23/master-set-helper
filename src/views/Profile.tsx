@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BanNotice } from "../components/BanNotice";
 import { CardPicker } from "../components/Picker";
 import { Bar, Chip, Icon, Modal, Segmented, useCardArt } from "../components/ui";
 import { computeStats, listCards } from "../lib/catalog";
@@ -149,7 +150,7 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
         : activeCards.filter((item) => item.entry.owned <= 0);
 
   const startEdit = () => {
-    if (!self) return;
+    if (!self || account.ban) return;
     setName(profile?.displayName || self.name);
     setBioDraft(profile?.bio ?? "");
     setAvatarDraft(profile?.avatar ?? "");
@@ -260,6 +261,10 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
       openAccount();
       return;
     }
+    if (account.ban) {
+      setError("Banned accounts cannot follow collectors.");
+      return;
+    }
     setError(null);
     try {
       const now = await toggleFollow(self.id, uid);
@@ -304,14 +309,20 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
             </div>
           </div>
           <div className="profile-actions">
-            {isSelf && !editing ? (
+            {isSelf && !editing && !account.ban ? (
               <button type="button" className="btn primary" onClick={startEdit}>
                 <Icon name="sliders" size={15} /> Edit profile
               </button>
             ) : null}
             {!isSelf ? (
               self ? (
-                <button type="button" className={`btn${followed ? "" : " primary"}`} onClick={() => void onFollow()}>
+                <button
+                  type="button"
+                  className={`btn${followed ? "" : " primary"}`}
+                  onClick={() => void onFollow()}
+                  disabled={!!account.ban}
+                  title={account.ban ? "Banned accounts cannot follow collectors" : undefined}
+                >
                   <Icon name={followed ? "check" : "plus"} size={15} /> {followed ? "Following" : "Follow"}
                 </button>
               ) : (
@@ -324,6 +335,7 @@ export function Profile({ id, catalog, store, account, openAccount, profileTick 
         </div>
       </header>
 
+      {account.ban ? <BanNotice ban={account.ban} /> : null}
       {error ? <p className="form-error">{error}</p> : null}
       {notice && !editing ? <p className="master-notice">{notice}</p> : null}
 

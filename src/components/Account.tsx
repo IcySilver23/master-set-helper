@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { AccountState } from "../lib/account";
 import { href } from "../lib/router";
 import type { SyncState } from "../lib/sync";
-import { Modal } from "./ui";
+import { Icon, Modal } from "./ui";
 
 export function AccountModal({
   open,
@@ -43,8 +43,19 @@ export function AccountModal({
           <div className="account-who">
             <strong>{account.user.name}</strong>
             <span>{account.user.email}</span>
-            {account.moderator ? <span className="account-role">Can approve Community uploads</span> : null}
+            {account.moderator ? <span className="account-role">Moderator: approvals, accounts and bans</span> : null}
           </div>
+          {account.ban ? (
+            <div className="account-ban">
+              <strong>
+                <Icon name="lock" size={14} /> Account banned
+              </strong>
+              <p>
+                {account.ban.reason ? `Reason: ${account.ban.reason}` : "No reason was given."} You can still use your
+                collection tracker, but you cannot post, comment, publish sets or edit your profile.
+              </p>
+            </div>
+          ) : null}
           {sync ? (
             sync.status === "error" ? (
               <p className="form-error">{sync.message ?? "Sync did not work. Try again."}</p>
@@ -59,6 +70,11 @@ export function AccountModal({
             )
           ) : null}
           <div className="form-actions">
+            {account.moderator ? (
+              <a className="btn primary" href={href.moderation} onClick={onClose}>
+                <Icon name="shield" size={15} /> Open moderation
+              </a>
+            ) : null}
             <a className="btn" href={href.profile()} onClick={onClose}>
               View my profile
             </a>

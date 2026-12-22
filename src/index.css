@@ -6458,3 +6458,340 @@ body.modal-open .mobile-nav {
     transform: none;
   }
 }
+
+/* -------------------------------------------------------------- moderation */
+
+.ban-banner {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 123, 123, 0.3);
+  border-radius: 14px;
+  background: rgba(255, 123, 123, 0.08);
+}
+
+.ban-banner-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 123, 123, 0.14);
+  color: var(--danger);
+}
+
+.ban-banner strong {
+  display: block;
+  font-size: 14px;
+}
+
+.ban-banner p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.account-ban {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 123, 123, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 123, 123, 0.08);
+}
+
+.account-ban strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.account-ban p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.moderation-page {
+  gap: 18px;
+}
+
+.form-error.mod-alert {
+  padding: 10px 13px;
+  border: 1px solid rgba(255, 123, 123, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 123, 123, 0.08);
+}
+
+.mod-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid rgba(74, 216, 164, 0.25);
+  border-radius: 12px;
+  background: rgba(74, 216, 164, 0.08);
+  color: var(--good);
+  font-size: 13px;
+}
+
+.mod-notice svg {
+  flex: none;
+}
+
+.mod-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mod-bar .seg {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mod-bar .seg::-webkit-scrollbar {
+  display: none;
+}
+
+.mod-bar .search {
+  flex: 1 1 250px;
+  max-width: 420px;
+}
+
+.mod-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mod-list {
+  display: grid;
+  gap: 12px;
+}
+
+.mod-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.mod-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mod-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mod-who a {
+  color: var(--text);
+}
+
+.mod-who a:hover strong {
+  color: var(--accent-2);
+}
+
+.mod-who strong {
+  font-size: 14px;
+}
+
+.mod-text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mod-context {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--line-strong);
+  font-size: 12px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.mod-account.is-banned {
+  border-color: rgba(255, 207, 102, 0.28);
+  background: linear-gradient(180deg, rgba(255, 207, 102, 0.07), rgba(255, 255, 255, 0.018));
+}
+
+.mod-account-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mod-avatar {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(140deg, rgba(139, 123, 255, 0.35), rgba(72, 224, 200, 0.25));
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mod-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mod-account-who {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mod-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mod-name-row strong {
+  font-size: 15px;
+}
+
+.mod-email {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.mod-email.muted {
+  color: var(--dim);
+  font-style: italic;
+}
+
+.mod-uid {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.mod-meta-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.mod-meta-grid strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.mod-ban {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 207, 102, 0.22);
+  border-radius: 10px;
+  background: rgba(255, 207, 102, 0.08);
+  color: var(--warn);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.mod-ban svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.mod-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mod-upload {
+  align-items: flex-start;
+}
+
+.mod-upload .upload-info {
+  min-width: 220px;
+}
+
+@media (max-width: 720px) {
+  .mod-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mod-bar .seg {
+    width: 100%;
+  }
+
+  .mod-bar .search {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .mod-tools {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mod-card {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .mod-account-top {
+    gap: 10px;
+  }
+
+  .mod-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .mod-meta-grid {
+    gap: 6px 12px;
+  }
+
+  .mod-actions .btn,
+  .mod-card-head > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .mod-upload .upload-info {
+    min-width: 0;
+  }
+}
