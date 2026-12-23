@@ -1,7 +1,7 @@
 // Offline copy of the site. Same-origin files are served from the cache, card
 // images are saved as you look at them, and the card data updates in the
 // background so new sets show on the next visit.
-const VERSION = "msh-v10";
+const VERSION = "msh-v11";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 const IMAGES = `${VERSION}-images`;
@@ -48,7 +48,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.endsWith("/data/catalog.json") || url.pathname.endsWith("/data/reverse.json")) {
+  if (
+    url.pathname.endsWith("/data/catalog.json") ||
+    url.pathname.endsWith("/data/reverse.json") ||
+    url.pathname.endsWith("/data/printings.json")
+  ) {
     // Card data comes from the network first, so a new file shows at once.
     // The saved copy still covers an offline visit.
     event.respondWith(networkFirst(request, DATA));

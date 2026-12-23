@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from "react";
 import type { CardActions } from "../lib/actions";
-import { baseVariants, variantLabel } from "../lib/catalog";
+import { baseVariants, printingKindOptions, variantLabel } from "../lib/catalog";
 import { cx, num, pct, shortDate } from "../lib/format";
 import { money, printingPrice, tcgplayerSearch, type SetPrices } from "../lib/prices";
 import type { ResolvedCard, Store } from "../lib/types";
@@ -347,6 +347,10 @@ export function CardSheet({
   if (!entry) return null;
 
   const extras = baseVariants(entry.card, entry.set).filter((variant) => !entry.variants.includes(variant));
+  const knownKinds = printingKindOptions();
+  const addable = knownKinds.filter(
+    (variant) => !entry.variants.includes(variant) && !extras.includes(variant),
+  );
   const own = ownedMap(store, entry.card.key);
   const ownedSlots = entry.variants.filter((variant) => (own[variant] ?? 0) > 0).length;
   const hasOverride = !!store.overrides[entry.card.key];
@@ -411,19 +415,45 @@ export function CardSheet({
                 {variantLabel(variant)}
               </button>
             ))}
+            {addable.length ? (
+              <select
+                className="printing-pick"
+                value=""
+                onChange={(event) => {
+                  const kind = event.target.value;
+                  if (kind) actions.addPrinting(entry.card.key, kind);
+                }}
+                aria-label="Add another printing"
+              >
+                <option value="">Add a printing…</option>
+                {addable.map((variant) => (
+                  <option key={variant} value={variant}>
+                    {variantLabel(variant)}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 const value = custom.trim();
                 if (!value) return;
-                actions.addPrinting(entry.card.key, value.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+                const slug = value
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/^-+|-+$/g, "");
+                const match = knownKinds.find(
+                  (kind) => kind === slug || variantLabel(kind).toLowerCase() === value.toLowerCase(),
+                );
+                const kind = match ?? slug;
+                if (kind && !entry.variants.includes(kind)) actions.addPrinting(entry.card.key, kind);
                 setCustom("");
               }}
             >
               <input
                 value={custom}
                 onChange={(event) => setCustom(event.target.value)}
-                placeholder="Add a printing, e.g. Prerelease"
+                placeholder="Custom printing name"
               />
               <button type="submit" disabled={!custom.trim()}>
                 Add

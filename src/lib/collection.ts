@@ -68,7 +68,7 @@ export function createStore(catalog?: Catalog): Store {
     });
   });
   return {
-    version: 3,
+    version: 4,
     settings: { ...DEFAULT_SETTINGS },
     collection: {},
     wants: {},
@@ -86,7 +86,8 @@ function migrate(raw: Partial<Store>): Store {
   const legacyTrainer = version < 2;
   const legacySpecies = version < 3;
   return {
-    version: 3,
+    // Version 4 is set after the printing list migration, once the catalog is loaded.
+    version: version >= 4 ? 4 : 3,
     settings: { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) },
     collection: raw.collection ?? {},
     wants: raw.wants ?? {},

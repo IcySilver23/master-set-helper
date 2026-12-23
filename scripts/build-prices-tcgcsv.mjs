@@ -4,26 +4,13 @@
 //      npm run prices:csv -- all          (every set again, for a fresh date)
 //      npm run prices:csv -- me6 me55     (only these sets)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { priceKind, specialPrinting } from "./printing-kinds.mjs";
 
 const API = "https://tcgcsv.com/tcgplayer/3";
 const OUT = "public/data/prices";
 // A small file per set with just the TCGplayer product number of each card.
 const LINKS = "public/data/links";
 const WAIT = 250;
-
-// TCGplayer's name for a printing, in this app's words.
-const KIND = {
-  normal: "normal",
-  unlimited: "normal",
-  holofoil: "holofoil",
-  "unlimited holofoil": "holofoil",
-  foil: "holofoil",
-  "reverse holofoil": "reverse",
-  reverse: "reverse",
-  "1st edition": "firstEdition",
-  "1st edition holofoil": "firstEdition",
-  "1st edition normal": "firstEdition",
-};
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const cents = (value) => Math.round(value * 100) / 100;
@@ -44,6 +31,8 @@ const plain = (name) => String(name ?? "").replace(/^[A-Z0-9]{1,6}:\s*/, "");
 // The number without its letter suffix ("111a" gives "111"). A number that
 // has no digit keeps its letters ("R" is the card number here).
 const baseOf = (number) => (/[0-9]/.test(number) ? number.replace(/[a-z]+$/i, "") : number);
+// Promo numbers such as "SWSH006" and "SWSH6" must meet under the same key.
+const normNumber = (value) => String(value ?? "").trim().replace(/^([A-Za-z]*?)0+(?=\d)/, "$1");
 
 // A few names differ by one letter between the two sources.
 const SPOKEN = { impostor: "imposter" };
@@ -120,9 +109,10 @@ const PRODUCT_OVERRIDE = {
 // championship promos in their own groups. A product there can only take a
 // card of this set with the same number and name, and the same set size when
 // the product number carries one ("098a/122").
-const EXTRA_GROUPS = [1938, 1539];
-// The SVP promos 105 to 113 came in the Battle Academy 2024 decks.
-const EXTRA_FOR_SET = { svp: [23520] };
+const EXTRA_GROUPS = [1938, 1539, 1840, 2289];
+// The SVP promos 105 to 113 came in the Battle Academy 2024 decks. Base Set
+// (Shadowless) is its own TCGplayer group.
+const EXTRA_FOR_SET = { svp: [23520], base1: [1663] };
 
 async function productDetails(id) {
   try {
@@ -329,7 +319,7 @@ for (const set of needs) {
   const cardsByBase = new Map();
   for (const key of known.get(set.id) ?? []) {
     const number = key.slice(set.id.length + 1);
-    const base = baseOf(number);
+    const base = baseOf(normNumber(number));
     const list = cardsByBase.get(base) ?? [];
     list.push({ key, number, name: rawNameByKey.get(key) ?? "" });
     cardsByBase.set(base, list);
@@ -344,12 +334,7 @@ for (const set of needs) {
   for (const product of products) {
     const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
     if (!raw) continue;
-    const base = baseOf(
-      String(raw)
-        .split("/")[0]
-        .trim()
-        .replace(/^([A-Za-z]*?)0+(?=\d)/, "$1"),
-    );
+    const base = baseOf(normNumber(String(raw).split("/")[0]));
     productsPerBase.set(base, (productsPerBase.get(base) ?? 0) + 1);
   }
 
@@ -359,12 +344,18 @@ for (const set of needs) {
   // the price is then the cheapest of them.
   const fromExtra = new Set();
   const numberByProduct = new Map();
-  // The regular copy of a card comes first, so a Pokemon Center Exclusive
-  // product cannot take its link or price when TCGplayer lists that one first.
+  // A plain copy of the card comes first, then a special printing, then a
+  // staff copy, then a Pokemon Center Exclusive copy. The link never points
+  // at a staff or store-only page when the regular printing is present.
   const centerExclusive = /pok[eé]mon\s+center\s+exclusive/i;
-  const ordered = products
-    .slice()
-    .sort((a, b) => Number(centerExclusive.test(a.name ?? "")) - Number(centerExclusive.test(b.name ?? "")));
+  const linkRank = (product) => {
+    const name = String(product.name ?? "");
+    let rank = specialPrinting(name) ? 10 : 0;
+    if (/staff/i.test(name)) rank += 50;
+    if (centerExclusive.test(name)) rank += 500;
+    return rank;
+  };
+  const ordered = products.slice().sort((a, b) => linkRank(a) - linkRank(b));
   for (const product of ordered) {
     const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
     if (!raw) continue;
@@ -376,10 +367,7 @@ for (const set of needs) {
     }
     // TCGplayer pads numbers after a letter ("H09/32" for "H9") and keeps
     // the print run after a slash ("RC5/RC32" for "RC5").
-    const number = String(raw)
-      .split("/")[0]
-      .trim()
-      .replace(/^([A-Za-z]*?)0+(?=\d)/, "$1");
+    const number = normNumber(String(raw).split("/")[0]);
     const base = baseOf(number);
     const typed = /[0-9]/.test(number) && /[a-z]+$/i.test(number);
     // A lettered product number may only take a card with the same letter, or
@@ -410,16 +398,84 @@ for (const set of needs) {
   const pinned = Object.entries(PRODUCT_OVERRIDE).filter(([key]) => known.get(set.id)?.has(key));
   for (const [key, id] of pinned) links[key] = id;
 
-  const rows = {};
+  // Every product that can hold one of this set's cards, not only the first
+  // one per card. This lets each printing keep its own market price: a Cosmos
+  // Holo, a staff stamp and a Pokemon Center copy can all sit beside the base
+  // card.
+  const productById = new Map(products.map((product) => [product.productId, product]));
+  const pricesByProduct = new Map();
   for (const price of prices) {
-    const cardKey = numberByProduct.get(price.productId)?.key;
-    if (!cardKey) continue;
-    const kind = KIND[String(price.subTypeName ?? "").toLowerCase()];
-    if (!kind) continue;
-    const value = price.marketPrice ?? price.midPrice;
-    if (typeof value !== "number" || value <= 0) continue;
+    const list = pricesByProduct.get(price.productId) ?? [];
+    list.push(price);
+    pricesByProduct.set(price.productId, list);
+  }
+  const allCards = [...(known.get(set.id) ?? [])].map((key) => {
+    const number = key.slice(set.id.length + 1);
+    return { key, number, name: rawNameByKey.get(key) ?? "" };
+  });
+  const cardsByNumberBase = new Map();
+  for (const card of allCards) {
+    const base = baseOf(normNumber(card.number));
+    const list = cardsByNumberBase.get(base) ?? [];
+    list.push(card);
+    cardsByNumberBase.set(base, list);
+  }
+  for (const list of cardsByNumberBase.values()) {
+    list.sort((a, b) => a.number.length - b.number.length || a.number.localeCompare(b.number));
+  }
+
+  function cardForProduct(product) {
+    const raw = (product.extendedData ?? []).find((entry) => entry.name === "Number")?.value;
+    if (!raw) return null;
+    const extra = extraIds.has(product.productId);
+    if (extra) {
+      const side = String(raw).split("/")[1]?.trim() ?? "";
+      const size = /^[A-Za-z]*\d+$/.test(side) ? Number(side.replace(/\D/g, "")) : 0;
+      if (size && size !== set.printed && size !== set.total) return null;
+    }
+    const number = normNumber(String(raw).split("/")[0]);
+    const candidates = cardsByNumberBase.get(baseOf(number)) ?? [];
+    if (!candidates.length) return null;
+    const wanted = tidy(product.name);
+    const named = candidates.filter(
+      (card) => (card.name && wanted.includes(tidy(card.name))) || sameName(product.name, card.name),
+    );
+    const exact = named.find((card) => normNumber(card.number).toLowerCase() === number.toLowerCase());
+    return exact ?? named[0] ?? (!extra && candidates.length === 1 ? candidates[0] : null);
+  }
+
+  const rows = {};
+  const addPrice = (cardKey, kind, value) => {
+    if (!kind || typeof value !== "number" || value <= 0) return;
     if (!rows[cardKey]) rows[cardKey] = {};
-    if (rows[cardKey][kind] === undefined || value < rows[cardKey][kind]) rows[cardKey][kind] = cents(value);
+    const price = cents(value);
+    if (rows[cardKey][kind] === undefined || price < rows[cardKey][kind]) rows[cardKey][kind] = price;
+  };
+  const shadowlessKind = (subTypeName) => {
+    const name = String(subTypeName ?? "").trim().toLowerCase();
+    if (name.startsWith("1st edition")) return "firstEdition";
+    if (name === "normal" || name.startsWith("unlimited")) return "shadowless";
+    return null;
+  };
+  for (const product of products) {
+    const card = cardForProduct(product);
+    if (!card) continue;
+    for (const price of pricesByProduct.get(product.productId) ?? []) {
+      const value = price.marketPrice ?? price.midPrice;
+      const kind =
+        product.groupId === 1663
+          ? shadowlessKind(price.subTypeName)
+          : priceKind(product.name, price.subTypeName);
+      addPrice(card.key, kind, value);
+    }
+  }
+  for (const [key, id] of pinned) {
+    const product = productById.get(id);
+    if (!product) continue;
+    for (const price of pricesByProduct.get(id) ?? []) {
+      const value = price.marketPrice ?? price.midPrice;
+      addPrice(key, priceKind(product.name, price.subTypeName), value);
+    }
   }
 
   // A card whose TCGplayer page has a market price but no row in TCGCSV still

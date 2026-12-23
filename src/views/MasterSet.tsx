@@ -71,6 +71,13 @@ export function MasterSet({
 
   const entries = useMemo(() => listCards(catalog, list, store), [catalog, list, store.overrides]);
   const stats = useMemo(() => computeStats(entries, store), [entries, store]);
+  // Every printing kind in this list, even when switched off. The toggle list
+  // uses this, so a kind can always be switched back on.
+  const allEntries = useMemo(() => {
+    const probe: MasterList = { ...list, config: { ...list.config, variants: {}, split: false } };
+    return listCards(catalog, probe, store);
+  }, [catalog, list, store.overrides]);
+  const allStats = useMemo(() => computeStats(allEntries, store), [allEntries, store]);
 
   // Prices arrive per set. Every list shows prices, so a list that spans sets
   // reads the price file of each set it holds and joins them into one book.
@@ -361,9 +368,9 @@ export function MasterSet({
 
   const variantKinds = useMemo(() => {
     const kinds = new Set(["normal", "holofoil", "reverse", "firstEdition"]);
-    stats.variants.forEach((variant) => kinds.add(variant.kind));
+    allStats.variants.forEach((variant) => kinds.add(variant.kind));
     return [...kinds];
-  }, [stats.variants]);
+  }, [allStats.variants]);
 
   const track = () => {
     const next: MasterList = {
@@ -592,7 +599,7 @@ export function MasterSet({
               <h4>Printings counted</h4>
               <div className="toggles">
                 {variantKinds.map((kind) => {
-                  const count = stats.variants.find((variant) => variant.kind === kind);
+                  const count = allStats.variants.find((variant) => variant.kind === kind);
                   const on = list.config.variants[kind] !== false;
                   return (
                     <button
@@ -607,7 +614,7 @@ export function MasterSet({
                           }),
                         );
                       }}
-                      disabled={!count && !on}
+                      disabled={!tracked}
                     >
                       <span className={`switch${on ? " on" : ""}`} />
                       <span>{variantLabel(kind)}</span>

@@ -31,6 +31,8 @@ export interface Card {
   artists: string[];
   /** True when the card has a reverse holo printing. Missing when the data file is not loaded. */
   reverse?: boolean;
+  /** Every printing kind TCGplayer lists for this card. Missing when the card has no data. */
+  printings?: string[];
 }
 
 export interface SpeciesEntry {

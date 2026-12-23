@@ -7,9 +7,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "data": "node scripts/build-catalog.mjs && node scripts/build-reverse.mjs",
+    "data": "node scripts/build-catalog.mjs && node scripts/build-reverse.mjs && node scripts/build-printings.mjs",
     "cameos": "node scripts/fetch-cameos.mjs && node scripts/build-cameo-data.mjs && node scripts/build-catalog.mjs",
     "reverse": "node scripts/build-reverse.mjs",
+    "printings": "node scripts/build-printings.mjs",
     "prices:csv": "node scripts/build-prices-tcgcsv.mjs",
     "images": "node scripts/check-images.mjs"
   },

@@ -6,7 +6,7 @@ import type { CardActions } from "./lib/actions";
 import { logPageView } from "./lib/analytics";
 import { accentStyle, Icon, Modal, type IconName } from "./components/ui";
 import { useAccount, useShelves } from "./lib/account";
-import { loadCatalog } from "./lib/catalog";
+import { loadCatalog, migrateStorePrintings } from "./lib/catalog";
 import { routeMeta, usePageMeta } from "./lib/meta";
 import {
   addPrinting,
@@ -218,6 +218,13 @@ export default function App() {
     pendingLocalRef.current = true;
     setStore((state) => fn(state));
   }, []);
+
+  // Move old guessed printing ticks to the real TCGplayer printing slots once,
+  // after the printing list is loaded.
+  useEffect(() => {
+    if (!catalog || store.version >= 4) return;
+    updateStore((state) => (state.version >= 4 ? state : migrateStorePrintings(state, catalog)));
+  }, [catalog, store.version, updateStore]);
 
   const actions = useMemo<CardActions>(
     () => ({

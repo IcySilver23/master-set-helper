@@ -68,6 +68,12 @@ interface RawReverse {
   sets?: Record<string, string[]>;
 }
 
+interface RawPrintings {
+  updated?: string;
+  labels?: Record<string, string>;
+  cards?: Record<string, string[]>;
+}
+
 export function loadCatalog(): Promise<Catalog> {
   if (!pending) {
     const controller = new AbortController();
@@ -84,8 +90,14 @@ export function loadCatalog(): Promise<Catalog> {
     })
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null);
-    pending = Promise.all([cards, reverse])
-      .then(([raw, list]) => build(raw, list))
+    const printings: Promise<RawPrintings | null> = fetch(`${BASE_URL}data/printings.json`, {
+      cache: "no-cache",
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null);
+    pending = Promise.all([cards, reverse, printings])
+      .then(([raw, list, kinds]) => build(raw, list, kinds))
       .catch((cause: unknown) => {
         // Let the Retry button try again instead of keeping the failed request.
         pending = null;
@@ -134,7 +146,9 @@ function splitArtists(credit: string): string[] {
   return [...new Set(parts.length ? parts : [clean])];
 }
 
-function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
+function build(raw: RawCatalog, reverse?: RawReverse | null, printings?: RawPrintings | null): Catalog {
+  registerPrintingLabels(printings?.labels);
+  const printingsByKey = printings?.cards ?? {};
   const sets = [...raw.sets].sort((a, b) => Number(b.released.slice(0, 4)) - Number(a.released.slice(0, 4)));
   const setByIndex = new Map<number, SetInfo>();
   raw.sets.forEach((set) => setByIndex.set(set.index, set));
@@ -159,6 +173,7 @@ function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
     const [setIndex, number, name, supertype, subtypes, rarity, types, dex, imageBase, artist] = row;
     const set = setByIndex.get(setIndex);
     if (!set) return;
+    const kinds = printingsByKey[`${set.id}-${number}`];
     const card: Card = {
       key: `${set.id}-${number}`,
       setIndex,
@@ -175,6 +190,7 @@ function build(raw: RawCatalog, reverse?: RawReverse | null): Catalog {
       artist: artist ? artist.replace(/\s+/g, " ").trim() : undefined,
       artists: artist ? splitArtists(artist) : [],
       reverse: reverseKeys ? reverseKeys.has(`${set.id}-${number}`) : undefined,
+      printings: Array.isArray(kinds) && kinds.length ? kinds : undefined,
     };
     cards.push(card);
     byKey.set(card.key, card);
@@ -247,9 +263,34 @@ export const VARIANT_LABELS: Record<string, string> = {
   promo: "Promo",
 };
 
+let printingKinds: string[] = ["normal", "holofoil", "reverse", "firstEdition", "stamp"];
+
+function registerPrintingLabels(labels?: Record<string, string> | null) {
+  if (!labels) return;
+  for (const [kind, label] of Object.entries(labels)) {
+    if (typeof label === "string" && label) VARIANT_LABELS[kind] = label;
+  }
+  printingKinds = [...new Set([...printingKinds, ...Object.keys(labels)])].filter((kind) => kind !== "promo");
+}
+
+/** Every printing kind known to the data, sorted by its label. */
+export function printingKindOptions(): string[] {
+  return [...printingKinds].sort((a, b) => variantLabel(a).localeCompare(variantLabel(b)));
+}
+
 export function variantLabel(kind: string): string {
   if (VARIANT_LABELS[kind]) return VARIANT_LABELS[kind];
-  return kind.charAt(0).toUpperCase() + kind.slice(1).replace(/([A-Z])/g, " $1");
+  if (!kind) return "";
+  const spaced = /[-_\s]/.test(kind);
+  const label = spaced
+    ? kind
+        .split(/[-_\s]+/)
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ")
+    : kind.charAt(0).toUpperCase() + kind.slice(1).replace(/([A-Z])/g, " $1");
+  if (!spaced && /Ball$/.test(kind) && !/Reverse Holo$/.test(label)) return `${label} Reverse Holo`;
+  return label || kind;
 }
 
 export const ACCENTS: Record<string, { label: string; a: string; b: string }> = {
@@ -284,6 +325,7 @@ export const TYPE_COLORS: Record<string, string> = {
 const NO_FIRST_EDITION = new Set(["base4", "base6"]);
 const FIRST_EDITION_SERIES = new Set(["Base", "Gym", "Neo"]);
 const PROMO_SET = /promo|promotional|league|prerelease|mcdonald/i;
+const PROMO_IDS = /^(smp|svp|swshp|xyp|bwp|dpp|hsp|np|basep|bp|mep)$/;
 const ULTRA_RARITY =
   /ultra|secret|rainbow|illustration|hyper|double rare|shiny|ace spec|rare ace|vmax|vstar|v union|tag team|gx\b|\bex\b|prime|legend|break|prism|radiant|amazing|classic collection|black white rare|futuristic|mega_attack|pikachu rare/i;
 
@@ -308,15 +350,34 @@ export function isHoloRarity(rarity: string): boolean {
 }
 
 export function hasFirstEdition(set: SetInfo): boolean {
-  return FIRST_EDITION_SERIES.has(set.series) && !NO_FIRST_EDITION.has(set.id);
+  return (
+    FIRST_EDITION_SERIES.has(set.series) &&
+    !NO_FIRST_EDITION.has(set.id) &&
+    !isPromoSet(set) &&
+    !PROMO_IDS.test(set.id)
+  );
 }
 
 function isUltra(rarity: string): boolean {
   return ULTRA_RARITY.test(rarity) || rarity === "Rare Secret";
 }
 
+/** The old guessed printings, before the TCGplayer printing list was added. */
+function legacyBaseVariants(card: Card, set: SetInfo): string[] {
+  const out: string[] = [isHoloRarity(card.rarity) ? "holofoil" : "normal"];
+  if (card.reverse === true) {
+    out.push("reverse");
+  } else if (card.reverse === undefined && hasReverse(set)) {
+    const year = Number(set.released.slice(0, 4));
+    if (!isUltra(card.rarity) && (year < 2011 || !isHoloRarity(card.rarity))) out.push("reverse");
+  }
+  if (FIRST_EDITION_SERIES.has(set.series) && !NO_FIRST_EDITION.has(set.id)) out.push("firstEdition");
+  return out;
+}
+
 /** The printing slots a card is likely to have in a master set. */
 export function baseVariants(card: Card, set: SetInfo): string[] {
+  if (card.printings?.length) return [...card.printings];
   const out: string[] = [isHoloRarity(card.rarity) ? "holofoil" : "normal"];
   if (card.reverse === true) {
     out.push("reverse");
@@ -327,6 +388,97 @@ export function baseVariants(card: Card, set: SetInfo): string[] {
   }
   if (hasFirstEdition(set)) out.push("firstEdition");
   return out;
+}
+
+const BASIC_PRINTING_KINDS = ["normal", "holofoil", "nonHolo", "reverse", "firstEdition"];
+const REVERSE_PATTERN_KINDS = new Set([
+  "pokeBall",
+  "masterBall",
+  "energyPattern",
+  "friendBall",
+  "loveBall",
+  "quickBall",
+  "duskBall",
+  "anniversaryReverse",
+]);
+
+/** Pick the closest new printing for an owned printing that the data dropped. */
+function pickMigratedVariant(from: string, variants: string[]): string | null {
+  if (variants.includes(from)) return from;
+  const basic = variants.find((kind) => BASIC_PRINTING_KINDS.includes(kind));
+  const prefer = (order: string[]) => order.find((kind) => variants.includes(kind));
+  if (from === "normal") {
+    return prefer(["normal", "holofoil", "nonHolo", "reverse", "firstEdition"]) ?? variants[0] ?? null;
+  }
+  if (from === "holofoil") {
+    return prefer(["holofoil", "normal", "nonHolo", "reverse", "firstEdition"]) ?? variants[0] ?? null;
+  }
+  if (from === "reverse") {
+    return (
+      prefer(["reverse"]) ??
+      variants.find((kind) => REVERSE_PATTERN_KINDS.has(kind)) ??
+      prefer(["holofoil", "normal", "nonHolo"]) ??
+      basic ??
+      variants[0] ??
+      null
+    );
+  }
+  if (from === "firstEdition") {
+    return prefer(["firstEdition", "holofoil", "normal", "nonHolo"]) ?? basic ?? variants[0] ?? null;
+  }
+  return basic ?? variants[0] ?? null;
+}
+
+/**
+ * Move owned and wanted old guessed printings to the closest printing from
+ * TCGplayer, so a collection keeps its progress after the printing update.
+ * Cards with hand-added or hidden printings keep their own setup.
+ */
+export function migrateStorePrintings(store: Store, catalog: Catalog): Store {
+  // Without printing data every card would look unchanged. Keep the old
+  // version so the migration runs again when the file loads.
+  if (!catalog.cards.some((card) => card.printings?.length)) return store;
+  const collection = { ...store.collection };
+  const wants = { ...store.wants };
+  const keys = new Set([...Object.keys(collection), ...Object.keys(wants)]);
+  for (const key of keys) {
+    if (store.overrides[key]) continue;
+    const card = catalog.byKey.get(key);
+    if (!card?.printings?.length) continue;
+    const set = catalog.setById.get(card.setId);
+    if (!set) continue;
+    const newBase = baseVariants(card, set);
+    const oldOnly = new Set(legacyBaseVariants(card, set).filter((kind) => !newBase.includes(kind)));
+    if (!oldOnly.size) continue;
+
+    const ownRow = collection[key];
+    let nextOwn = ownRow;
+    if (ownRow && Object.keys(ownRow).some((kind) => oldOnly.has(kind))) {
+      const moved: Record<string, number> = {};
+      for (const [kind, qty] of Object.entries(ownRow)) {
+        const target = oldOnly.has(kind) ? pickMigratedVariant(kind, newBase) : kind;
+        const into = target ?? kind;
+        moved[into] = Math.max(moved[into] ?? 0, qty);
+      }
+      if (Object.keys(moved).length) collection[key] = moved;
+      else delete collection[key];
+      nextOwn = moved;
+    }
+
+    const list = wants[key];
+    if (list?.some((kind) => oldOnly.has(kind))) {
+      const owned = nextOwn ?? {};
+      const next: string[] = [];
+      for (const kind of list) {
+        const target = oldOnly.has(kind) ? pickMigratedVariant(kind, newBase) : kind;
+        const into = target ?? kind;
+        if (!next.includes(into) && !((owned[into] ?? 0) > 0)) next.push(into);
+      }
+      if (next.length) wants[key] = next;
+      else delete wants[key];
+    }
+  }
+  return { ...store, version: Math.max(store.version, 4), collection, wants };
 }
 
 export function variantsFor(
