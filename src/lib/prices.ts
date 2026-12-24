@@ -107,18 +107,25 @@ export function loadSoldPrices(): Promise<SoldPrices | null> {
 }
 
 /**
- * The market price of one printing, or null when no source has one. When the
- * source has no price for this printing kind, the price of the card's cheapest
- * printing is used. Many promo and older cards are always holo, so a card with
- * one price still shows it on every printing slot. A kind saved as 0 is known
- * to have no market price and keeps a null price.
+ * The market price of one printing, or null when no source has one. A kind
+ * saved as 0 is known to have no market price and keeps a null price. When
+ * cardVariants is given and the price row has a price for any real printing of
+ * the card, a printing with no key of its own stays null and never shows
+ * another printing's price. Rows with no key that matches a real printing are
+ * older single-price rows; those keep the card's cheapest price for each slot.
  */
-export function printingPrice(prices: SetPrices | null, cardKey: string, variant: string): number | null {
+export function printingPrice(
+  prices: SetPrices | null,
+  cardKey: string,
+  variant: string,
+  cardVariants?: string[],
+): number | null {
   const row = prices?.prices[cardKey];
   if (!row) return null;
   if (hasOwn(row, variant)) {
     return row[variant] > 0 ? row[variant] : null;
   }
+  if (cardVariants?.some((kind) => hasOwn(row, kind))) return null;
   return cardPrice(prices, cardKey);
 }
 
@@ -154,7 +161,10 @@ export interface FinishCost {
  * price is used and counted in sold. When the source lists fewer priced
  * printings than the app shows, each price is added once: a card the source
  * lists as holo only is charged once for its Normal and Reverse Holo slots, not
- * twice. A price per card is never counted twice.
+ * twice. A price per card is never counted twice. When cardVariants is given
+ * and the row has a price for a real printing of the card, a missing printing
+ * key stays unpriced (or uses its recorded sold price) and never takes a spare
+ * printing's price.
  */
 export function finishCost(
   prices: SetPrices | null,
@@ -162,6 +172,7 @@ export function finishCost(
   variants: string[],
   owned: Record<string, number> | null | undefined,
   sold: SoldPrices | null = null,
+  cardVariants?: string[],
 ): FinishCost {
   const out: FinishCost = { missing: 0, priced: 0, unpriced: 0, sold: 0 };
   const missing = variants.filter((variant) => (owned?.[variant] ?? 0) <= 0);
@@ -171,6 +182,9 @@ export function finishCost(
     out.unpriced = missing.length;
     return out;
   }
+  // A row with a key for any real printing of the card lists separate prices
+  // per printing. A slot with no key of its own must not take a spare price.
+  const perPrinting = !!cardVariants?.some((kind) => hasOwn(row, kind));
   // A kind saved as 0 is known to have no TCGplayer market price. It can take a
   // recorded sold price from another site; without one it stays unpriced and
   // never takes the price of a spare printing.
@@ -178,7 +192,17 @@ export function finishCost(
   let charged = 0;
   for (const variant of missing) {
     if (!hasOwn(row, variant)) {
-      fallback.push(variant);
+      if (perPrinting) {
+        const other = soldPrice(sold, cardKey, variant);
+        if (other) {
+          out.missing += other.price;
+          out.sold += 1;
+        } else {
+          out.unpriced += 1;
+        }
+      } else {
+        fallback.push(variant);
+      }
       continue;
     }
     const price = row[variant];
@@ -195,6 +219,10 @@ export function finishCost(
     } else {
       out.unpriced += 1;
     }
+  }
+  if (perPrinting) {
+    out.priced = missing.length - out.unpriced;
+    return out;
   }
   const kinds = Object.keys(row)
     .filter((kind) => row[kind] > 0)

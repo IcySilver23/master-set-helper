@@ -250,7 +250,13 @@ export function Pocket({
     style.removeProperty("--gy");
   };
 
-  const baseTitle = entry.cameo ? "Cameo card" : entry.split ? `${entry.card.number} · ${variantLabel(entry.variants[0])}` : null;
+  const baseTitle = entry.cameo
+    ? "Cameo card"
+    : entry.split
+      ? [`${entry.card.number} · ${variantLabel(entry.variants[0])}`, sold ? soldTitle : null]
+          .filter(Boolean)
+          .join(" · ")
+      : null;
   const dragTitle = draggable ? "Drag to move. Hold Alt and press an arrow key to move one place." : null;
 
   return (
@@ -279,7 +285,7 @@ export function Pocket({
               {money(price)}
             </span>
           ) : sold ? (
-            <span className="pocket-price pocket-price-sold" title={soldTitle}>
+            <span className="pocket-price" title={soldTitle}>
               {money(sold.price)}
               <span className="pocket-source">{sold.source} sold</span>
             </span>
@@ -350,7 +356,7 @@ function PrintingRow({
         {variantLabel(variant)}
         {qty > 0 ? <em>{qty > 1 ? `${qty} copies` : "1 copy"}</em> : null}
         {(() => {
-          const price = printingPrice(prices, entry.card.key, variant);
+          const price = printingPrice(prices, entry.card.key, variant, baseVariants(entry.card, entry.set));
           if (price != null) return <em className="printing-price">{money(price)}</em>;
           const sold = soldPrice(soldPrices, entry.card.key, variant);
           if (!sold) return null;

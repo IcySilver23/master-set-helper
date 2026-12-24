@@ -68,7 +68,7 @@ export function createStore(catalog?: Catalog): Store {
     });
   });
   return {
-    version: 5,
+    version: 6,
     settings: { ...DEFAULT_SETTINGS },
     collection: {},
     wants: {},
@@ -86,8 +86,8 @@ function migrate(raw: Partial<Store>): Store {
   const legacyTrainer = version < 2;
   const legacySpecies = version < 3;
   return {
-    // Version 5 is set after the printing list migration, once the catalog is loaded.
-    version: version >= 5 ? 5 : version >= 4 ? 4 : 3,
+    // Version 6 is set after the printing list migration, once the catalog is loaded.
+    version: version >= 6 ? 6 : version >= 5 ? 5 : version >= 4 ? 4 : 3,
     settings: { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) },
     collection: raw.collection ?? {},
     wants: raw.wants ?? {},
@@ -353,7 +353,9 @@ export function mergeStores(base: Store, extra: Store): Store {
     lists.push(list);
   }
   return {
-    version: Math.max(base.version, extra.version),
+    // Keep the lower version. When either copy is older than version 6, the
+    // merged collection still needs the printing migration after it loads.
+    version: Math.min(base.version, extra.version),
     settings: base.settings,
     collection,
     wants,

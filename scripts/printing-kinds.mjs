@@ -483,6 +483,11 @@ const RU1_HOLO = new Set(["1"]);
 const EX5_ICE = new Set(["97", "98", "99"]);
 const EX6_ICE = new Set(["114", "115", "116"]);
 const HSP_ICE = new Set(["HGSS16", "HGSS17", "HGSS24", "HGSS25"]);
+// POP Series 8 and 9 have a few Cracked Ice Holo cards mixed in with the
+// Cosmos Holo cards. Luxio 8, Chimchar 12 and Croagunk 13 in POP 8, and Rotom
+// 5 in POP 9, are Cracked Ice Holo; the other holo cards in those sets are Cosmos.
+const POP8_ICE = new Set(["8", "12", "13"]);
+const POP9_ICE = new Set(["5"]);
 const COL1_HOLO = new Set(["88", "89", "90", "91", "92", "93", "94", "95"]);
 const COL1_ICE = new Set(["34"]);
 // Meditite 55/106: TCGplayer has a Holofoil row with no market price, but the
@@ -513,6 +518,8 @@ export function eraHoloKind(set, card, kind = "holofoil") {
   if (id === "ex5") return EX5_ICE.has(number) ? "crackedIce" : "cosmos";
   if (id === "ex6") return EX6_ICE.has(number) ? "crackedIce" : "cosmos";
   if (id === "hsp") return HSP_ICE.has(number) ? "crackedIce" : "cosmos";
+  if (id === "pop8") return POP8_ICE.has(number) ? "crackedIce" : "cosmos";
+  if (id === "pop9") return POP9_ICE.has(number) ? "crackedIce" : "cosmos";
   if (id === "col1") {
     if (COL1_HOLO.has(number)) return "holofoil";
     if (COL1_ICE.has(number)) return "crackedIce";

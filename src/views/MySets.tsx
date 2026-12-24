@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ListCard, type ListCost } from "../components/ListCard";
 import { NewCustomList } from "../components/NewCustomList";
 import { Icon, Segmented } from "../components/ui";
-import { computeStats, listCards } from "../lib/catalog";
+import { baseVariants, computeStats, listCards } from "../lib/catalog";
 import { num, pct } from "../lib/format";
 import { finishCost, loadPriceBook, type SetPrices } from "../lib/prices";
 import { CREATE_CUSTOM_SET_LABEL, type ViewProps } from "../lib/props";
@@ -93,6 +93,7 @@ export function MySets({ catalog, store, updateStore }: ViewProps) {
           entry.variants,
           store.collection[entry.card.key],
           soldPrices,
+          baseVariants(entry.card, entry.set),
         );
         missing += need.missing;
         priced += need.priced;

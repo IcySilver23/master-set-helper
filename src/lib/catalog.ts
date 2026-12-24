@@ -397,11 +397,12 @@ function pickMigratedVariant(from: string, variants: string[]): string | null {
   if (from === "normal") {
     return prefer(["normal", "holofoil", "nonHolo", "reverse", "firstEdition"]) ?? variants[0] ?? null;
   }
-  if (from === "holofoil") {
+  if (from === "holofoil" || from === "cosmos" || from === "crackedIce") {
     // TCGplayer's old "Holo" slot became Cosmos Holo or Cracked Ice Holo on
-    // cards from the Cosmos era. Keep the tick on that real holo printing.
+    // cards from the Cosmos era, and a corrected pattern can move a tick
+    // between Cosmos Holo and Cracked Ice Holo. Keep it on the real holo slot.
     return (
-      prefer(["cosmos", "crackedIce", "holofoil", "normal", "nonHolo", "reverse", "firstEdition"]) ??
+      prefer([from, "cosmos", "crackedIce", "holofoil", "normal", "nonHolo", "reverse", "firstEdition"]) ??
       variants[0] ??
       null
     );
@@ -426,8 +427,8 @@ function pickMigratedVariant(from: string, variants: string[]): string | null {
  * Move owned and wanted printings that are no longer in the printing list to
  * the closest real printing, so a collection keeps its progress after the
  * printing update. This covers both the old guessed printings and renamed
- * kinds such as Holo to Cosmos Holo. Cards with hand-added or hidden printings
- * keep their own setup.
+ * kinds such as Holo to Cosmos Holo or Cosmos Holo to Cracked Ice Holo. Cards
+ * with hand-added or hidden printings keep their own setup.
  */
 export function migrateStorePrintings(store: Store, catalog: Catalog): Store {
   // Without printing data every card would look unchanged. Keep the old
@@ -475,7 +476,7 @@ export function migrateStorePrintings(store: Store, catalog: Catalog): Store {
       else delete wants[key];
     }
   }
-  return { ...store, version: Math.max(store.version, 5), collection, wants };
+  return { ...store, version: Math.max(store.version, 6), collection, wants };
 }
 
 export function variantsFor(

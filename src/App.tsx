@@ -220,10 +220,11 @@ export default function App() {
   }, []);
 
   // Move old guessed or renamed printing ticks to the real TCGplayer printing
-  // slots once, after the printing list is loaded.
+  // slots once, after the printing list is loaded. Version 6 also moves a tick
+  // from Cosmos Holo to Cracked Ice Holo when a card's pattern was corrected.
   useEffect(() => {
-    if (!catalog || store.version >= 5) return;
-    updateStore((state) => (state.version >= 5 ? state : migrateStorePrintings(state, catalog)));
+    if (!catalog || store.version >= 6) return;
+    updateStore((state) => (state.version >= 6 ? state : migrateStorePrintings(state, catalog)));
   }, [catalog, store.version, updateStore]);
 
   const actions = useMemo<CardActions>(

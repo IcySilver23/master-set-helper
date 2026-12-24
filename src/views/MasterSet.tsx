@@ -3,7 +3,7 @@ import { CardRow, CardSheet, Pocket } from "../components/Cards";
 import { CardPicker } from "../components/Picker";
 import { PublishModal } from "../components/Publish";
 import { accentStyle, Bar, Chip, Empty, Icon, Ring, SearchField, Segmented, SetLogo } from "../components/ui";
-import { ACCENTS, computeStats, eraPromoCards, listCards, supportsCameos, variantLabel } from "../lib/catalog";
+import { ACCENTS, baseVariants, computeStats, eraPromoCards, listCards, supportsCameos, variantLabel } from "../lib/catalog";
 import {
   makeId,
   moveCardKey,
@@ -71,7 +71,7 @@ function entryPrice(
     return { price: prices ? cardPrice(prices, entry.card.key) : null, sold: null };
   }
   const variant = entry.variants[0];
-  const price = prices ? printingPrice(prices, entry.card.key, variant) : null;
+  const price = prices ? printingPrice(prices, entry.card.key, variant, baseVariants(entry.card, entry.set)) : null;
   if (price != null) return { price, sold: null };
   return { price: null, sold: soldPrice(soldPrices, entry.card.key, variant) };
 }
@@ -155,8 +155,9 @@ export function MasterSet({
     let missingSlots = 0;
     for (const entry of entries) {
       const own = store.collection[entry.card.key];
-      const need = finishCost(prices, entry.card.key, entry.variants, own, soldPrices);
-      const whole = finishCost(prices, entry.card.key, entry.variants, null, soldPrices);
+      const cardVariants = baseVariants(entry.card, entry.set);
+      const need = finishCost(prices, entry.card.key, entry.variants, own, soldPrices, cardVariants);
+      const whole = finishCost(prices, entry.card.key, entry.variants, null, soldPrices, cardVariants);
       missing += need.missing;
       full += whole.missing;
       priced += need.priced;
