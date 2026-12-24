@@ -1,12 +1,400 @@
 {
   "source": "eBay sold listings",
   "prices": {
-    "sv2-71": {
-      "gymStamp": {
-        "price": 18.99,
+    "base1-10": {
+      "firstEdition": {
+        "price": 501,
         "source": "eBay",
-        "sold": "2026-09-26",
-        "note": "Ungraded Gym Promo. eBay sale 117403453672, recorded by PriceCharting. A Dec 2026 sale titled Gym Stamped at $1.25 is recorded under the base card. An active listing shows 6 sold at US $21.60."
+        "sold": "2026-12-23",
+        "note": "Ungraded. eBay sale 407451460268, recorded by PriceCharting."
+      }
+    },
+    "base1-58": {
+      "redCheeks": {
+        "price": 31,
+        "source": "eBay",
+        "sold": "2026-12-19",
+        "note": "Ungraded. eBay sale 960305542434, recorded by TCGCharts."
+      }
+    },
+    "basep-11": {
+      "stamp": {
+        "price": 639.99,
+        "source": "eBay",
+        "sold": "2026-12-09",
+        "note": "Ungraded. eBay sale 407168021066, recorded by TCGCharts."
+      }
+    },
+    "bw1-54": {
+      "crackedIce": {
+        "price": 2.25,
+        "source": "eBay",
+        "sold": "2026-11-16",
+        "note": "Ungraded. eBay sale 820346713029, recorded by TCGCharts."
+      }
+    },
+    "bw4-20": {
+      "crackedIce": {
+        "price": 300,
+        "source": "eBay",
+        "sold": "2026-12-16",
+        "note": "Ungraded. eBay sale 860237185122, recorded by TCGCharts. An earlier raw sale was $251 on 2026-11-29."
+      }
+    },
+    "bw5-12": {
+      "championshipStaff": {
+        "price": 545.37,
+        "source": "eBay",
+        "sold": "2026-12-10",
+        "note": "Ungraded. eBay sale 198858597603, recorded by TCGCharts."
+      }
+    },
+    "bw5-37": {
+      "championshipStaff": {
+        "price": 1100,
+        "source": "eBay",
+        "sold": "2026-12-13",
+        "note": "Ungraded. eBay sale 860222468526, recorded by TCGx; Last Sold lists this sale at $1,070. A newer CGC 10 sale was $2,025."
+      }
+    },
+    "bw5-48": {
+      "championshipStaff": {
+        "price": 750,
+        "source": "eBay",
+        "sold": "2026-10-01",
+        "note": "Ungraded. eBay sale 407252932769, recorded by TCGCharts."
+      }
+    },
+    "bw5-60": {
+      "championshipStaff": {
+        "price": 1749.99,
+        "source": "eBay",
+        "sold": "2026-07-26",
+        "note": "Ungraded. eBay sale 377365157758, recorded by PriceCharting."
+      }
+    },
+    "bwp-BW48": {
+      "prereleaseStaff": {
+        "price": 232.5,
+        "source": "eBay",
+        "sold": "2026-12-07",
+        "note": "Ungraded. eBay sale 366843287578, recorded by TCGCharts."
+      }
+    },
+    "dp1-3": {
+      "championship": {
+        "price": 49.99,
+        "source": "eBay",
+        "sold": "2026-12-22",
+        "note": "Ungraded. eBay sale 117578607260, recorded by TCGCharts."
+      }
+    },
+    "dp6-2": {
+      "championshipStaff": {
+        "price": 641.81,
+        "source": "eBay",
+        "sold": "2026-07-14",
+        "note": "Ungraded. eBay sale 336682171327, recorded by PriceCharting. A newer PSA 10 sale was $16,313.95 on 2026-12-17."
+      }
+    },
+    "dpp-DP25": {
+      "worlds": {
+        "price": 1500,
+        "source": "eBay",
+        "sold": "2026-05-18",
+        "note": "Ungraded. eBay sale 389808932209, recorded by PriceCharting."
+      },
+      "worldsStaff": {
+        "price": 306,
+        "source": "eBay",
+        "sold": "2025-07-07",
+        "note": "Ungraded NM. eBay sale 286674205031, recorded by PriceCharting. Newer graded sales include CGC 8.5 at $805.20 on 2026-12-14."
+      }
+    },
+    "dpp-DP48": {
+      "worlds": {
+        "price": 299,
+        "source": "eBay",
+        "sold": "2026-11-03",
+        "note": "Ungraded. eBay sale 960124511875, recorded by TCGCharts."
+      }
+    },
+    "dv1-6": {
+      "championshipStaff": {
+        "price": 196.4,
+        "source": "eBay",
+        "sold": "2026-12-02",
+        "note": "Ungraded. eBay sale 366815679474, recorded by TCGCharts."
+      }
+    },
+    "ecard2-30": {
+      "reverse": {
+        "price": 110,
+        "source": "eBay",
+        "sold": "2026-12-22",
+        "note": "Ungraded. eBay sale 227664840861, recorded by TCGCharts."
+      }
+    },
+    "ecard2-87": {
+      "reverse": {
+        "price": 130,
+        "source": "eBay",
+        "sold": "2026-12-08",
+        "note": "Ungraded. eBay sale 960212471753, recorded by TCGCharts."
+      }
+    },
+    "ecard3-10": {
+      "reverse": {
+        "price": 700,
+        "source": "eBay",
+        "sold": "2026-12-21",
+        "note": "Ungraded. eBay sale 117576166985, recorded by TCGCharts."
+      }
+    },
+    "ecard3-100": {
+      "reverse": {
+        "price": 669.99,
+        "source": "eBay",
+        "sold": "2026-12-23",
+        "note": "Ungraded. eBay sale 178473694775, recorded by TCGCharts."
+      }
+    },
+    "ecard3-105": {
+      "reverse": {
+        "price": 24.24,
+        "source": "eBay",
+        "sold": "2026-12-16",
+        "note": "Ungraded. eBay sale 227606304327, recorded by TCGCharts."
+      }
+    },
+    "ecard3-13": {
+      "reverse": {
+        "price": 310,
+        "source": "eBay",
+        "sold": "2026-12-18",
+        "note": "Ungraded. eBay sale 840179846466, recorded by TCGCharts."
+      }
+    },
+    "ecard3-148": {
+      "reverse": {
+        "price": 493.42,
+        "source": "eBay",
+        "sold": "2026-12-18",
+        "note": "Ungraded. eBay sale 287793120426, recorded by TCGCharts."
+      }
+    },
+    "ecard3-16": {
+      "reverse": {
+        "price": 101.04,
+        "source": "eBay",
+        "sold": "2026-11-27",
+        "note": "Ungraded. eBay sale 237211955286, recorded by TCGCharts."
+      }
+    },
+    "ecard3-24": {
+      "reverse": {
+        "price": 200,
+        "source": "eBay",
+        "sold": "2026-12-14",
+        "note": "Ungraded. eBay sale 920207636105, recorded by TCGCharts."
+      }
+    },
+    "ecard3-3": {
+      "reverse": {
+        "price": 182.5,
+        "source": "eBay",
+        "sold": "2026-11-25",
+        "note": "Ungraded. eBay sale 237195851153, recorded by TCGCharts."
+      }
+    },
+    "ecard3-31": {
+      "reverse": {
+        "price": 66,
+        "source": "eBay",
+        "sold": "2026-12-21",
+        "note": "Ungraded. eBay sale 257895012435, recorded by TCGCharts."
+      }
+    },
+    "ecard3-32": {
+      "reverse": {
+        "price": 642,
+        "source": "eBay",
+        "sold": "2026-12-17",
+        "note": "Ungraded. eBay sale 237240288180, recorded by TCGCharts."
+      }
+    },
+    "ecard3-5": {
+      "reverse": {
+        "price": 100,
+        "source": "eBay",
+        "sold": "2026-12-20",
+        "note": "Ungraded. eBay sale 398311502648, recorded by TCGCharts."
+      }
+    },
+    "ecard3-51": {
+      "reverse": {
+        "price": 580,
+        "source": "eBay",
+        "sold": "2026-12-14",
+        "note": "Ungraded. eBay sale 920248611571, recorded by TCGCharts."
+      }
+    },
+    "ecard3-54": {
+      "reverse": {
+        "price": 140,
+        "source": "eBay",
+        "sold": "2026-12-05",
+        "note": "Ungraded. eBay sale 147715124252, recorded by TCGCharts."
+      }
+    },
+    "ecard3-56": {
+      "reverse": {
+        "price": 50,
+        "source": "eBay",
+        "sold": "2026-12-20",
+        "note": "Ungraded. eBay sale 800893791054, recorded by TCGCharts."
+      }
+    },
+    "ecard3-60": {
+      "reverse": {
+        "price": 180,
+        "source": "eBay",
+        "sold": "2026-12-11",
+        "note": "Ungraded. eBay sale 900136169523, recorded by TCGCharts."
+      }
+    },
+    "ecard3-62": {
+      "reverse": {
+        "price": 255.49,
+        "source": "eBay",
+        "sold": "2026-12-17",
+        "note": "Ungraded. eBay sale 287790770046, recorded by TCGCharts."
+      }
+    },
+    "ecard3-75": {
+      "reverse": {
+        "price": 745.99,
+        "source": "eBay",
+        "sold": "2026-12-13",
+        "note": "Ungraded. eBay sale 138001616157, recorded by TCGCharts."
+      }
+    },
+    "ecard3-84": {
+      "reverse": {
+        "price": 898.43,
+        "source": "eBay",
+        "sold": "2026-12-13",
+        "note": "Ungraded. eBay sale 198849001801, recorded by TCGCharts."
+      }
+    },
+    "ecard3-87": {
+      "reverse": {
+        "price": 98.28,
+        "source": "eBay",
+        "sold": "2026-12-13",
+        "note": "Ungraded. eBay sale 198849034564, recorded by TCGCharts."
+      }
+    },
+    "ecard3-88": {
+      "reverse": {
+        "price": 38.33,
+        "source": "eBay",
+        "sold": "2026-12-16",
+        "note": "Ungraded. eBay sale 900158474550, recorded by TCGCharts."
+      }
+    },
+    "ecard3-92": {
+      "reverse": {
+        "price": 69.58,
+        "source": "eBay",
+        "sold": "2026-12-15",
+        "note": "Ungraded. eBay sale 407436036517, recorded by TCGCharts."
+      }
+    },
+    "ecard3-95": {
+      "reverse": {
+        "price": 57.61,
+        "source": "eBay",
+        "sold": "2026-12-15",
+        "note": "Ungraded. eBay sale 920197068124, recorded by TCGCharts."
+      }
+    },
+    "ecard3-97": {
+      "reverse": {
+        "price": 93,
+        "source": "eBay",
+        "sold": "2026-12-21",
+        "note": "Ungraded. eBay sale 128255338520, recorded by TCGCharts."
+      }
+    },
+    "ex14-14": {
+      "championshipStaff": {
+        "price": 324.99,
+        "source": "eBay",
+        "sold": "2026-01-09",
+        "note": "Ungraded LP+. eBay sale 226842749956, recorded by PriceCharting."
+      }
+    },
+    "ex14-42": {
+      "championship": {
+        "price": 41,
+        "source": "eBay",
+        "sold": "2026-11-29",
+        "note": "Ungraded. eBay sale 117536671172, recorded by TCGCharts."
+      }
+    },
+    "ex3-100": {
+      "championship": {
+        "price": 3750,
+        "source": "eBay",
+        "sold": "2026-10-19",
+        "note": "Ungraded. eBay sale 800776070248, recorded by TCGCharts."
+      }
+    },
+    "ex5-9": {
+      "championship": {
+        "price": 309.48,
+        "source": "eBay",
+        "sold": "2026-12-07",
+        "note": "Ungraded. eBay sale 880167075599, recorded by TCGCharts."
+      },
+      "championshipStaff": {
+        "price": 999.95,
+        "source": "eBay",
+        "sold": "2026-03-26",
+        "note": "Ungraded NM. eBay sale 257401001109, recorded by PriceCharting. Newer PSA 9 sold for $1,860 on 2026-10-25."
+      }
+    },
+    "hgss2-21": {
+      "leagueStaff": {
+        "price": 170,
+        "source": "eBay",
+        "sold": "2025-08-26",
+        "note": "Ungraded NM/LP. eBay sale 277342571362, recorded by PriceCharting. A newer PSA 10 sale was $4,080 on 2026-11-22."
+      }
+    },
+    "hgss2-37": {
+      "leagueStaff": {
+        "price": 281,
+        "source": "eBay",
+        "sold": "2026-08-23",
+        "note": "Ungraded. eBay sale 366581653207, recorded by PriceCharting. A PSA 8 sale was $349.99 on 2026-11-12."
+      }
+    },
+    "hgss2-7": {
+      "leagueStaff": {
+        "price": 418.88,
+        "source": "eBay",
+        "sold": "2026-11-26",
+        "note": "Ungraded. eBay sale 198574132173, recorded by TCGCharts."
+      }
+    },
+    "hgss4-3": {
+      "nonHolo": {
+        "price": 31,
+        "source": "eBay",
+        "sold": "2026-12-12",
+        "note": "Ungraded. eBay sale 820473037419, recorded by TCGCharts; title lists Non-Holo Movie Exclusive."
       }
     },
     "me3-28": {
@@ -15,6 +403,602 @@
         "source": "eBay",
         "sold": "2026-11-15",
         "note": "Sealed copy. eBay UK sold listing shows £49.56 or Best Offer; the accepted offer is not public. Converted at $1.2762 per £1 (23 Dec 2026)."
+      }
+    },
+    "mep-28": {
+      "championship": {
+        "price": 731,
+        "source": "eBay",
+        "sold": "2026-11-07",
+        "note": "Ungraded. eBay sale 800840804827, recorded by TCGCharts; title names the Asia Championship Series promo."
+      }
+    },
+    "neo3-66": {
+      "firstEdition": {
+        "price": 1150,
+        "source": "eBay",
+        "sold": "2026-12-15",
+        "note": "Ungraded. eBay sale 287796928952, recorded by TCGCharts."
+      }
+    },
+    "neo4-109": {
+      "firstEdition": {
+        "price": 1906.03,
+        "source": "eBay",
+        "sold": "2026-12-01",
+        "note": "Ungraded. eBay sale 168899002549, recorded by TCGCharts."
+      }
+    },
+    "neo4-11": {
+      "firstEdition": {
+        "price": 315,
+        "source": "eBay",
+        "sold": "2026-12-15",
+        "note": "Ungraded. eBay sale 860214102051, recorded by TCGCharts."
+      }
+    },
+    "neo4-111": {
+      "firstEdition": {
+        "price": 800,
+        "source": "eBay",
+        "sold": "2026-12-21",
+        "note": "Ungraded. eBay sale 940184816446, recorded by TCGCharts."
+      }
+    },
+    "neo4-112": {
+      "firstEdition": {
+        "price": 369.54,
+        "source": "eBay",
+        "sold": "2026-12-12",
+        "note": "Ungraded. eBay sale 820440069263, recorded by TCGCharts."
+      }
+    },
+    "neo4-113": {
+      "firstEdition": {
+        "price": 1602.26,
+        "source": "eBay",
+        "sold": "2026-12-02",
+        "note": "Ungraded. eBay sale 168899785148, recorded by TCGCharts."
+      }
+    },
+    "neo4-14": {
+      "firstEdition": {
+        "price": 479.3,
+        "source": "eBay",
+        "sold": "2026-12-12",
+        "note": "Ungraded. eBay sale 147723262839, recorded by TCGCharts."
+      }
+    },
+    "np-10": {
+      "reverse": {
+        "price": 146.9,
+        "source": "eBay",
+        "sold": "2026-12-17",
+        "note": "Ungraded. eBay sale 407422881338, recorded by TCGCharts."
+      }
+    },
+    "np-27": {
+      "worldsFinalist": {
+        "price": 14640,
+        "source": "Landry Pop",
+        "sold": "2025-08-18",
+        "note": "CGC 10. Landry Pop auction result; no newer verified sale."
+      },
+      "worldsParticipation": {
+        "price": 719.08,
+        "source": "eBay",
+        "sold": "2026-12-11",
+        "note": "Ungraded. eBay sale 398350535813, recorded by TCGCharts."
+      },
+      "worldsQuarterFinalist": {
+        "price": 4920,
+        "source": "Fanatics Collect",
+        "sold": "2026-10-25",
+        "note": "PSA 9. Fanatics Collect sale, recorded by TCGCharts."
+      },
+      "worldsSemiFinalist": {
+        "price": 12000,
+        "source": "Fanatics Collect",
+        "sold": "2026-09-11",
+        "note": "CGC 9. Fanatics Collect sale, recorded by TCGCharts."
+      },
+      "worldsStaff": {
+        "price": 5509.2,
+        "source": "ALT",
+        "sold": "2026-12-10",
+        "note": "PSA 9. ALT sale, recorded by TCGCharts. Other graded sales include Fanatics PSA 9 at $7,800 on 2026-10-25 and ALT PSA 10 at $17,400 on 2026-10-22."
+      },
+      "worldsTop16": {
+        "price": 2760,
+        "source": "Fanatics Collect",
+        "sold": "2026-05-04",
+        "note": "PSA 9. Fanatics Collect sale, recorded by TCGCharts."
+      },
+      "worldsTop32": {
+        "price": 2190,
+        "source": "Fanatics Collect",
+        "sold": "2026-10-25",
+        "note": "PSA 8. Fanatics Collect sale, recorded by TCGCharts."
+      }
+    },
+    "np-28": {
+      "worlds": {
+        "price": 1425,
+        "source": "eBay",
+        "sold": "2026-03-14",
+        "note": "Ungraded. eBay sale 287182843555, recorded by PriceCharting."
+      }
+    },
+    "np-3": {
+      "reverse": {
+        "price": 75.99,
+        "source": "eBay",
+        "sold": "2026-12-03",
+        "note": "Ungraded. eBay sale 327483677246, recorded by TCGCharts."
+      }
+    },
+    "np-36": {
+      "worldsFinalist": {
+        "price": 8083,
+        "source": "Goldin",
+        "sold": "2025-10-18",
+        "note": "CGC 8. Goldin sale, recorded by PriceCharting."
+      },
+      "worldsParticipation": {
+        "price": 730,
+        "source": "eBay",
+        "sold": "2026-10-09",
+        "note": "Ungraded. eBay sale 158357938444, recorded by TCGCharts."
+      },
+      "worldsQuarterFinalist": {
+        "price": 635,
+        "source": "eBay",
+        "sold": "2024-11-05",
+        "note": "CGC 8; title says Top 8 World Champs. eBay sale 315908531745, recorded by PriceCharting."
+      },
+      "worldsSemiFinalist": {
+        "price": 5400,
+        "source": "eBay",
+        "sold": "2026-07-02",
+        "note": "PSA 8.5. eBay sale 306992104162, recorded by PriceCharting."
+      },
+      "worldsTop16": {
+        "price": 3500,
+        "source": "eBay",
+        "sold": "2026-09-18",
+        "note": "PSA 9. eBay sale 307170822365, recorded by PriceCharting."
+      },
+      "worldsTop32": {
+        "price": 1000,
+        "source": "eBay",
+        "sold": "2026-03-07",
+        "note": "Ungraded NM. eBay sale 287185061029, recorded by PriceCharting. A newer PSA 9 sale was $3,500 on 2026-08-12."
+      }
+    },
+    "np-8": {
+      "reverse": {
+        "price": 59.99,
+        "source": "eBay",
+        "sold": "2026-12-18",
+        "note": "Ungraded; listing says MPLP and reverse holo. eBay sale 206776603553, recorded by TCGCharts."
+      }
+    },
+    "pl3-106": {
+      "championshipStaff": {
+        "price": 150,
+        "source": "eBay",
+        "sold": "2026-11-02",
+        "note": "Ungraded. eBay sale 800868345354, recorded by TCGCharts."
+      }
+    },
+    "pl3-5": {
+      "championshipStaff": {
+        "price": 499.99,
+        "source": "eBay",
+        "sold": "2026-12-18",
+        "note": "Ungraded. eBay sale 900180187726, recorded by TCGCharts."
+      }
+    },
+    "pl3-59": {
+      "championshipStaff": {
+        "price": 512,
+        "source": "eBay",
+        "sold": "2026-10-26",
+        "note": "Ungraded. eBay sale 800777275086, recorded by TCGCharts."
+      }
+    },
+    "pl3-60": {
+      "leagueStaff": {
+        "price": 1999.95,
+        "source": "eBay",
+        "sold": "2026-11-09",
+        "note": "Ungraded NM. eBay sale 267698478065, recorded by PriceCharting."
+      }
+    },
+    "sm2-124a": {
+      "reverse": {
+        "price": 1.99,
+        "source": "eBay",
+        "sold": "2026-12-13",
+        "note": "Ungraded. eBay sale 117327838930, recorded by TCGCharts."
+      }
+    },
+    "sm2-125a": {
+      "reverse": {
+        "price": 2.87,
+        "source": "eBay",
+        "sold": "2026-12-15",
+        "note": "Ungraded. eBay sale 396334101993, recorded by TCGCharts."
+      }
+    },
+    "sm2-128a": {
+      "reverse": {
+        "price": 1.89,
+        "source": "eBay",
+        "sold": "2026-12-13",
+        "note": "Ungraded. eBay sale 287796238396, recorded by TCGCharts."
+      }
+    },
+    "sm2-130a": {
+      "reverse": {
+        "price": 2.84,
+        "source": "eBay",
+        "sold": "2026-12-14",
+        "note": "Ungraded. eBay sale 187195484781, recorded by TCGCharts."
+      }
+    },
+    "sm3-116a": {
+      "reverse": {
+        "price": 1.99,
+        "source": "eBay",
+        "sold": "2026-11-23",
+        "note": "Ungraded LP. eBay sale 307266729681, recorded by TCGCharts."
+      }
+    },
+    "sm5-122a": {
+      "reverse": {
+        "price": 2.08,
+        "source": "eBay",
+        "sold": "2026-12-15",
+        "note": "Ungraded. eBay sale 206180445299, recorded by TCGCharts."
+      }
+    },
+    "sm5-125a": {
+      "championshipStaff": {
+        "price": 369.99,
+        "source": "eBay",
+        "sold": "2026-12-02",
+        "note": "Ungraded. eBay sale 287758420684, recorded by TCGCharts."
+      }
+    },
+    "sm6-112a": {
+      "reverse": {
+        "price": 1.99,
+        "source": "eBay",
+        "sold": "2026-11-22",
+        "note": "Ungraded. eBay sale 366327960912, recorded by TCGCharts."
+      }
+    },
+    "sm6-113a": {
+      "reverse": {
+        "price": 5.18,
+        "source": "eBay",
+        "sold": "2026-12-14",
+        "note": "Ungraded. eBay sale 136938292594, recorded by TCGCharts."
+      }
+    },
+    "sm7-123a": {
+      "reverse": {
+        "price": 1.99,
+        "source": "eBay",
+        "sold": "2026-12-13",
+        "note": "Ungraded. eBay sale 236872553080, recorded by TCGCharts."
+      }
+    },
+    "sm75-60a": {
+      "reverse": {
+        "price": 1.64,
+        "source": "eBay",
+        "sold": "2026-10-25",
+        "note": "Ungraded. eBay sale 256709298761, recorded by TCGCharts."
+      }
+    },
+    "sm8-172a": {
+      "reverse": {
+        "price": 2.72,
+        "source": "eBay",
+        "sold": "2026-12-18",
+        "note": "Ungraded NM. eBay sale 257122266071, recorded by TCGCharts."
+      }
+    },
+    "sm8-187a": {
+      "reverse": {
+        "price": 1.89,
+        "source": "eBay",
+        "sold": "2026-12-09",
+        "note": "Ungraded LP. eBay sale 128166651038, recorded by TCGCharts."
+      }
+    },
+    "sm8-188": {
+      "championshipStaff": {
+        "price": 441.42,
+        "source": "eBay",
+        "sold": "2026-10-19",
+        "note": "Ungraded LP. eBay sale 206637178820, recorded by Last Sold. TCGplayer product 181263 shows a $58.00 LP Reverse Holofoil sale on 2026-08-20."
+      }
+    },
+    "sm9-152a": {
+      "championshipStaff": {
+        "price": 92.75,
+        "source": "eBay",
+        "sold": "2026-12-02",
+        "note": "Ungraded. eBay sale 287632255017, recorded by TCGCharts."
+      }
+    },
+    "smp-SM148": {
+      "worldsChampion": {
+        "price": 15860,
+        "source": "Goldin",
+        "sold": "2026-12-20",
+        "note": "CGC 9. Goldin sale, recorded by TCGCharts. A PSA 10 sale was $23,363 on 2026-12-16."
+      },
+      "worldsFinalist": {
+        "price": 2961.02,
+        "source": "eBay",
+        "sold": "2026-11-05",
+        "note": "CGC 8.5. eBay sale 168818124733, recorded by TCGCharts."
+      },
+      "worldsQuarterFinalist": {
+        "price": 405.69,
+        "source": "eBay",
+        "sold": "2024-05-27",
+        "note": "PSA 9. eBay sale 204793519736, recorded by PriceCharting."
+      },
+      "worldsSemiFinalist": {
+        "price": 373,
+        "source": "eBay",
+        "sold": "2026-11-28",
+        "note": "CGC 8.5. eBay sale 800935159811, recorded by TCGCharts."
+      },
+      "worldsTop32": {
+        "price": 308,
+        "source": "eBay",
+        "sold": "2026-05-17",
+        "note": "PSA 9. eBay sale 287318178858, recorded by PriceCharting."
+      }
+    },
+    "smp-SM161": {
+      "staff": {
+        "price": 825,
+        "source": "eBay",
+        "sold": "2026-12-16",
+        "note": "Ungraded. eBay sale 860234093831, recorded by TCGCharts. Other raw sales include $2,270 on 2026-10-02 and $500 on 2026-09-26."
+      }
+    },
+    "smp-SM182": {
+      "prereleaseStaff": {
+        "price": 250,
+        "source": "eBay",
+        "sold": "2026-12-20",
+        "note": "Ungraded. eBay sale 147715902110, recorded by TCGCharts."
+      }
+    },
+    "smp-SM219": {
+      "prereleaseStaff": {
+        "price": 243.31,
+        "source": "eBay",
+        "sold": "2026-12-05",
+        "note": "Ungraded. eBay sale 237170005891, recorded by TCGCharts."
+      }
+    },
+    "smp-SM231": {
+      "worlds": {
+        "price": 272,
+        "source": "eBay",
+        "sold": "2026-10-09",
+        "note": "Ungraded. eBay sale 158357939010, recorded by TCGCharts."
+      },
+      "worldsChampion": {
+        "price": 63440,
+        "source": "Goldin",
+        "sold": "2026-12-20",
+        "note": "CGC Pristine 10. Goldin sale, recorded by TCGCharts."
+      },
+      "worldsFinalist": {
+        "price": 2999,
+        "source": "eBay",
+        "sold": "2026-12-06",
+        "note": "PSA 9. eBay sale 801014100538, recorded by TCGCharts."
+      },
+      "worldsQuarterFinalist": {
+        "price": 1835,
+        "source": "eBay",
+        "sold": "2026-07-27",
+        "note": "PSA 9. eBay sale 287468653866, recorded by PriceCharting."
+      },
+      "worldsSemiFinalist": {
+        "price": 1849.12,
+        "source": "eBay",
+        "sold": "2024-01-18",
+        "note": "PSA 10. eBay sale 225942201848, recorded by PriceCharting."
+      },
+      "worldsTop16": {
+        "price": 1200,
+        "source": "eBay",
+        "sold": "2024-04-15",
+        "note": "PSA 9. eBay sale 204580834417, recorded by PriceCharting."
+      },
+      "worldsTop32": {
+        "price": 1780,
+        "source": "eBay",
+        "sold": "2026-09-16",
+        "note": "PSA 10. eBay sale 800631463304, recorded by PriceCharting."
+      }
+    },
+    "smp-SM78": {
+      "worldsChampion": {
+        "price": 10370,
+        "source": "Goldin",
+        "sold": "2026-12-16",
+        "note": "PSA 8. Goldin sale, recorded by TCGCharts. A CGC 9 eBay sale was $7,100 on 2026-12-06."
+      },
+      "worldsFinalist": {
+        "price": 2299.99,
+        "source": "eBay",
+        "sold": "2026-08-21",
+        "note": "CGC 9. eBay sale 168155351184, recorded by PriceCharting."
+      },
+      "worldsQuarterFinalist": {
+        "price": 510,
+        "source": "eBay",
+        "sold": "2026-11-28",
+        "note": "CGC 8.5. eBay sale 366820085814, recorded by TCGCharts."
+      },
+      "worldsSemiFinalist": {
+        "price": 372,
+        "source": "Fanatics Collect",
+        "sold": "2026-12-06",
+        "note": "CGC 8. Fanatics Collect sale, recorded by TCGCharts."
+      },
+      "worldsTop16": {
+        "price": 1325,
+        "source": "eBay",
+        "sold": "2026-12-11",
+        "note": "CGC 9. eBay sale 800990299171, recorded by TCGCharts."
+      },
+      "worldsTop32": {
+        "price": 335,
+        "source": "eBay",
+        "sold": "2026-12-11",
+        "note": "CGC 8.5. eBay sale 377693740724, recorded by TCGCharts."
+      }
+    },
+    "smp-SM95": {
+      "prereleaseStaff": {
+        "price": 250,
+        "source": "eBay",
+        "sold": "2026-11-22",
+        "note": "Ungraded. eBay sale 168878365700, recorded by TCGCharts."
+      }
+    },
+    "sv2-116": {
+      "cosmos": {
+        "price": 25.56,
+        "source": "eBay",
+        "sold": "2026-12-20",
+        "note": "Ungraded. eBay sale 880090352397, recorded by TCGCharts."
+      }
+    },
+    "sv2-71": {
+      "gymStamp": {
+        "price": 18.99,
+        "source": "eBay",
+        "sold": "2026-09-26",
+        "note": "Ungraded Gym Promo. eBay sale 117403453672, recorded by PriceCharting. A Dec 2026 sale titled Gym Stamped at $1.25 is recorded under the base card. An active listing shows 6 sold at US $21.60."
+      }
+    },
+    "sv6-100": {
+      "nonHolo": {
+        "price": 10,
+        "source": "TCGplayer",
+        "sold": "2026-12-04",
+        "note": "Near Mint. TCGplayer product 693138; four sales at $10.00 on 2026-12-04, previous $2.50 on 2026-11-28."
+      }
+    },
+    "sv7-107": {
+      "nonHolo": {
+        "price": 1.99,
+        "source": "eBay",
+        "sold": "2026-12-22",
+        "note": "Ungraded. eBay sale 880229269915, recorded by TCGCharts; title names Non-Holo."
+      }
+    },
+    "sv7-96": {
+      "nonHolo": {
+        "price": 3.5,
+        "source": "TCGplayer",
+        "sold": "2026-12-11",
+        "note": "Near Mint. TCGplayer product 693137; confirmed sale row 12/11/26 at $3.50."
+      }
+    },
+    "svp-45": {
+      "worlds": {
+        "price": 305,
+        "source": "eBay",
+        "sold": "2026-10-10",
+        "note": "Ungraded LP. eBay sale 377546039625, recorded by PkmnPrices and UltraBall. TCGCharts shows an ungraded NM sale at $503.26 on 2026-09-24."
+      }
+    },
+    "swshp-SWSH068": {
+      "prereleaseStaff": {
+        "price": 649.95,
+        "source": "eBay",
+        "sold": "2026-11-29",
+        "note": "Ungraded. eBay sale 128187736291, recorded by TCGCharts."
+      }
+    },
+    "xy0-34": {
+      "reverse": {
+        "price": 29.99,
+        "source": "eBay",
+        "sold": "2026-11-25",
+        "note": "Ungraded. eBay sale 860079326583, recorded by TCGCharts."
+      }
+    },
+    "xy0-36": {
+      "reverse": {
+        "price": 3,
+        "source": "eBay",
+        "sold": "2026-12-17",
+        "note": "Ungraded. eBay sale 336929931587, recorded by TCGCharts."
+      }
+    },
+    "xy0-39": {
+      "reverse": {
+        "price": 2.36,
+        "source": "eBay",
+        "sold": "2026-11-17",
+        "note": "Ungraded. eBay sale 197480921259, recorded by TCGCharts."
+      }
+    },
+    "xy1-83": {
+      "championshipStaff": {
+        "price": 89.99,
+        "source": "eBay",
+        "sold": "2026-12-08",
+        "note": "Ungraded. eBay sale 198732433005, recorded by TCGCharts."
+      }
+    },
+    "xy1-85": {
+      "championshipStaff": {
+        "price": 85.96,
+        "source": "eBay",
+        "sold": "2026-11-15",
+        "note": "Ungraded. eBay sale 294357772609, recorded by TCGCharts."
+      }
+    },
+    "xy12-90": {
+      "championshipStaff": {
+        "price": 147,
+        "source": "TCGplayer",
+        "sold": "2026-12-14",
+        "note": "NM Reverse Holofoil. TCGplayer product 174486; sale 12/14/26, earlier $140 on 11/10/26."
+      }
+    },
+    "xy3-14": {
+      "championshipStaff": {
+        "price": 600,
+        "source": "eBay",
+        "sold": "2026-10-25",
+        "note": "Ungraded. eBay sale 147649491859, recorded by TCGCharts."
+      }
+    },
+    "xyp-XY146": {
+      "prereleaseStaff": {
+        "price": 49.95,
+        "source": "eBay",
+        "sold": "2026-12-19",
+        "note": "Ungraded. eBay sale 960303934818, recorded by TCGCharts."
       }
     }
   }
