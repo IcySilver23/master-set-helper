@@ -10,11 +10,26 @@ function ownedMap(store: Store, key: string): Record<string, number> {
   return store.collection[key] ?? {};
 }
 
+/** A date-only string such as "2026-09-26", as a local calendar day (no UTC shift). */
+function parseDay(iso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /** "2026-09-26" as "Sep 2026", for the short sold-price source tag. */
 function monthYear(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
+  const date = parseDay(iso);
+  if (!date) return iso;
   return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
+/** "2026-09-26" as "Sep 26, 2026", for the sold-price tooltip. */
+function saleDay(iso: string): string {
+  const date = parseDay(iso);
+  if (!date) return iso;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
 
@@ -297,7 +312,7 @@ function PrintingRow({
           if (price != null) return <em className="printing-price">{money(price)}</em>;
           const sold = soldPrice(soldPrices, entry.card.key, variant);
           if (!sold) return null;
-          const tip = `${sold.source} sold ${shortDate(sold.sold)}${sold.note ? ` — ${sold.note}` : ""}`;
+          const tip = `${sold.source} sold ${saleDay(sold.sold)}${sold.note ? ` — ${sold.note}` : ""}`;
           return (
             <em className="printing-price" title={tip}>
               {money(sold.price)}{" "}
