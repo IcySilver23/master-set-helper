@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent }
 import type { CardActions } from "../lib/actions";
 import { baseVariants, printingKindOptions, variantLabel } from "../lib/catalog";
 import { cx, num, pct, shortDate } from "../lib/format";
-import { money, printingPrice, soldPrice, tcgplayerSearch, type SetPrices, type SoldPrices } from "../lib/prices";
+import { money, printingPrice, soldPrice, tcgplayerSearch, type SetPrices, type SoldPrices, type SoldPrice } from "../lib/prices";
 import type { ResolvedCard, Store } from "../lib/types";
 import { CardArt, Chip, Icon, Modal, Ring } from "./ui";
 
@@ -74,6 +74,7 @@ export function CardRow({
   onToggleVariant,
   onToggleWant,
   price,
+  sold = null,
   url,
 }: {
   entry: ResolvedCard;
@@ -82,6 +83,7 @@ export function CardRow({
   onToggleVariant: (variant: string) => void;
   onToggleWant: (variants: string[], wanted: boolean) => void;
   price?: number | null;
+  sold?: SoldPrice | null;
   url?: string;
 }) {
   const own = ownedMap(store, entry.card.key);
@@ -113,7 +115,32 @@ export function CardRow({
               <>
                 <span className="dot-sep" />
                 <span className="row-cost">
-                  <span className="row-price">from {money(price)}</span>
+                  <span
+                    className="row-price"
+                    title={
+                      entry.split
+                        ? `Market price of the ${variantLabel(entry.variants[0])} printing`
+                        : "Market price of the cheapest printing"
+                    }
+                  >
+                    {entry.split ? money(price) : `from ${money(price)}`}
+                  </span>
+                  {entry.cameo ? <span className="row-cameo">Cameo</span> : null}
+                </span>
+              </>
+            ) : sold ? (
+              <>
+                <span className="dot-sep" />
+                <span className="row-cost">
+                  <span
+                    className="row-price"
+                    title={`${sold.source} sold ${saleDay(sold.sold)}${sold.note ? ` — ${sold.note}` : ""}`}
+                  >
+                    {money(sold.price)}{" "}
+                    <span className="printing-source">
+                      {sold.source} sold {monthYear(sold.sold)}
+                    </span>
+                  </span>
                   {entry.cameo ? <span className="row-cameo">Cameo</span> : null}
                 </span>
               </>
@@ -169,6 +196,7 @@ export function Pocket({
   store,
   onOpen,
   price,
+  sold = null,
   url,
   binderKey,
   draggable = false,
@@ -181,6 +209,7 @@ export function Pocket({
   store: Store;
   onOpen: () => void;
   price?: number | null;
+  sold?: SoldPrice | null;
   url?: string;
   binderKey?: string;
   draggable?: boolean;
@@ -192,6 +221,13 @@ export function Pocket({
   const own = ownedMap(store, entry.card.key);
   const ownedAny = entry.variants.some((variant) => (own[variant] ?? 0) > 0);
   const wanted = entry.variants.some((variant) => (store.wants[entry.card.key] ?? []).includes(variant));
+  const printing = entry.split ? entry.variants[0] : null;
+  const priceTitle = printing
+    ? `Market price of the ${variantLabel(printing)} printing`
+    : "Market price of the cheapest printing";
+  const soldTitle = sold
+    ? `${sold.source} sold ${saleDay(sold.sold)}${sold.note ? ` — ${sold.note}` : ""}`
+    : "";
 
   // Tilt the card a little towards the mouse, and move the glare with it.
   const tilt = (event: PointerEvent<HTMLButtonElement>) => {
@@ -236,13 +272,19 @@ export function Pocket({
     >
       <CardArt card={entry.card} />
       <span className="pocket-glare" aria-hidden="true" />
-      {typeof price === "number" || entry.cameo ? (
+      {typeof price === "number" || sold || printing || entry.cameo ? (
         <span className="pocket-tags">
           {typeof price === "number" ? (
-            <span className="pocket-price" title="Market price of the cheapest printing">
+            <span className="pocket-price" title={priceTitle}>
               {money(price)}
             </span>
+          ) : sold ? (
+            <span className="pocket-price pocket-price-sold" title={soldTitle}>
+              {money(sold.price)}
+              <span className="pocket-source">{sold.source} sold</span>
+            </span>
           ) : null}
+          {printing ? <span className="pocket-printing">{variantLabel(printing)}</span> : null}
           {entry.cameo ? <span className="pocket-cameo">Cameo</span> : null}
         </span>
       ) : null}

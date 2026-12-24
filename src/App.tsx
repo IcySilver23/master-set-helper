@@ -219,11 +219,11 @@ export default function App() {
     setStore((state) => fn(state));
   }, []);
 
-  // Move old guessed printing ticks to the real TCGplayer printing slots once,
-  // after the printing list is loaded.
+  // Move old guessed or renamed printing ticks to the real TCGplayer printing
+  // slots once, after the printing list is loaded.
   useEffect(() => {
-    if (!catalog || store.version >= 4) return;
-    updateStore((state) => (state.version >= 4 ? state : migrateStorePrintings(state, catalog)));
+    if (!catalog || store.version >= 5) return;
+    updateStore((state) => (state.version >= 5 ? state : migrateStorePrintings(state, catalog)));
   }, [catalog, store.version, updateStore]);
 
   const actions = useMemo<CardActions>(

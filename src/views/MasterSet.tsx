@@ -21,8 +21,12 @@ import {
   loadSetPrices,
   money,
   priceDate,
+  printingPrice,
   productUrl,
+  soldPrice,
   type SetPrices,
+  type SoldPrice,
+  type SoldPrices,
 } from "../lib/prices";
 import { kindLabel, type ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
@@ -53,6 +57,23 @@ function hasWanted(entry: ResolvedCard, store: Store): boolean {
 function hasDupe(entry: ResolvedCard, store: Store): boolean {
   const own = store.collection[entry.card.key] ?? {};
   return Object.values(own).some((qty) => qty > 1);
+}
+
+// One pocket in split mode is one printing, so it shows that printing's price.
+// A recorded sale from another site shows only when TCGplayer has no price for
+// that printing. In normal mode the pocket shows the card's cheapest printing.
+function entryPrice(
+  entry: ResolvedCard,
+  prices: SetPrices | null,
+  soldPrices: SoldPrices | null,
+): { price: number | null; sold: SoldPrice | null } {
+  if (!entry.split) {
+    return { price: prices ? cardPrice(prices, entry.card.key) : null, sold: null };
+  }
+  const variant = entry.variants[0];
+  const price = prices ? printingPrice(prices, entry.card.key, variant) : null;
+  if (price != null) return { price, sold: null };
+  return { price: null, sold: soldPrice(soldPrices, entry.card.key, variant) };
 }
 
 export function MasterSet({
@@ -846,25 +867,29 @@ export function MasterSet({
             {pages[pageIndex] ? (
               <section className="binder-page" key={pageIndex}>
                 <div className="pocket-grid">
-                  {pages[pageIndex].map((entry) => (
-                    <Pocket
-                      key={entry.renderKey}
-                      entry={entry}
-                      store={store}
-                      price={prices ? cardPrice(prices, entry.card.key) : null}
-                      url={linkOf(entry)}
-                      binderKey={canDragBinder ? entry.card.key : undefined}
-                      draggable={canDragBinder}
-                      dragging={dragKey === entry.card.key}
-                      drop={drop && drop.key === entry.card.key ? (drop.after ? "after" : "before") : null}
-                      onDragStart={canDragBinder ? (event) => startDrag(event, entry.card.key) : undefined}
-                      onKeyDown={canDragBinder ? (event) => handlePocketKeyDown(entry.card.key, event) : undefined}
-                      onOpen={() => {
-                        if (!allowClick()) return;
-                        setOpenKey(entry.renderKey);
-                      }}
-                    />
-                  ))}
+                  {pages[pageIndex].map((entry) => {
+                    const { price, sold } = entryPrice(entry, prices, soldPrices);
+                    return (
+                      <Pocket
+                        key={entry.renderKey}
+                        entry={entry}
+                        store={store}
+                        price={price}
+                        sold={sold}
+                        url={linkOf(entry)}
+                        binderKey={canDragBinder ? entry.card.key : undefined}
+                        draggable={canDragBinder}
+                        dragging={dragKey === entry.card.key}
+                        drop={drop && drop.key === entry.card.key ? (drop.after ? "after" : "before") : null}
+                        onDragStart={canDragBinder ? (event) => startDrag(event, entry.card.key) : undefined}
+                        onKeyDown={canDragBinder ? (event) => handlePocketKeyDown(entry.card.key, event) : undefined}
+                        onOpen={() => {
+                          if (!allowClick()) return;
+                          setOpenKey(entry.renderKey);
+                        }}
+                      />
+                    );
+                  })}
                   {Array.from({ length: PAGE_SIZE - pages[pageIndex].length }, (_, index) => (
                     <div className="pocket-empty" key={`empty-${index}`} aria-hidden="true" />
                   ))}
@@ -884,24 +909,28 @@ export function MasterSet({
       ) : (
         <>
           <div className="checklist">
-            {visible.slice(0, limit).map((entry) => (
-              <CardRow
-                key={entry.renderKey}
-                entry={entry}
-                store={store}
-                onOpen={() => setOpenKey(entry.renderKey)}
-                price={prices ? cardPrice(prices, entry.card.key) : null}
-                url={linkOf(entry)}
-                onToggleVariant={(variant) => toggleVariant(entry.card.key, variant)}
-                onToggleWant={(variants, wanted) => {
-                  const current = store.wants[entry.card.key] ?? [];
-                  for (const variant of variants) {
-                    const isWanted = current.includes(variant);
-                    if (isWanted !== wanted) actions.toggleWant(entry.card.key, variant);
-                  }
-                }}
-              />
-            ))}
+            {visible.slice(0, limit).map((entry) => {
+              const { price, sold } = entryPrice(entry, prices, soldPrices);
+              return (
+                <CardRow
+                  key={entry.renderKey}
+                  entry={entry}
+                  store={store}
+                  onOpen={() => setOpenKey(entry.renderKey)}
+                  price={price}
+                  sold={sold}
+                  url={linkOf(entry)}
+                  onToggleVariant={(variant) => toggleVariant(entry.card.key, variant)}
+                  onToggleWant={(variants, wanted) => {
+                    const current = store.wants[entry.card.key] ?? [];
+                    for (const variant of variants) {
+                      const isWanted = current.includes(variant);
+                      if (isWanted !== wanted) actions.toggleWant(entry.card.key, variant);
+                    }
+                  }}
+                />
+              );
+            })}
           </div>
           {visible.length > limit ? (
             <div className="load-more">

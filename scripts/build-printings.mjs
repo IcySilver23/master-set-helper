@@ -10,6 +10,7 @@ import {
   PRINTING_EXTRAS,
   PRINTING_LABELS,
   SUBTYPE_KINDS,
+  eraHoloKind,
   pinnedPrintingsForSet,
   specialPrinting,
 } from "./printing-kinds.mjs";
@@ -218,7 +219,7 @@ for (const row of catalog.cards) {
   validKeys.add(key);
   rarityByKey.set(key, String(row[5] ?? ""));
   const list = cardsBySet.get(setId) ?? [];
-  list.push({ key, number: String(row[1]), name: String(row[2] ?? "") });
+  list.push({ key, number: String(row[1]), name: String(row[2] ?? ""), rarity: String(row[5] ?? "") });
   cardsBySet.set(setId, list);
 }
 
@@ -323,8 +324,10 @@ for (const set of catalog.sets) {
     continue;
   }
 
+  const setCards = cardsBySet.get(set.id) ?? [];
+  const cardByKey = new Map(setCards.map((card) => [card.key, card]));
   const cardsByBase = new Map();
-  for (const card of cardsBySet.get(set.id) ?? []) {
+  for (const card of setCards) {
     const base = baseOf(normNumber(card.number));
     const list = cardsByBase.get(base) ?? [];
     list.push(card);
@@ -348,6 +351,11 @@ for (const set of catalog.sets) {
     if (!kind) return;
     (printings[key] ??= new Set()).add(kind);
   };
+  // TCGplayer calls every standard holo "Holofoil". The era table gives the
+  // Cosmos Holo era cards their real finish, and drops rows for cards that
+  // have no holo printing.
+  const addFinish = (card, kind) =>
+    add(card.key, kind === "holofoil" ? eraHoloKind(set, card, kind) : kind);
 
   const mapped = new Set();
   const productById = new Map();
@@ -380,7 +388,7 @@ for (const set of catalog.sets) {
       // A special product can still bring the base card's shadowless status,
       // such as Pikachu (Red Cheeks) in Base Set (Shadowless).
     } else if (subtypes.size) {
-      for (const kind of subtypes) add(card.key, kind);
+      for (const kind of subtypes) addFinish(card, kind);
     } else {
       // No price row and no special mark: the usual finish guess fills it in.
       const rarity = rarityByKey.get(card.key) ?? "";
@@ -390,7 +398,7 @@ for (const set of catalog.sets) {
         /holo|rare|ultra|illustration|hyper|amazing|radiant|shiny|ace spec|vmax|vstar|v union|gx|\bex\b|prime|legend|break|prism|classic/i.test(
           rarity,
         );
-      add(card.key, base ? "holofoil" : "normal");
+      addFinish(card, base ? "holofoil" : "normal");
     }
 
     // Base Set (Shadowless) products carry both 1st Edition and Unlimited
@@ -414,7 +422,11 @@ for (const set of catalog.sets) {
     if (special) add(key, special);
     else {
       const subtypes = subtypesByProduct.get(id) ?? EMPTY;
-      for (const kind of subtypes) add(key, kind);
+      const card = cardByKey.get(key);
+      for (const kind of subtypes) {
+        if (card) addFinish(card, kind);
+        else add(key, kind);
+      }
     }
   }
 

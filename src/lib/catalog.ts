@@ -362,19 +362,6 @@ function isUltra(rarity: string): boolean {
   return ULTRA_RARITY.test(rarity) || rarity === "Rare Secret";
 }
 
-/** The old guessed printings, before the TCGplayer printing list was added. */
-function legacyBaseVariants(card: Card, set: SetInfo): string[] {
-  const out: string[] = [isHoloRarity(card.rarity) ? "holofoil" : "normal"];
-  if (card.reverse === true) {
-    out.push("reverse");
-  } else if (card.reverse === undefined && hasReverse(set)) {
-    const year = Number(set.released.slice(0, 4));
-    if (!isUltra(card.rarity) && (year < 2011 || !isHoloRarity(card.rarity))) out.push("reverse");
-  }
-  if (FIRST_EDITION_SERIES.has(set.series) && !NO_FIRST_EDITION.has(set.id)) out.push("firstEdition");
-  return out;
-}
-
 /** The printing slots a card is likely to have in a master set. */
 export function baseVariants(card: Card, set: SetInfo): string[] {
   if (card.printings?.length) return [...card.printings];
@@ -411,7 +398,13 @@ function pickMigratedVariant(from: string, variants: string[]): string | null {
     return prefer(["normal", "holofoil", "nonHolo", "reverse", "firstEdition"]) ?? variants[0] ?? null;
   }
   if (from === "holofoil") {
-    return prefer(["holofoil", "normal", "nonHolo", "reverse", "firstEdition"]) ?? variants[0] ?? null;
+    // TCGplayer's old "Holo" slot became Cosmos Holo or Cracked Ice Holo on
+    // cards from the Cosmos era. Keep the tick on that real holo printing.
+    return (
+      prefer(["cosmos", "crackedIce", "holofoil", "normal", "nonHolo", "reverse", "firstEdition"]) ??
+      variants[0] ??
+      null
+    );
   }
   if (from === "reverse") {
     return (
@@ -430,9 +423,11 @@ function pickMigratedVariant(from: string, variants: string[]): string | null {
 }
 
 /**
- * Move owned and wanted old guessed printings to the closest printing from
- * TCGplayer, so a collection keeps its progress after the printing update.
- * Cards with hand-added or hidden printings keep their own setup.
+ * Move owned and wanted printings that are no longer in the printing list to
+ * the closest real printing, so a collection keeps its progress after the
+ * printing update. This covers both the old guessed printings and renamed
+ * kinds such as Holo to Cosmos Holo. Cards with hand-added or hidden printings
+ * keep their own setup.
  */
 export function migrateStorePrintings(store: Store, catalog: Catalog): Store {
   // Without printing data every card would look unchanged. Keep the old
@@ -448,15 +443,18 @@ export function migrateStorePrintings(store: Store, catalog: Catalog): Store {
     const set = catalog.setById.get(card.setId);
     if (!set) continue;
     const newBase = baseVariants(card, set);
-    const oldOnly = new Set(legacyBaseVariants(card, set).filter((kind) => !newBase.includes(kind)));
-    if (!oldOnly.size) continue;
-
+    const stale = (kind: string) => !newBase.includes(kind);
     const ownRow = collection[key];
+    const list = wants[key];
+    const staleOwn = !!ownRow && Object.keys(ownRow).some(stale);
+    const staleWant = !!list && list.some(stale);
+    if (!staleOwn && !staleWant) continue;
+
     let nextOwn = ownRow;
-    if (ownRow && Object.keys(ownRow).some((kind) => oldOnly.has(kind))) {
+    if (ownRow && staleOwn) {
       const moved: Record<string, number> = {};
       for (const [kind, qty] of Object.entries(ownRow)) {
-        const target = oldOnly.has(kind) ? pickMigratedVariant(kind, newBase) : kind;
+        const target = stale(kind) ? pickMigratedVariant(kind, newBase) : kind;
         const into = target ?? kind;
         moved[into] = Math.max(moved[into] ?? 0, qty);
       }
@@ -465,12 +463,11 @@ export function migrateStorePrintings(store: Store, catalog: Catalog): Store {
       nextOwn = moved;
     }
 
-    const list = wants[key];
-    if (list?.some((kind) => oldOnly.has(kind))) {
+    if (list && staleWant) {
       const owned = nextOwn ?? {};
       const next: string[] = [];
       for (const kind of list) {
-        const target = oldOnly.has(kind) ? pickMigratedVariant(kind, newBase) : kind;
+        const target = stale(kind) ? pickMigratedVariant(kind, newBase) : kind;
         const into = target ?? kind;
         if (!next.includes(into) && !((owned[into] ?? 0) > 0)) next.push(into);
       }
@@ -478,7 +475,7 @@ export function migrateStorePrintings(store: Store, catalog: Catalog): Store {
       else delete wants[key];
     }
   }
-  return { ...store, version: Math.max(store.version, 4), collection, wants };
+  return { ...store, version: Math.max(store.version, 5), collection, wants };
 }
 
 export function variantsFor(

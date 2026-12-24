@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   PRINTING_EXTRAS,
+  eraHoloKind,
   pinnedPrintingsForSet,
   priceKind,
   specialPrinting,
@@ -89,6 +90,8 @@ const known = new Map();
 const nameByKey = new Map();
 // The card name as printed, for the word by word name check.
 const rawNameByKey = new Map();
+// The rarity, for the era Holo pattern table.
+const rarityByKey = new Map();
 for (const row of catalog.cards) {
   const setId = setIdOfIndex.get(row[0]);
   if (!setId) continue;
@@ -97,6 +100,7 @@ for (const row of catalog.cards) {
   known.get(setId).add(key);
   nameByKey.set(key, tidy(row[2]));
   rawNameByKey.set(key, String(row[2] ?? ""));
+  rarityByKey.set(key, String(row[5] ?? ""));
 }
 
 // Cards whose TCGplayer product sits outside their set's group, or whose group
@@ -433,8 +437,9 @@ for (const set of needs) {
   }
   const allCards = [...(known.get(set.id) ?? [])].map((key) => {
     const number = key.slice(set.id.length + 1);
-    return { key, number, name: rawNameByKey.get(key) ?? "" };
+    return { key, number, name: rawNameByKey.get(key) ?? "", rarity: rarityByKey.get(key) ?? "" };
   });
+  const cardByKey = new Map(allCards.map((card) => [card.key, card]));
   const cardsByNumberBase = new Map();
   for (const card of allCards) {
     const base = baseOf(normNumber(card.number));
@@ -484,19 +489,26 @@ for (const set of needs) {
     if (!card) continue;
     for (const price of pricesByProduct.get(product.productId) ?? []) {
       const value = price.marketPrice ?? price.midPrice;
-      const kind =
+      const rawKind =
         product.groupId === 1663
           ? shadowlessKind(price.subTypeName)
           : priceKind(product.name, price.subTypeName);
+      // The era table turns the TCGplayer "Holofoil" finish into Cosmos Holo,
+      // Cracked Ice, or null for a card with no holo printing.
+      const kind = rawKind === "holofoil" ? eraHoloKind(set, card, rawKind) : rawKind;
       addPrice(card.key, kind, value);
     }
   }
   for (const [key, id] of pinned) {
     const product = productById.get(id);
     if (!product) continue;
+    const pinnedCard = cardByKey.get(key);
     for (const price of pricesByProduct.get(id) ?? []) {
       const value = price.marketPrice ?? price.midPrice;
-      addPrice(key, priceKind(product.name, price.subTypeName), value);
+      const rawKind = priceKind(product.name, price.subTypeName);
+      const kind =
+        rawKind === "holofoil" && pinnedCard ? eraHoloKind(set, pinnedCard, rawKind) : rawKind;
+      addPrice(key, kind, value);
     }
   }
 

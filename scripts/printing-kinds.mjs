@@ -456,3 +456,67 @@ export function priceKind(productName, subTypeName) {
   if (special) return special;
   return SUBTYPE_KINDS[String(subTypeName ?? "").trim().toLowerCase()] ?? null;
 }
+
+// From Base Set (Unlimited) through Call of Legends, TCGplayer calls the
+// standard holo finish "Holofoil" even when the card has the Cosmos Holo
+// pattern. These sets used Cosmos Holo for that slot. The exceptions below
+// keep the real pattern of each card: Refractor, Sheen, Mirror, Cracked Ice,
+// Starlight, and the cards TCGplayer lists under the wrong finish.
+const COSMOS_SETS = new Set([
+  "base4", "base5", "gym1", "gym2", "neo1", "neo2", "neo3", "neo4", "base6",
+  "ecard1", "ecard2", "ecard3", "ex1", "ex2", "ex3", "np", "ex4", "tk1a", "tk1b",
+  "ex5", "ex6", "pop1", "ex7", "ex8", "ex9", "ex10", "pop2", "ex11", "ex12",
+  "tk2a", "tk2b", "pop3", "ex13", "ex14", "pop4", "ex15", "pop5", "ex16",
+  "dp1", "dpp", "dp2", "pop6", "dp3", "dp4", "pop7", "dp5", "dp6", "pop8",
+  "dp7", "pl1", "pop9", "pl2", "pl3", "pl4", "ru1", "hgss1", "hsp", "hgss2",
+  "hgss3", "hgss4", "col1",
+]);
+const KEEP_HOLO_SETS = new Set([
+  "base6", // Legendary Collection: Starlight Holofoil
+  "ex15", // Dragon Frontiers: all holo rares are Refractor
+]);
+const EX13_COSMOS = new Set(["99", "100", "101", "103", "104", "111"]);
+const EX14_HOLO = new Set(["2", "4", "6"]);
+const EX16_HOLO = new Set(["103", "104", "105", "106", "107", "108"]);
+const POP5_HOLO = new Set(["14", "15"]);
+const RU1_HOLO = new Set(["1"]);
+const EX5_ICE = new Set(["97", "98", "99"]);
+const EX6_ICE = new Set(["114", "115", "116"]);
+const HSP_ICE = new Set(["HGSS16", "HGSS17", "HGSS24", "HGSS25"]);
+const COL1_HOLO = new Set(["88", "89", "90", "91", "92", "93", "94", "95"]);
+const COL1_ICE = new Set(["34"]);
+// Meditite 55/106: TCGplayer has a Holofoil row with no market price, but the
+// card has no holo printing.
+const NO_HOLO = new Set(["ex9-55"]);
+
+/**
+ * The real printing kind of a TCGplayer "Holofoil" finish for a card in the
+ * Cosmos Holo era, or null when the card has no holo printing at all. Kinds
+ * outside that era, and kinds other than "holofoil", come back unchanged.
+ */
+export function eraHoloKind(set, card, kind = "holofoil") {
+  if (kind !== "holofoil") return kind;
+  const id = String(set?.id ?? "");
+  if (!COSMOS_SETS.has(id)) return kind;
+  const number = String(card?.number ?? "");
+  const rarity = String(card?.rarity ?? "");
+  const key = card?.key ?? `${id}-${number}`;
+  if (NO_HOLO.has(key)) return null;
+  if (KEEP_HOLO_SETS.has(id)) return "holofoil";
+  if (id === "neo4") return rarity === "Rare Shining" ? "holofoil" : "cosmos";
+  if (id === "ex11") return rarity === "Rare Holo" ? "holofoil" : "cosmos";
+  if (id === "ex13") return EX13_COSMOS.has(number) ? "cosmos" : "holofoil";
+  if (id === "ex14") return EX14_HOLO.has(number) ? "holofoil" : "cosmos";
+  if (id === "ex16") return EX16_HOLO.has(number) ? "holofoil" : "cosmos";
+  if (id === "pop5") return POP5_HOLO.has(number) ? "holofoil" : "cosmos";
+  if (id === "ru1") return RU1_HOLO.has(number) ? "holofoil" : "cosmos";
+  if (id === "ex5") return EX5_ICE.has(number) ? "crackedIce" : "cosmos";
+  if (id === "ex6") return EX6_ICE.has(number) ? "crackedIce" : "cosmos";
+  if (id === "hsp") return HSP_ICE.has(number) ? "crackedIce" : "cosmos";
+  if (id === "col1") {
+    if (COL1_HOLO.has(number)) return "holofoil";
+    if (COL1_ICE.has(number)) return "crackedIce";
+    return "cosmos";
+  }
+  return "cosmos";
+}
