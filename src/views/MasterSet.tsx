@@ -14,11 +14,21 @@ import {
   wantMissing,
 } from "../lib/collection";
 import { download, num, pct } from "../lib/format";
-import { cardPrice, finishCost, loadSetLinks, loadSetPrices, money, priceDate, productUrl, type SetPrices } from "../lib/prices";
+import {
+  cardPrice,
+  finishCost,
+  loadSetLinks,
+  loadSetPrices,
+  money,
+  priceDate,
+  productUrl,
+  type SetPrices,
+} from "../lib/prices";
 import { kindLabel, type ViewProps } from "../lib/props";
 import { href, navigate } from "../lib/router";
 import type { MasterList, ResolvedCard, Store } from "../lib/types";
 import { useBinderDrag } from "../lib/useBinderDrag";
+import { useSoldPrices } from "../lib/useSoldPrices";
 
 type Filter = "all" | "missing" | "owned" | "wanted" | "dupes";
 
@@ -83,6 +93,9 @@ export function MasterSet({
   // reads the price file of each set it holds and joins them into one book.
   // Card links come from a small file per set, so a list can read many.
   const [prices, setPrices] = useState<SetPrices | null>(null);
+  // Sold prices from other sites come from their own file, apart from the
+  // TCGplayer price files.
+  const soldPrices = useSoldPrices();
   const [linksBySet, setLinksBySet] = useState<Record<string, Record<string, number>>>({});
   const priceSets = useMemo(() => {
     const ids: string[] = [];
@@ -117,19 +130,21 @@ export function MasterSet({
     let full = 0;
     let priced = 0;
     let unpriced = 0;
+    let sold = 0;
     let missingSlots = 0;
     for (const entry of entries) {
       const own = store.collection[entry.card.key];
-      const need = finishCost(prices, entry.card.key, entry.variants, own);
-      const whole = finishCost(prices, entry.card.key, entry.variants, null);
+      const need = finishCost(prices, entry.card.key, entry.variants, own, soldPrices);
+      const whole = finishCost(prices, entry.card.key, entry.variants, null, soldPrices);
       missing += need.missing;
       full += whole.missing;
       priced += need.priced;
       unpriced += need.unpriced;
+      sold += need.sold;
       missingSlots += need.priced + need.unpriced;
     }
-    return { missing, full, priced, unpriced, missingSlots };
-  }, [prices, entries, store.collection]);
+    return { missing, full, priced, unpriced, missingSlots, sold };
+  }, [prices, soldPrices, entries, store.collection]);
 
   useEffect(() => {
     setLimit(150);
@@ -540,7 +555,12 @@ export function MasterSet({
                 {cost.unpriced ? ` · ${num(cost.unpriced)} not priced` : ""}
               </span>
             ) : null}
-            <span className="progress-note">Market price, {priceDate(prices.updated)}</span>
+            <span className="progress-note">
+              Market price, {priceDate(prices.updated)}
+              {cost && cost.sold
+                ? ` · includes ${num(cost.sold)} from ${soldPrices?.source ?? "sold listings"}`
+                : ""}
+            </span>
           </div>
         ) : null}
       </div>
@@ -902,6 +922,7 @@ export function MasterSet({
         store={store}
         actions={actions}
         prices={prices}
+        soldPrices={soldPrices}
         url={open ? linkOf(open) : null}
         onClose={() => setOpenKey(null)}
         onRemove={tracked ? removeEntry : undefined}

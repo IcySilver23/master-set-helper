@@ -59,7 +59,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.includes("/data/prices/") || url.pathname.includes("/data/links/")) {
+  if (
+    url.pathname.includes("/data/prices/") ||
+    url.pathname.includes("/data/links/") ||
+    url.pathname.endsWith("/data/sold-prices.json")
+  ) {
     event.respondWith(staleWhileRevalidate(request, DATA));
     return;
   }

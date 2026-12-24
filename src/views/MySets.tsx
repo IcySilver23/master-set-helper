@@ -7,6 +7,7 @@ import { num, pct } from "../lib/format";
 import { finishCost, loadPriceBook, type SetPrices } from "../lib/prices";
 import { CREATE_CUSTOM_SET_LABEL, type ViewProps } from "../lib/props";
 import { href } from "../lib/router";
+import { useSoldPrices } from "../lib/useSoldPrices";
 
 type Shelf = "all" | "doing" | "todo" | "done";
 
@@ -73,6 +74,9 @@ export function MySets({ catalog, store, updateStore }: ViewProps) {
     };
   }, [setIds]);
 
+  // Sold prices from other sites for printings TCGplayer does not list.
+  const soldPrices = useSoldPrices();
+
   // What each followed list still costs at market price.
   const costs = useMemo(() => {
     const out = new Map<string, ListCost>();
@@ -81,16 +85,24 @@ export function MySets({ catalog, store, updateStore }: ViewProps) {
       let missing = 0;
       let priced = 0;
       let unpriced = 0;
+      let sold = 0;
       for (const entry of item.entries) {
-        const need = finishCost(prices, entry.card.key, entry.variants, store.collection[entry.card.key]);
+        const need = finishCost(
+          prices,
+          entry.card.key,
+          entry.variants,
+          store.collection[entry.card.key],
+          soldPrices,
+        );
         missing += need.missing;
         priced += need.priced;
         unpriced += need.unpriced;
+        sold += need.sold;
       }
-      out.set(item.list.id, { missing, priced, unpriced });
+      out.set(item.list.id, { missing, priced, unpriced, sold });
     }
     return out;
-  }, [prices, mine, store.collection]);
+  }, [prices, soldPrices, mine, store.collection]);
 
   const shown = shelf === "all" ? mine : mine.filter((item) => item.state === shelf);
 

@@ -1,0 +1,21 @@
+{
+  "source": "eBay sold listings",
+  "prices": {
+    "sv2-71": {
+      "gymStamp": {
+        "price": 18.99,
+        "source": "eBay",
+        "sold": "2026-09-26",
+        "note": "Ungraded Gym Promo. eBay sale 117403453672, recorded by PriceCharting. A Dec 2026 sale titled Gym Stamped at $1.25 is recorded under the base card. An active listing shows 6 sold at US $21.60."
+      }
+    },
+    "me3-28": {
+      "asiaPromoStamp": {
+        "price": 63.25,
+        "source": "eBay",
+        "sold": "2026-11-15",
+        "note": "Sealed copy. eBay UK sold listing shows £49.56 or Best Offer; the accepted offer is not public. Converted at $1.2762 per £1 (23 Dec 2026)."
+      }
+    }
+  }
+}

@@ -2,17 +2,11 @@ import { href } from "../lib/router";
 import { accentStyle, Bar, Chip, Icon, Ring } from "./ui";
 import { kindLabel } from "../lib/props";
 import { num, pct } from "../lib/format";
-import { money } from "../lib/prices";
+import { money, type FinishCost } from "../lib/prices";
 import type { ListStats, MasterList } from "../lib/types";
 
-export interface ListCost {
-  /** Market price of the printings you still need. */
-  missing: number;
-  /** Missing printings that have a price. */
-  priced: number;
-  /** Missing printings with no price from the source. */
-  unpriced: number;
-}
+/** A list's cost, with the same shape and sources as one card's cost. */
+export type ListCost = FinishCost;
 
 export function ListCard({ list, stats, cost = null }: { list: MasterList; stats: ListStats; cost?: ListCost | null }) {
   const value = pct(stats.ownedSlots, stats.slots);
@@ -38,6 +32,7 @@ export function ListCard({ list, stats, cost = null }: { list: MasterList; stats
           <strong>
             {cost.priced ? money(cost.missing) : "—"}
             {cost.unpriced ? <em>{num(cost.unpriced)} not priced</em> : null}
+            {cost.sold ? <em>{num(cost.sold)} eBay sold {cost.sold === 1 ? "price" : "prices"}</em> : null}
           </strong>
         </div>
       ) : null}

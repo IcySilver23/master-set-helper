@@ -2,12 +2,19 @@ import { useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent }
 import type { CardActions } from "../lib/actions";
 import { baseVariants, printingKindOptions, variantLabel } from "../lib/catalog";
 import { cx, num, pct, shortDate } from "../lib/format";
-import { money, printingPrice, tcgplayerSearch, type SetPrices } from "../lib/prices";
+import { money, printingPrice, soldPrice, tcgplayerSearch, type SetPrices, type SoldPrices } from "../lib/prices";
 import type { ResolvedCard, Store } from "../lib/types";
 import { CardArt, Chip, Icon, Modal, Ring } from "./ui";
 
 function ownedMap(store: Store, key: string): Record<string, number> {
   return store.collection[key] ?? {};
+}
+
+/** "2026-09-26" as "Sep 2026", for the short sold-price source tag. */
+function monthYear(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
 
@@ -260,6 +267,7 @@ function PrintingRow({
   variant,
   removable,
   prices,
+  soldPrices,
 }: {
   entry: ResolvedCard;
   store: Store;
@@ -267,6 +275,7 @@ function PrintingRow({
   variant: string;
   removable: boolean;
   prices: SetPrices | null;
+  soldPrices: SoldPrices | null;
 }) {
   const qty = store.collection[entry.card.key]?.[variant] ?? 0;
   const wanted = (store.wants[entry.card.key] ?? []).includes(variant);
@@ -285,7 +294,18 @@ function PrintingRow({
         {qty > 0 ? <em>{qty > 1 ? `${qty} copies` : "1 copy"}</em> : null}
         {(() => {
           const price = printingPrice(prices, entry.card.key, variant);
-          return price ? <em className="printing-price">{money(price)}</em> : null;
+          if (price != null) return <em className="printing-price">{money(price)}</em>;
+          const sold = soldPrice(soldPrices, entry.card.key, variant);
+          if (!sold) return null;
+          const tip = `${sold.source} sold ${shortDate(sold.sold)}${sold.note ? ` — ${sold.note}` : ""}`;
+          return (
+            <em className="printing-price" title={tip}>
+              {money(sold.price)}{" "}
+              <span className="printing-source">
+                {sold.source} sold {monthYear(sold.sold)}
+              </span>
+            </em>
+          );
         })()}
       </span>
       {qty > 0 ? (
@@ -332,6 +352,7 @@ export function CardSheet({
   onRemove,
   removeLabel,
   prices = null,
+  soldPrices = null,
   url,
 }: {
   entry: ResolvedCard | null;
@@ -341,6 +362,7 @@ export function CardSheet({
   onRemove?: (entry: ResolvedCard) => void;
   removeLabel?: string;
   prices?: SetPrices | null;
+  soldPrices?: SoldPrices | null;
   url?: string | null;
 }) {
   const [custom, setCustom] = useState("");
@@ -401,6 +423,7 @@ export function CardSheet({
                 variant={variant}
                 removable={!!store.overrides[entry.card.key]?.add?.includes(variant)}
                 prices={prices}
+                soldPrices={soldPrices}
               />
             ))}
           </div>
