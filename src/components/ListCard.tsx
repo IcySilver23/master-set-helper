@@ -32,7 +32,7 @@ export function ListCard({ list, stats, cost = null }: { list: MasterList; stats
           <strong>
             {cost.priced ? money(cost.missing) : "—"}
             {cost.unpriced ? <em>{num(cost.unpriced)} not priced</em> : null}
-            {cost.sold ? <em>{num(cost.sold)} eBay sold {cost.sold === 1 ? "price" : "prices"}</em> : null}
+            {cost.sold ? <em>{num(cost.sold)} recorded sold {cost.sold === 1 ? "price" : "prices"}</em> : null}
           </strong>
         </div>
       ) : null}

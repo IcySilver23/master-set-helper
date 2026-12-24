@@ -1,7 +1,7 @@
 // Market prices from TCGplayer, saved by scripts/build-prices-tcgcsv.mjs as one
-// file per set. A separate small file keeps recorded sold prices from eBay for
-// printings TCGplayer does not list; the two sources stay apart. Prices are a
-// guide, not an offer.
+// file per set. A separate small file keeps recorded sold prices from other
+// sites for printings TCGplayer does not list; the two sources stay apart.
+// Prices are a guide, not an offer.
 const BASE_URL = import.meta.env.BASE_URL;
 
 export interface SetPrices {
@@ -151,7 +151,7 @@ export interface FinishCost {
   priced: number;
   /** Printings you still need with no price at all. */
   unpriced: number;
-  /** Printings you still need priced from a recorded sale, not TCGplayer. */
+  /** Printings you still need priced from a recorded sold price. */
   sold: number;
 }
 

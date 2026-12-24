@@ -580,7 +580,7 @@ export function MasterSet({
             <span className="progress-note">
               Market price, {priceDate(prices.updated)}
               {cost && cost.sold
-                ? ` · includes ${num(cost.sold)} from ${soldPrices?.source ?? "sold listings"}`
+                ? ` · includes ${num(cost.sold)} recorded sold ${cost.sold === 1 ? "price" : "prices"}`
                 : ""}
             </span>
           </div>
