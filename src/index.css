@@ -2636,8 +2636,7 @@ body.binder-dragging .pocket:hover {
   flex: 1 1 220px;
 }
 
-.printing-add input,
-.printing-add select {
+.printing-add input {
   flex: 1;
   min-width: 0;
   padding: 7px 10px;
@@ -2649,17 +2648,7 @@ body.binder-dragging .pocket:hover {
   outline: none;
 }
 
-.printing-add select {
-  flex: 1 1 160px;
-}
-
-.printing-add select option {
-  background: #121821;
-  color: #e9eef7;
-}
-
-.printing-add input:focus,
-.printing-add select:focus {
+.printing-add input:focus {
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 

@@ -348,9 +348,6 @@ export function CardSheet({
 
   const extras = baseVariants(entry.card, entry.set).filter((variant) => !entry.variants.includes(variant));
   const knownKinds = printingKindOptions();
-  const addable = knownKinds.filter(
-    (variant) => !entry.variants.includes(variant) && !extras.includes(variant),
-  );
   const own = ownedMap(store, entry.card.key);
   const ownedSlots = entry.variants.filter((variant) => (own[variant] ?? 0) > 0).length;
   const hasOverride = !!store.overrides[entry.card.key];
@@ -415,24 +412,6 @@ export function CardSheet({
                 {variantLabel(variant)}
               </button>
             ))}
-            {addable.length ? (
-              <select
-                className="printing-pick"
-                value=""
-                onChange={(event) => {
-                  const kind = event.target.value;
-                  if (kind) actions.addPrinting(entry.card.key, kind);
-                }}
-                aria-label="Add another printing"
-              >
-                <option value="">Add a printing…</option>
-                {addable.map((variant) => (
-                  <option key={variant} value={variant}>
-                    {variantLabel(variant)}
-                  </option>
-                ))}
-              </select>
-            ) : null}
             <form
               onSubmit={(event) => {
                 event.preventDefault();
