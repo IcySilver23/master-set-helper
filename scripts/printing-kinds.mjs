@@ -43,6 +43,7 @@ export const PRINTING_LABELS = {
   redCheeks: "Red Cheeks",
   blackDot: "Black Dot Error",
   prerelease: "Prerelease",
+  prereleaseStaff: "Prerelease Staff",
   prereleaseKit: "Prerelease Kit Exclusive",
   staff: "Staff",
   center: "Pokémon Center Exclusive",
@@ -51,7 +52,28 @@ export const PRINTING_LABELS = {
   leagueCup: "League Cup",
   leagueChallenge: "League Challenge",
   championship: "Championship Stamp",
+  championshipStaff: "Championship Staff",
   worlds: "Worlds Stamp",
+  worlds2009StephenSilvestro: "2009 Worlds - Stephen Silvestro",
+  worlds2009TsubasaNakamura: "2009 Worlds - Tsubasa Nakamura",
+  worlds2010MychaelBryan: "2010 Worlds - Mychael Bryan",
+  worlds2010YutaKomatsuda: "2010 Worlds - Yuta Komatsuda",
+  diamondPearlStamp: "Diamond & Pearl Stamp",
+  goldenSnowflake: "Golden Snowflake Stamp",
+  perfectOrderStamp: "Perfect Order Stamp",
+  playStamp: "Pokémon Play Stamp",
+  gymStamp: "Pokémon Gym Stamp",
+  asiaPromoStamp: "Asia Promo Stamp",
+  jumbo: "Jumbo",
+  pikachuStamp6: "Battle Academy #6 Pikachu Stamp",
+  pikachuStamp14: "Battle Academy #14 Pikachu Stamp",
+  pikachuStamp20: "Battle Academy #20 Pikachu Stamp",
+  pikachuStamp28: "Battle Academy #28 Pikachu Stamp",
+  pikachuStamp37: "Battle Academy #37 Pikachu Stamp",
+  pikachuStamp41: "Battle Academy #41 Pikachu Stamp",
+  pikachuStamp45: "Battle Academy #45 Pikachu Stamp",
+  pikachuStamp47: "Battle Academy #47 Pikachu Stamp",
+  pikachuStamp53: "Battle Academy #53 Pikachu Stamp",
   winner: "Winner",
   champion: "Champion",
   finalist: "Finalist",
@@ -67,6 +89,81 @@ export const PRINTING_LABELS = {
   participation: "Participation",
   thankyou: "Thank You",
 };
+
+// Extra printings that TCGplayer lists as products in another group. Each
+// product ID is tied to its card and printing kind, so both builders agree on
+// the slot and only these cards get the printing. The outer key is the
+// TCGplayer group that holds the product.
+export const EXTRA_PRODUCT_PRINTINGS = {
+  1423: {
+    213022: ["dp1-98", "championship"], // Shinx 98/130 (City Championships)
+    233307: ["dp1-98", "championshipStaff"], // Shinx 98/130 (City Championships) [Staff]
+    220758: ["dp1-52", "prerelease"], // Luxio 52/130 (Prerelease)
+    242915: ["dp1-52", "prereleaseStaff"], // Luxio 52/130 (Prerelease) [Staff]
+  },
+  1539: {
+    239498: ["dp1-52", "championship"], // Luxio 52/130 (State Championship Promo)
+  },
+  1528: {
+    599965: ["sv6-68", "jumbo"], // Luxray ex 068/167 (Meddling Sparks Premium Collection)
+  },
+  2155: {
+    153105: ["dp2-98", "goldenSnowflake"], // Shinx 98/123 (Countdown Calendar)
+  },
+  2175: {
+    220665: ["dp1-98", "diamondPearlStamp"], // Shinx 98/130 [Diamond & Pearl] (Burger King)
+  },
+  2282: {
+    479912: ["pl2-9", "worlds2009StephenSilvestro"],
+    479911: ["pl2-9", "worlds2009TsubasaNakamura"],
+    480075: ["pl2-9", "worlds2010MychaelBryan"],
+    480076: ["pl2-9", "worlds2010YutaKomatsuda"],
+    479914: ["pl2-109", "worlds2009StephenSilvestro"],
+    479913: ["pl2-109", "worlds2009TsubasaNakamura"],
+    480077: ["pl2-109", "worlds2010MychaelBryan"],
+    480078: ["pl2-109", "worlds2010YutaKomatsuda"],
+  },
+  2374: {
+    234727: ["swsh5-46", "cosmos"], // Shinx 046/163 (Cosmos Holo)
+    549291: ["sv2-71", "cosmos"], // Luxray 071/193 (Cosmos Holo)
+    685560: ["me3-28", "perfectOrderStamp"], // Luxray 028/088 (Perfect Order Stamped)
+  },
+  22880: {
+    542319: ["sv2-71", "playStamp"], // Luxray 071/193 (Prize Pack Series)
+  },
+  3051: {
+    268225: ["swsh8-91", "pikachuStamp6"],
+    268226: ["swsh8-91", "pikachuStamp20"],
+    268227: ["swsh8-91", "pikachuStamp41"],
+    268228: ["swsh8-91", "pikachuStamp45"],
+    268207: ["swsh8-92", "pikachuStamp14"],
+    268208: ["swsh8-92", "pikachuStamp37"],
+    268209: ["swsh8-92", "pikachuStamp53"],
+    268210: ["swsh8-93", "pikachuStamp28"],
+    268211: ["swsh8-93", "pikachuStamp47"], // product name says 096/264, the card is 093/264
+  },
+};
+
+// Real printings that TCGplayer does not list as products, so they have no
+// TCGplayer market price. The price builder marks these kinds with 0 so the
+// site shows no price for them instead of borrowing the base card's price.
+export const PRINTING_EXTRAS = {
+  "sv2-71": ["gymStamp"], // Luxray 071/193 (Pokémon Gym Stamp)
+  "me3-28": ["asiaPromoStamp"], // Luxray 028/088 (Asia Promo Stamp)
+};
+
+/** The pinned extra printings for one set, as { groupId, productId, key, kind }. */
+export function pinnedPrintingsForSet(setId) {
+  const out = [];
+  for (const [groupId, entries] of Object.entries(EXTRA_PRODUCT_PRINTINGS)) {
+    for (const [productId, [key, kind]] of Object.entries(entries)) {
+      if (key.startsWith(`${setId}-`)) {
+        out.push({ groupId: Number(groupId), productId: Number(productId), key, kind });
+      }
+    }
+  }
+  return out;
+}
 
 const FINISHES = [
   [/^cosmos? holo(foil)?$/i, "cosmos"],

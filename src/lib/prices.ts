@@ -5,7 +5,10 @@ const BASE_URL = import.meta.env.BASE_URL;
 export interface SetPrices {
   /** The day the price source last changed, "2026-10-15". */
   updated: string;
-  /** Card key ("sv1-8") to printing kind to US dollars. */
+  /**
+   * Card key ("sv1-8") to printing kind to US dollars. A 0 means the printing
+   * has no market price; the site must not show another printing's price for it.
+   */
   prices: Record<string, Record<string, number>>;
 }
 
@@ -37,6 +40,8 @@ export function tcgplayerSearch(name: string, setName: string): string {
 
 const cache = new Map<string, Promise<SetPrices | null>>();
 const bookCache = new Map<string, Promise<SetPrices | null>>();
+// A printing kind saved in the row at all, even when its price is 0.
+const hasOwn = (row: Record<string, number>, variant: string) => Object.prototype.hasOwnProperty.call(row, variant);
 
 /** Load one set's prices. The result is kept, so a page turn is instant. */
 export function loadSetPrices(setId: string): Promise<SetPrices | null> {
@@ -72,13 +77,15 @@ export function loadPriceBook(setIds: string[]): Promise<SetPrices | null> {
  * The market price of one printing, or null when no source has one. When the
  * source has no price for this printing kind, the price of the card's cheapest
  * printing is used. Many promo and older cards are always holo, so a card with
- * one price still shows it on every printing slot.
+ * one price still shows it on every printing slot. A kind saved as 0 is known
+ * to have no market price and keeps a null price.
  */
 export function printingPrice(prices: SetPrices | null, cardKey: string, variant: string): number | null {
   const row = prices?.prices[cardKey];
   if (!row) return null;
-  const value = row[variant];
-  if (typeof value === "number" && value > 0) return value;
+  if (hasOwn(row, variant)) {
+    return row[variant] > 0 ? row[variant] : null;
+  }
   return cardPrice(prices, cardKey);
 }
 
@@ -119,14 +126,20 @@ export function finishCost(
     out.unpriced = missing.length;
     return out;
   }
+  // A kind saved as 0 is known to have no market price. It never takes the
+  // price of a spare printing.
+  const unpricedKinds = new Set(missing.filter((variant) => hasOwn(row, variant) && !(row[variant] > 0)));
+  const fallback = missing.filter((variant) => !hasOwn(row, variant));
+  out.unpriced = unpricedKinds.size;
+  out.priced = missing.length - out.unpriced;
   const kinds = Object.keys(row)
     .filter((kind) => row[kind] > 0)
     .sort((a, b) => row[a] - row[b]);
   if (!kinds.length) {
     out.unpriced = missing.length;
+    out.priced = 0;
     return out;
   }
-  out.priced = missing.length;
   let charged = 0;
   // A printing with its own price pays that price.
   for (const variant of missing) {
@@ -140,9 +153,7 @@ export function finishCost(
   // uses yet, so one price never adds up twice for the same card.
   const spare = kinds.filter((kind) => !variants.includes(kind));
   let next = 0;
-  for (const variant of missing) {
-    const price = row[variant];
-    if (typeof price === "number" && price > 0) continue;
+  for (const variant of fallback) {
     if (next >= spare.length) break;
     out.missing += row[spare[next]];
     next += 1;
@@ -150,7 +161,7 @@ export function finishCost(
   }
   // Every priced kind has its own slot, and only slots without a price are
   // missing: the card's cheapest price is paid once.
-  if (!charged) out.missing += row[kinds[0]];
+  if (!charged && fallback.length) out.missing += row[kinds[0]];
   return out;
 }
 

@@ -2,10 +2,17 @@
 // card, such as Cosmos Holo, Cracked Ice Holo, Poke Ball Reverse Holo,
 // Prerelease and Staff stamps, and Shadowless Base Set cards.
 //
-// Source: TCGCSV, the free daily copy of TCGplayer products and prices. Run
-// after a catalog update: npm run printings
+// Source: TCGCSV, the free daily copy of TCGplayer products and prices, plus a
+// few recorded printings TCGplayer does not list. Run after a catalog update:
+// npm run printings
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { PRINTING_LABELS, SUBTYPE_KINDS, specialPrinting } from "./printing-kinds.mjs";
+import {
+  PRINTING_EXTRAS,
+  PRINTING_LABELS,
+  SUBTYPE_KINDS,
+  pinnedPrintingsForSet,
+  specialPrinting,
+} from "./printing-kinds.mjs";
 
 const API = "https://tcgcsv.com/tcgplayer/3";
 const CACHE = ".cache/tcgcsv";
@@ -258,7 +265,28 @@ const KIND_ORDER = [
   "leagueCup",
   "leagueChallenge",
   "championship",
+  "championshipStaff",
   "worlds",
+  "diamondPearlStamp",
+  "goldenSnowflake",
+  "perfectOrderStamp",
+  "asiaPromoStamp",
+  "playStamp",
+  "gymStamp",
+  "jumbo",
+  "worlds2009StephenSilvestro",
+  "worlds2009TsubasaNakamura",
+  "worlds2010MychaelBryan",
+  "worlds2010YutaKomatsuda",
+  "pikachuStamp6",
+  "pikachuStamp14",
+  "pikachuStamp20",
+  "pikachuStamp28",
+  "pikachuStamp37",
+  "pikachuStamp41",
+  "pikachuStamp45",
+  "pikachuStamp47",
+  "pikachuStamp53",
 ];
 const kindOrder = (kind) => {
   const index = KIND_ORDER.indexOf(kind);
@@ -266,7 +294,7 @@ const kindOrder = (kind) => {
 };
 
 const printings = {};
-const report = { noGroup: [], noProducts: [], unknown: new Set(), cards: 0, kinds: {} };
+const report = { noGroup: [], noProducts: [], missingPinned: [], unknown: new Set(), cards: 0, kinds: {} };
 const EMPTY = new Set();
 
 for (const set of catalog.sets) {
@@ -390,6 +418,29 @@ for (const set of catalog.sets) {
     }
   }
 
+  // Extra printings kept in another TCGplayer group, tied to one card and
+  // printing kind each.
+  for (const { key, kind, productId, groupId } of pinnedPrintingsForSet(set.id)) {
+    if (!validKeys.has(key)) {
+      report.missingPinned.push(`${key} ${productId} (unknown card)`);
+      continue;
+    }
+    const data = await cachedGroup(groupId);
+    if (!data.products.some((product) => product.productId === productId)) {
+      report.missingPinned.push(`${key} ${productId} (group ${groupId})`);
+      continue;
+    }
+    add(key, kind);
+  }
+  for (const [key, kinds] of Object.entries(PRINTING_EXTRAS)) {
+    if (!key.startsWith(`${set.id}-`)) continue;
+    if (!validKeys.has(key)) {
+      report.missingPinned.push(`${key} (unknown card)`);
+      continue;
+    }
+    for (const kind of kinds) add(key, kind);
+  }
+
   // First Edition existed for every card in these early sets. TCGplayer does
   // not list a 1st Edition price for a few of them, so keep the known rule.
   const firstEditionSet =
@@ -445,6 +496,7 @@ writeFileSync(OUT, JSON.stringify({ updated: today, labels, cards: cardsOut }));
 console.log(`printings.json: ${report.cards} cards, ${usedLabels.size} printing kinds`);
 if (report.noGroup.length) console.log(`sets with no TCGplayer group: ${report.noGroup.join(" ")}`);
 if (report.noProducts.length) console.log(`sets with no products: ${report.noProducts.join(" ")}`);
+if (report.missingPinned.length) console.log(`missing pinned printings: ${report.missingPinned.join(", ")}`);
 console.log(
   "top kinds: " +
     Object.entries(report.kinds)

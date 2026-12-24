@@ -4,7 +4,12 @@
 //      npm run prices:csv -- all          (every set again, for a fresh date)
 //      npm run prices:csv -- me6 me55     (only these sets)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { priceKind, specialPrinting } from "./printing-kinds.mjs";
+import {
+  PRINTING_EXTRAS,
+  pinnedPrintingsForSet,
+  priceKind,
+  specialPrinting,
+} from "./printing-kinds.mjs";
 
 const API = "https://tcgcsv.com/tcgplayer/3";
 const OUT = "public/data/prices";
@@ -115,15 +120,19 @@ const EXTRA_GROUPS = [1938, 1539, 1840, 2289];
 const EXTRA_FOR_SET = { svp: [23520], base1: [1663] };
 
 async function productDetails(id) {
-  try {
-    const res = await fetch(`https://mp-search-api.tcgplayer.com/v1/product/${id}/details`, {
-      headers: { accept: "application/json", "User-Agent": HEADERS["User-Agent"] },
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const res = await fetch(`https://mp-search-api.tcgplayer.com/v1/product/${id}/details`, {
+        headers: { accept: "application/json", "User-Agent": HEADERS["User-Agent"] },
+      });
+      if (res.ok) return await res.json();
+      if (res.status < 500) return null;
+    } catch {
+      // Network hiccup. Try again.
+    }
+    await sleep(800 * (attempt + 1));
   }
+  return null;
 }
 
 // The price of one product, from TCGplayer's own product record. It serves the
@@ -313,6 +322,19 @@ for (const set of needs) {
     prices.push(...extra.prices);
   }
 
+  // Extra printings from other groups, read by product ID so only the named
+  // printing is priced and the card's main product link does not change.
+  const pinnedPrintings = [];
+  for (const entry of pinnedPrintingsForSet(set.id)) {
+    const group = await extraGroup(entry.groupId);
+    const product = group.products.find((item) => item.productId === entry.productId);
+    if (!product) {
+      console.log(`? ${set.id}: pinned product ${entry.productId} (${entry.kind}) not found in group ${entry.groupId}`);
+      continue;
+    }
+    pinnedPrintings.push({ ...entry, priceRows: group.prices.filter((price) => price.productId === entry.productId) });
+  }
+
   // Cards of this set, grouped by the number without its letter ("111" and
   // "111a" share "111"). The plain number comes first, so it takes the first
   // product of that number.
@@ -478,6 +500,34 @@ for (const set of needs) {
     }
   }
 
+  // Each pinned printing gets its own market price. A product with no row in
+  // TCGCSV falls back to TCGplayer's product record. If that cannot be read,
+  // the saved price is kept below, or 0 marks the slot as unpriced so another
+  // printing's price is not shown in its place.
+  for (const entry of pinnedPrintings) {
+    let priced = false;
+    for (const price of entry.priceRows) {
+      const value = price.marketPrice ?? price.midPrice;
+      if (typeof value !== "number" || value <= 0) continue;
+      addPrice(entry.key, entry.kind, value);
+      priced = true;
+    }
+    if (!priced) {
+      const value = await productMarketPrice(entry.productId);
+      if (value !== null) addPrice(entry.key, entry.kind, value);
+      await sleep(WAIT);
+    }
+  }
+  // Printings TCGplayer does not list have no market price. Keep a 0 slot so
+  // the site shows no price for them rather than the base card's price.
+  for (const [key, kinds] of Object.entries(PRINTING_EXTRAS)) {
+    if (!key.startsWith(`${set.id}-`)) continue;
+    for (const kind of kinds) {
+      rows[key] ??= {};
+      rows[key][kind] = 0;
+    }
+  }
+
   // A card whose TCGplayer page has a market price but no row in TCGCSV still
   // gets that price from its own product record. A pinned card skips this and
   // takes the price of its pinned product.
@@ -499,6 +549,15 @@ for (const set of needs) {
 
   const path = `${OUT}/${set.id}.json`;
   const before = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : { prices: {} };
+  // A pinned group or product can be missing when TCGCSV has a bad day. Keep
+  // the last saved price for that printing so its slot stays priced by itself
+  // and never falls back to another printing's price.
+  for (const { key, kind } of pinnedPrintingsForSet(set.id)) {
+    rows[key] ??= {};
+    if (kind in rows[key]) continue;
+    const old = before.prices?.[key]?.[kind];
+    rows[key][kind] = typeof old === "number" ? old : 0;
+  }
   writeFileSync(path, JSON.stringify({ updated: today, prices: { ...before.prices, ...rows } }));
 
   // The TCGplayer product of each card, so a tap goes straight to the card.
