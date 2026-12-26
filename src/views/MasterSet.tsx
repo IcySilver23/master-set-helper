@@ -3,7 +3,7 @@ import { CardRow, CardSheet, Pocket } from "../components/Cards";
 import { CardPicker } from "../components/Picker";
 import { PublishModal } from "../components/Publish";
 import { accentStyle, Bar, Chip, Empty, Icon, Ring, SearchField, Segmented, SetLogo } from "../components/ui";
-import { ACCENTS, baseVariants, computeStats, eraPromoCards, listCards, supportsCameos, variantLabel } from "../lib/catalog";
+import { ACCENTS, baseVariants, computeStats, listCards, setPromoCards, supportsCameos, variantLabel } from "../lib/catalog";
 import {
   makeId,
   moveCardKey,
@@ -174,9 +174,10 @@ export function MasterSet({
   }, [filter, query, list.id]);
 
   const promoCount = useMemo(
-    () => (list.kind === "set" && list.setId ? eraPromoCards(catalog, list.setId).length : 0),
+    () => (list.kind === "set" && list.setId ? setPromoCards(catalog, list.setId).length : 0),
     [catalog, list.kind, list.setId],
   );
+  const promosOn = list.kind === "set" && list.config.promos && promoCount > 0;
 
   // Count the cameo cards the list would hold with the option on. This uses
   // listCards so hidden cards and switched-off printings match the list.
@@ -445,7 +446,7 @@ export function MasterSet({
               {set?.code ? <Chip>{set.code}</Chip> : null}
               <Chip>{num(stats.cards)} cards</Chip>
               <Chip>{num(stats.slots)} printings</Chip>
-              {list.config.promos || list.config.split ? <Chip tone="accent">Grandmaster</Chip> : null}
+              {promosOn || list.config.split ? <Chip tone="accent">Grandmaster</Chip> : null}
               {supportsCameos(list.kind) && list.config.cameo && cameoCount ? (
                 <Chip tone="accent">{num(cameoCount)} cameos</Chip>
               ) : null}
@@ -669,22 +670,19 @@ export function MasterSet({
             <div className="config-group">
               <h4>Grandmaster</h4>
               <p className="config-note">
-                A grandmaster set adds the promos of the same era and can count every printing on its own row.
+                A grandmaster set adds the set promos and can count every printing on its own row.
               </p>
               {list.kind === "set" ? (
                 <button
                   type="button"
-                  className={`toggle-row${list.config.promos ? " on" : ""}`}
+                  className={`toggle-row${promosOn ? " on" : ""}`}
                   onClick={() =>
-                    tracked &&
-                    updateStore((state) =>
-                      patchListConfig(state, list.id, { promos: !list.config.promos }),
-                    )
+                    tracked && updateStore((state) => patchListConfig(state, list.id, { promos: !promosOn }))
                   }
                   disabled={!tracked || promoCount === 0}
                 >
-                  <span className={`switch${list.config.promos ? " on" : ""}`} />
-                  <span>Include era promos</span>
+                  <span className={`switch${promosOn ? " on" : ""}`} />
+                  <span>Include set promos</span>
                   <em>{num(promoCount)}</em>
                 </button>
               ) : null}

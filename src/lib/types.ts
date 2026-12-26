@@ -93,7 +93,7 @@ export interface ListConfig {
   layout: Layout;
   sort: SortMode;
   accent: string;
-  /** Add the promo cards of the same series (set lists only). */
+  /** Add the set promos (set lists only). */
   promos: boolean;
   /** Put every printing on its own row instead of one row per card. */
   split: boolean;

@@ -1,5 +1,6 @@
 import { TRAINER_CAMEOS } from "./cameos";
 import { TRAINER_PEOPLE } from "./people";
+import SET_PROMOS from "./set-promos.json";
 import type {
   ArtistEntry,
   Card,
@@ -502,15 +503,16 @@ export function variantsFor(
   });
 }
 
-/** Promo cards from the same series as a set, for grandmaster lists. */
-export function eraPromoCards(catalog: Catalog, setId: string): Card[] {
-  const base = catalog.setById.get(setId);
-  if (!base) return [];
-  return catalog.cards.filter((card) => {
-    if (card.setId === base.id) return false;
-    const other = setOf(catalog, card);
-    return other.series === base.series && /promo/i.test(other.name);
-  });
+/** Promo cards made for the products of a set, for grandmaster lists. */
+export function setPromoCards(catalog: Catalog, setId: string): Card[] {
+  const keys = (SET_PROMOS as Record<string, string[]>)[setId];
+  if (!keys?.length) return [];
+  const cards: Card[] = [];
+  for (const key of keys) {
+    const card = catalog.byKey.get(key);
+    if (card) cards.push(card);
+  }
+  return cards;
 }
 
 export function isSecret(card: Card, set: SetInfo): boolean {
@@ -732,7 +734,7 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
 
   if (list.config.promos && list.kind === "set" && list.setId) {
     const seen = new Set(cards.map((card) => card.key));
-    const promos = eraPromoCards(catalog, list.setId).filter((card) => !seen.has(card.key));
+    const promos = setPromoCards(catalog, list.setId).filter((card) => !seen.has(card.key));
     cards = [...cards, ...promos];
   }
 

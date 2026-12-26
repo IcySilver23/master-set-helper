@@ -1,0 +1,818 @@
+{
+  "dp1": [
+    "dpp-DP01",
+    "dpp-DP02",
+    "dpp-DP03",
+    "dpp-DP04",
+    "dpp-DP09",
+    "dpp-DP10",
+    "dpp-DP11",
+    "dpp-DP15"
+  ],
+  "dp2": [
+    "dpp-DP06",
+    "dpp-DP07",
+    "dpp-DP08"
+  ],
+  "dp3": [
+    "dpp-DP16"
+  ],
+  "dp4": [
+    "dpp-DP20",
+    "dpp-DP21"
+  ],
+  "dp5": [
+    "dpp-DP22",
+    "dpp-DP23"
+  ],
+  "dp7": [
+    "dpp-DP32",
+    "dpp-DP33",
+    "dpp-DP34"
+  ],
+  "hgss1": [
+    "hsp-HGSS01",
+    "hsp-HGSS02",
+    "hsp-HGSS03",
+    "hsp-HGSS04",
+    "hsp-HGSS05",
+    "hsp-HGSS06"
+  ],
+  "col1": [
+    "hsp-HGSS10",
+    "hsp-HGSS11",
+    "hsp-HGSS24",
+    "hsp-HGSS25"
+  ],
+  "bw1": [
+    "bwp-BW06",
+    "bwp-BW07",
+    "bwp-BW08",
+    "bwp-BW10",
+    "bwp-BW14",
+    "bwp-BW15",
+    "bwp-BW16",
+    "bwp-BW17"
+  ],
+  "bw2": [
+    "bwp-BW11",
+    "bwp-BW12",
+    "bwp-BW13",
+    "bwp-BW18"
+  ],
+  "bw3": [
+    "bwp-BW25",
+    "bwp-BW26",
+    "bwp-BW27"
+  ],
+  "bw4": [
+    "bwp-BW33",
+    "bwp-BW34"
+  ],
+  "bw5": [
+    "bwp-BW33",
+    "bwp-BW34",
+    "bwp-BW35",
+    "bwp-BW40"
+  ],
+  "bw6": [
+    "bwp-BW48",
+    "bwp-BW49"
+  ],
+  "bw7": [
+    "bwp-BW53",
+    "bwp-BW54",
+    "bwp-BW55",
+    "bwp-BW56",
+    "bwp-BW57"
+  ],
+  "bw8": [
+    "bwp-BW51",
+    "bwp-BW64",
+    "bwp-BW65",
+    "bwp-BW66",
+    "bwp-BW67"
+  ],
+  "bw9": [
+    "bwp-BW75",
+    "bwp-BW76",
+    "bwp-BW77",
+    "bwp-BW78",
+    "bwp-BW79",
+    "bwp-BW80"
+  ],
+  "bw10": [
+    "bwp-BW84",
+    "bwp-BW85",
+    "bwp-BW86"
+  ],
+  "bw11": [
+    "bwp-BW96",
+    "bwp-BW97",
+    "bwp-BW98"
+  ],
+  "xy2": [
+    "xyp-XY10",
+    "xyp-XY11",
+    "xyp-XY12"
+  ],
+  "xy3": [
+    "xyp-XY13",
+    "xyp-XY14",
+    "xyp-XY15",
+    "xyp-XY16"
+  ],
+  "xy4": [
+    "xyp-XY21",
+    "xyp-XY22",
+    "xyp-XY23",
+    "xyp-XY24"
+  ],
+  "xy5": [
+    "xyp-XY39",
+    "xyp-XY40"
+  ],
+  "xy6": [
+    "xyp-XY46",
+    "xyp-XY47",
+    "xyp-XY48",
+    "xyp-XY49",
+    "xyp-XY50"
+  ],
+  "xy7": [
+    "xyp-XY56",
+    "xyp-XY57",
+    "xyp-XY58",
+    "xyp-XY59",
+    "xyp-XY60"
+  ],
+  "xy8": [
+    "xyp-XY67",
+    "xyp-XY68",
+    "xyp-XY88",
+    "xyp-XY89",
+    "xyp-XY90",
+    "xyp-XY92",
+    "xyp-XY93"
+  ],
+  "xy9": [
+    "xyp-XY94",
+    "xyp-XY95",
+    "xyp-XY96"
+  ],
+  "g1": [
+    "xyp-XY148"
+  ],
+  "xy10": [
+    "xyp-XY127",
+    "xyp-XY128",
+    "xyp-XY129",
+    "xyp-XY130",
+    "xyp-XY131",
+    "xyp-XY132",
+    "xyp-XY137",
+    "xyp-XY138"
+  ],
+  "xy11": [
+    "xyp-XY139",
+    "xyp-XY140",
+    "xyp-XY141",
+    "xyp-XY142",
+    "xyp-XY144",
+    "xyp-XY145",
+    "xyp-XY146",
+    "xyp-XY147"
+  ],
+  "xy12": [
+    "xyp-XY160",
+    "xyp-XY161",
+    "xyp-XY162",
+    "xyp-XY163"
+  ],
+  "sm1": [
+    "smp-SM06",
+    "smp-SM07",
+    "smp-SM08",
+    "smp-SM09",
+    "smp-SM10",
+    "smp-SM11",
+    "smp-SM12",
+    "smp-SM13",
+    "smp-SM44"
+  ],
+  "sm2": [
+    "smp-SM18",
+    "smp-SM19",
+    "smp-SM20",
+    "smp-SM21",
+    "smp-SM25",
+    "smp-SM26",
+    "smp-SM27",
+    "smp-SM28",
+    "smp-SM51"
+  ],
+  "sm3": [
+    "smp-SM40",
+    "smp-SM41",
+    "smp-SM42",
+    "smp-SM43",
+    "smp-SM46",
+    "smp-SM47",
+    "smp-SM48",
+    "smp-SM49"
+  ],
+  "sm35": [
+    "smp-SM70",
+    "smp-SM76",
+    "smp-SM77",
+    "smp-SM79",
+    "smp-SM80",
+    "smp-SM81",
+    "smp-SM82",
+    "smp-SM83",
+    "smp-SM84",
+    "smp-SM86",
+    "smp-SM87",
+    "smp-SM88",
+    "smp-SM89",
+    "smp-SM90",
+    "smp-SM93"
+  ],
+  "sm4": [
+    "smp-SM52",
+    "smp-SM53",
+    "smp-SM54",
+    "smp-SM55",
+    "smp-SM72",
+    "smp-SM73",
+    "smp-SM74",
+    "smp-SM75"
+  ],
+  "sm5": [
+    "smp-SM94",
+    "smp-SM95",
+    "smp-SM96",
+    "smp-SM97"
+  ],
+  "sm6": [
+    "smp-SM115",
+    "smp-SM116",
+    "smp-SM117",
+    "smp-SM118",
+    "smp-SM119",
+    "smp-SM120"
+  ],
+  "sm7": [
+    "smp-SM30a",
+    "smp-SM45",
+    "smp-SM61",
+    "smp-SM92",
+    "smp-SM129",
+    "smp-SM130",
+    "smp-SM131",
+    "smp-SM132"
+  ],
+  "sm75": [
+    "smp-SM125",
+    "smp-SM126",
+    "smp-SM135",
+    "smp-SM136",
+    "smp-SM137",
+    "smp-SM138",
+    "smp-SM139",
+    "smp-SM140",
+    "smp-SM141",
+    "smp-SM142",
+    "smp-SM155",
+    "smp-SM156"
+  ],
+  "sm8": [
+    "smp-SM149",
+    "smp-SM150",
+    "smp-SM151",
+    "smp-SM152",
+    "smp-SM153",
+    "smp-SM154"
+  ],
+  "sm9": [
+    "smp-SM158",
+    "smp-SM159",
+    "smp-SM160",
+    "smp-SM161",
+    "smp-SM162",
+    "smp-SM163",
+    "smp-SM164",
+    "smp-SM165"
+  ],
+  "det1": [
+    "smp-SM170",
+    "smp-SM190",
+    "smp-SM194",
+    "smp-SM195",
+    "smp-SM196",
+    "smp-SM197",
+    "smp-SM198",
+    "smp-SM199",
+    "smp-SM200"
+  ],
+  "sm10": [
+    "smp-SM179",
+    "smp-SM180",
+    "smp-SM181",
+    "smp-SM182",
+    "smp-SM183",
+    "smp-SM184",
+    "smp-SM185"
+  ],
+  "sm11": [
+    "smp-SM202",
+    "smp-SM203",
+    "smp-SM204",
+    "smp-SM205",
+    "smp-SM206",
+    "smp-SM207",
+    "smp-SM208",
+    "smp-SM209"
+  ],
+  "sm115": [
+    "smp-SM103a",
+    "smp-SM104a",
+    "smp-SM210",
+    "smp-SM211",
+    "smp-SM212",
+    "smp-SM213",
+    "smp-SM214",
+    "smp-SM215"
+  ],
+  "sm12": [
+    "smp-SM218",
+    "smp-SM219",
+    "smp-SM220",
+    "smp-SM221",
+    "smp-SM222",
+    "smp-SM223",
+    "smp-SM224",
+    "smp-SM225"
+  ],
+  "swsh1": [
+    "swshp-SWSH006",
+    "swshp-SWSH007",
+    "swshp-SWSH008",
+    "swshp-SWSH009",
+    "swshp-SWSH010",
+    "swshp-SWSH011",
+    "swshp-SWSH012",
+    "swshp-SWSH013"
+  ],
+  "swsh2": [
+    "swshp-SWSH022",
+    "swshp-SWSH023",
+    "swshp-SWSH024",
+    "swshp-SWSH025",
+    "swshp-SWSH026",
+    "swshp-SWSH027",
+    "swshp-SWSH028",
+    "swshp-SWSH029"
+  ],
+  "swsh3": [
+    "swshp-SWSH035",
+    "swshp-SWSH036",
+    "swshp-SWSH037",
+    "swshp-SWSH038",
+    "swshp-SWSH039",
+    "swshp-SWSH040",
+    "swshp-SWSH041",
+    "swshp-SWSH042"
+  ],
+  "swsh35": [
+    "swshp-SWSH046",
+    "swshp-SWSH047",
+    "swshp-SWSH048",
+    "swshp-SWSH049",
+    "swshp-SWSH050",
+    "swshp-SWSH051",
+    "swshp-SWSH052",
+    "swshp-SWSH053",
+    "swshp-SWSH054",
+    "swshp-SWSH055",
+    "swshp-SWSH056",
+    "swshp-SWSH057",
+    "swshp-SWSH058",
+    "swshp-SWSH059",
+    "swshp-SWSH060"
+  ],
+  "swsh4": [
+    "swshp-SWSH066",
+    "swshp-SWSH067",
+    "swshp-SWSH068",
+    "swshp-SWSH069",
+    "swshp-SWSH070",
+    "swshp-SWSH071",
+    "swshp-SWSH072",
+    "swshp-SWSH073"
+  ],
+  "swsh45": [
+    "swshp-SWSH061",
+    "swshp-SWSH079",
+    "swshp-SWSH080",
+    "swshp-SWSH081",
+    "swshp-SWSH082",
+    "swshp-SWSH084",
+    "swshp-SWSH085",
+    "swshp-SWSH086",
+    "swshp-SWSH087",
+    "swshp-SWSH096",
+    "swshp-SWSH097",
+    "swshp-SWSH098",
+    "swshp-SWSH099"
+  ],
+  "swsh5": [
+    "swshp-SWSH088",
+    "swshp-SWSH089",
+    "swshp-SWSH090",
+    "swshp-SWSH091",
+    "swshp-SWSH092",
+    "swshp-SWSH093",
+    "swshp-SWSH094",
+    "swshp-SWSH095"
+  ],
+  "swsh6": [
+    "swshp-SWSH031",
+    "swshp-SWSH112",
+    "swshp-SWSH113",
+    "swshp-SWSH114",
+    "swshp-SWSH115",
+    "swshp-SWSH116",
+    "swshp-SWSH117",
+    "swshp-SWSH118",
+    "swshp-SWSH119"
+  ],
+  "swsh7": [
+    "swshp-SWSH122",
+    "swshp-SWSH123",
+    "swshp-SWSH124",
+    "swshp-SWSH125",
+    "swshp-SWSH126",
+    "swshp-SWSH127",
+    "swshp-SWSH128",
+    "swshp-SWSH129"
+  ],
+  "cel25": [
+    "swshp-SWSH062",
+    "swshp-SWSH132",
+    "swshp-SWSH133",
+    "swshp-SWSH134",
+    "swshp-SWSH135",
+    "swshp-SWSH136",
+    "swshp-SWSH137",
+    "swshp-SWSH138",
+    "swshp-SWSH139",
+    "swshp-SWSH140",
+    "swshp-SWSH141",
+    "swshp-SWSH142",
+    "swshp-SWSH143",
+    "swshp-SWSH144",
+    "swshp-SWSH145",
+    "swshp-SWSH146",
+    "swshp-SWSH167"
+  ],
+  "swsh8": [
+    "swshp-SWSH168",
+    "swshp-SWSH169",
+    "swshp-SWSH170",
+    "swshp-SWSH171",
+    "swshp-SWSH172",
+    "swshp-SWSH173",
+    "swshp-SWSH174",
+    "swshp-SWSH175"
+  ],
+  "swsh9": [
+    "swshp-SWSH185",
+    "swshp-SWSH186",
+    "swshp-SWSH187",
+    "swshp-SWSH188",
+    "swshp-SWSH189",
+    "swshp-SWSH190",
+    "swshp-SWSH191",
+    "swshp-SWSH192"
+  ],
+  "swsh10": [
+    "swshp-SWSH205",
+    "swshp-SWSH206",
+    "swshp-SWSH207",
+    "swshp-SWSH208",
+    "swshp-SWSH209",
+    "swshp-SWSH210",
+    "swshp-SWSH211",
+    "swshp-SWSH212"
+  ],
+  "pgo": [
+    "swshp-SWSH178",
+    "swshp-SWSH223",
+    "swshp-SWSH224",
+    "swshp-SWSH225",
+    "swshp-SWSH226",
+    "swshp-SWSH227",
+    "swshp-SWSH228",
+    "swshp-SWSH229",
+    "swshp-SWSH230",
+    "swshp-SWSH231",
+    "swshp-SWSH232",
+    "swshp-SWSH233",
+    "swshp-SWSH234",
+    "swshp-SWSH235",
+    "swshp-SWSH236"
+  ],
+  "swsh11": [
+    "swshp-SWSH240",
+    "swshp-SWSH241",
+    "swshp-SWSH242",
+    "swshp-SWSH243",
+    "swshp-SWSH244",
+    "swshp-SWSH245",
+    "swshp-SWSH246",
+    "swshp-SWSH247"
+  ],
+  "swsh12": [
+    "swshp-SWSH269",
+    "swshp-SWSH270",
+    "swshp-SWSH271",
+    "swshp-SWSH272",
+    "swshp-SWSH273",
+    "swshp-SWSH274",
+    "swshp-SWSH275",
+    "swshp-SWSH276"
+  ],
+  "swsh12pt5": [
+    "swshp-SWSH167",
+    "swshp-SWSH277",
+    "swshp-SWSH278",
+    "swshp-SWSH279",
+    "swshp-SWSH280",
+    "swshp-SWSH281",
+    "swshp-SWSH282",
+    "swshp-SWSH283",
+    "swshp-SWSH284",
+    "swshp-SWSH285",
+    "swshp-SWSH286",
+    "swshp-SWSH287",
+    "swshp-SWSH288",
+    "swshp-SWSH289",
+    "swshp-SWSH290",
+    "swshp-SWSH291",
+    "swshp-SWSH292",
+    "swshp-SWSH293"
+  ],
+  "sv1": [
+    "svp-5",
+    "svp-6",
+    "svp-7",
+    "svp-8",
+    "svp-9",
+    "svp-10",
+    "svp-11",
+    "svp-12",
+    "svp-13",
+    "svp-14"
+  ],
+  "sv2": [
+    "svp-19",
+    "svp-20",
+    "svp-21",
+    "svp-22",
+    "svp-23",
+    "svp-24",
+    "svp-25",
+    "svp-26",
+    "svp-27"
+  ],
+  "sv3": [
+    "svp-36",
+    "svp-37",
+    "svp-38",
+    "svp-39",
+    "svp-40",
+    "svp-41",
+    "svp-42",
+    "svp-43",
+    "svp-44"
+  ],
+  "sv3pt5": [
+    "svp-46",
+    "svp-47",
+    "svp-48",
+    "svp-49",
+    "svp-50",
+    "svp-51",
+    "svp-52",
+    "svp-53"
+  ],
+  "sv4": [
+    "svp-57",
+    "svp-58",
+    "svp-59",
+    "svp-60",
+    "svp-61",
+    "svp-62",
+    "svp-63",
+    "svp-64",
+    "svp-65",
+    "svp-66",
+    "svp-102"
+  ],
+  "sv4pt5": [
+    "svp-69",
+    "svp-70",
+    "svp-71",
+    "svp-72",
+    "svp-73",
+    "svp-74",
+    "svp-75",
+    "svp-76",
+    "svp-77",
+    "svp-78",
+    "svp-79",
+    "svp-80",
+    "svp-81",
+    "svp-82",
+    "svp-83",
+    "svp-84"
+  ],
+  "sv5": [
+    "svp-89",
+    "svp-90",
+    "svp-91",
+    "svp-92",
+    "svp-93",
+    "svp-94",
+    "svp-95",
+    "svp-96",
+    "svp-97",
+    "svp-98"
+  ],
+  "sv6": [
+    "svp-114",
+    "svp-115",
+    "svp-116",
+    "svp-117",
+    "svp-118",
+    "svp-119",
+    "svp-120",
+    "svp-121",
+    "svp-122",
+    "svp-123"
+  ],
+  "sv6pt5": [
+    "svp-129",
+    "svp-130",
+    "svp-131",
+    "svp-132",
+    "svp-149"
+  ],
+  "sv7": [
+    "svp-133",
+    "svp-134",
+    "svp-135",
+    "svp-136",
+    "svp-137",
+    "svp-138",
+    "svp-139",
+    "svp-140",
+    "svp-141"
+  ],
+  "sv8": [
+    "svp-151",
+    "svp-152",
+    "svp-153",
+    "svp-154",
+    "svp-155",
+    "svp-156",
+    "svp-157",
+    "svp-158",
+    "svp-159"
+  ],
+  "sv8pt5": [
+    "svp-167",
+    "svp-168",
+    "svp-169",
+    "svp-170",
+    "svp-171",
+    "svp-172",
+    "svp-173",
+    "svp-174",
+    "svp-175",
+    "svp-176"
+  ],
+  "sv9": [
+    "svp-181",
+    "svp-182",
+    "svp-183",
+    "svp-184",
+    "svp-185",
+    "svp-186",
+    "svp-187",
+    "svp-188",
+    "svp-189"
+  ],
+  "sv10": [
+    "svp-199",
+    "svp-200",
+    "svp-201",
+    "svp-202",
+    "svp-203"
+  ],
+  "zsv10pt5": [
+    "svp-209",
+    "svp-212"
+  ],
+  "rsv10pt5": [
+    "svp-210",
+    "svp-211"
+  ],
+  "me1": [
+    "mep-1",
+    "mep-2",
+    "mep-3",
+    "mep-4",
+    "mep-5",
+    "mep-6",
+    "mep-7",
+    "mep-8",
+    "mep-9",
+    "mep-10"
+  ],
+  "me2": [
+    "mep-14",
+    "mep-15",
+    "mep-16",
+    "mep-17",
+    "mep-18",
+    "mep-19",
+    "mep-20",
+    "mep-21",
+    "mep-22"
+  ],
+  "me2pt5": [
+    "mep-31",
+    "mep-32",
+    "mep-33",
+    "mep-34",
+    "mep-35",
+    "mep-36"
+  ],
+  "me3": [
+    "mep-64",
+    "mep-65",
+    "mep-66",
+    "mep-67",
+    "mep-68",
+    "mep-69",
+    "mep-70"
+  ],
+  "me4": [
+    "mep-74",
+    "mep-75",
+    "mep-76",
+    "mep-77",
+    "mep-78",
+    "mep-79",
+    "mep-80"
+  ],
+  "me5": [
+    "mep-82",
+    "mep-83",
+    "mep-84",
+    "mep-85",
+    "mep-86",
+    "mep-87",
+    "mep-88"
+  ],
+  "me55": [
+    "mep-94",
+    "mep-95",
+    "mep-96",
+    "mep-97",
+    "mep-98",
+    "mep-99",
+    "mep-100",
+    "mep-101",
+    "mep-102",
+    "mep-103",
+    "mep-104",
+    "mep-105",
+    "mep-106",
+    "mep-107",
+    "mep-108",
+    "mep-109",
+    "mep-110"
+  ],
+  "me6": [
+    "mep-111",
+    "mep-112",
+    "mep-113",
+    "mep-114",
+    "mep-115",
+    "mep-116",
+    "mep-117"
+  ]
+}
