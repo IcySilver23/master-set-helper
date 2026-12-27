@@ -138,10 +138,23 @@ const bareName = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 // leading zeros so they match the TCGplayer product numbers.
 const SUPERTYPE_OF = { Pokemon: "P", Trainer: "T", Energy: "E" };
 
+// Subtypes for a TCGdex promo card, in the catalog format.
+function promoSubtypes(detail) {
+  if (detail?.category === "Trainer") return detail.trainerType ?? "";
+  if (detail?.category === "Energy") return detail.energyType ?? "";
+  if (detail?.category !== "Pokemon") return "";
+  const stage = detail.stage ?? "";
+  const suffix = detail.suffix ?? "";
+  if (stage === "Basic" || stage === "Stage 1" || stage === "Stage 2") {
+    return suffix ? `${stage}|${suffix}` : stage;
+  }
+  return stage || suffix;
+}
+
 // Read card details from TCGdex in small batches. Card numbers lose their
 // leading zeros so they match the TCGplayer product numbers. The art comes
 // from Scrydex, which has a picture for every promo card.
-async function tcgdexPromoRows(index, list, setId) {
+async function tcgdexPromoRows(index, list, setId, withSubtypes = false) {
   const rows = [];
   for (let i = 0; i < list.length; i += 6) {
     const batch = list.slice(i, i + 6);
@@ -156,7 +169,7 @@ async function tcgdexPromoRows(index, list, setId) {
         number,
         detail?.name ?? card.name,
         SUPERTYPE_OF[detail?.category] ?? "P",
-        "",
+        withSubtypes ? promoSubtypes(detail) : "",
         detail?.rarity ?? "Promo",
         (detail?.types ?? []).join("|"),
         (detail?.dexId ?? []).join("|"),
@@ -219,6 +232,36 @@ async function addMissingSvpPromos() {
 }
 
 await addMissingSvpPromos();
+
+/* ----------------------------------------- Sword & Shield promo cards */
+
+// The card data dump's SWSH promo file skips cards 299, 300 and 301 (cards
+// 302 to 307 are in the dump), so the missing cards are read from TCGdex.
+async function addMissingSwshPromos() {
+  const set = sets.find((entry) => entry.id === "swshp");
+  if (!set) return;
+  let dex;
+  try {
+    dex = await cached("tcgdex-swshp", `${TCGDEX}/sets/swshp`);
+  } catch {
+    console.log("SWSH promos: TCGdex data did not load");
+    return;
+  }
+  const have = new Set(cards.filter((row) => row[0] === set.index).map((row) => row[1]));
+  const missing = (dex.cards ?? []).filter(
+    (card) => !have.has(String(card.localId).replace(/^0+(?=\d)/, "")),
+  );
+  if (missing.length) {
+    const rows = await tcgdexPromoRows(set.index, missing, "swshp", true);
+    cards.push(...rows);
+    console.log(`SWSH promos: ${rows.length} cards read from TCGdex`);
+  }
+  const count = cards.filter((row) => row[0] === set.index).length;
+  set.printed = dex.cardCount?.official ?? set.printed;
+  set.total = Math.max(dex.cardCount?.total ?? count, count);
+}
+
+await addMissingSwshPromos();
 
 /* --------------------------------------------------------------- artists */
 
