@@ -515,6 +515,24 @@ export function setPromoCards(catalog: Catalog, setId: string): Card[] {
   return cards;
 }
 
+// The Classic Collection mini sets, paired with their anniversary set.
+const CLASSIC_COLLECTION: Record<string, string> = {
+  cel25: "cel25c",
+  me55: "me55c",
+};
+
+/** The Classic Collection mini set paired with a set, such as the 25th or 30th set. */
+export function classicCollectionSet(catalog: Catalog, setId: string): SetInfo | undefined {
+  const classicId = CLASSIC_COLLECTION[setId];
+  return classicId ? catalog.setById.get(classicId) : undefined;
+}
+
+/** The Classic Collection cards that belong with a set. */
+export function classicCollectionCards(catalog: Catalog, setId: string): Card[] {
+  const set = classicCollectionSet(catalog, setId);
+  return set ? catalog.bySet.get(set.id) ?? [] : [];
+}
+
 export function isSecret(card: Card, set: SetInfo): boolean {
   if (set.total <= set.printed) return false;
   const num = Number(card.number);
@@ -736,6 +754,12 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
     const seen = new Set(cards.map((card) => card.key));
     const promos = setPromoCards(catalog, list.setId).filter((card) => !seen.has(card.key));
     cards = [...cards, ...promos];
+  }
+
+  if (list.config.classic && list.kind === "set" && list.setId) {
+    const seen = new Set(cards.map((card) => card.key));
+    const classic = classicCollectionCards(catalog, list.setId).filter((card) => !seen.has(card.key));
+    cards = [...cards, ...classic];
   }
 
   if (list.series && list.series.length && list.kind !== "era") {

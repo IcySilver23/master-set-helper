@@ -24,6 +24,7 @@ export function defaultConfig(kind: ListKind, accent = "violet"): ListConfig {
     sort: kind === "custom" ? "manual" : "number",
     accent,
     promos: false,
+    classic: false,
     split: false,
     // Species and Trainer master sets include art cameos unless switched off.
     cameo: kind === "species" || kind === "trainer",

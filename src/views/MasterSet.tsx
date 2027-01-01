@@ -3,7 +3,17 @@ import { CardRow, CardSheet, Pocket } from "../components/Cards";
 import { CardPicker } from "../components/Picker";
 import { PublishModal } from "../components/Publish";
 import { accentStyle, Bar, Chip, Empty, Icon, Ring, SearchField, Segmented, SetLogo } from "../components/ui";
-import { ACCENTS, baseVariants, computeStats, listCards, setPromoCards, supportsCameos, variantLabel } from "../lib/catalog";
+import {
+  ACCENTS,
+  baseVariants,
+  classicCollectionCards,
+  classicCollectionSet,
+  computeStats,
+  listCards,
+  setPromoCards,
+  supportsCameos,
+  variantLabel,
+} from "../lib/catalog";
 import {
   makeId,
   moveCardKey,
@@ -178,6 +188,11 @@ export function MasterSet({
     [catalog, list.kind, list.setId],
   );
   const promosOn = list.kind === "set" && list.config.promos && promoCount > 0;
+  const classicCount = useMemo(
+    () => (list.kind === "set" && list.setId ? classicCollectionCards(catalog, list.setId).length : 0),
+    [catalog, list.kind, list.setId],
+  );
+  const classicOn = list.kind === "set" && list.config.classic && classicCount > 0;
 
   // Count the cameo cards the list would hold with the option on. This uses
   // listCards so hidden cards and switched-off printings match the list.
@@ -228,13 +243,17 @@ export function MasterSet({
   // The sets whose card links this page needs: the one set, or every set on
   // screen for a list that spans sets.
   const linkSets = useMemo(() => {
-    if (list.kind === "set") return list.setId ? [list.setId] : [];
+    if (list.kind === "set") {
+      if (!list.setId) return [];
+      const classic = classicOn ? classicCollectionSet(catalog, list.setId)?.id : undefined;
+      return classic ? [list.setId, classic] : [list.setId];
+    }
     const ids: string[] = [];
     for (const entry of visible.slice(0, limit)) {
       if (!ids.includes(entry.set.id)) ids.push(entry.set.id);
     }
     return ids;
-  }, [list.kind, list.setId, visible, limit]);
+  }, [catalog, list.kind, list.setId, classicOn, visible, limit]);
 
   useEffect(() => {
     const todo = linkSets.filter((id) => !(id in linksBySet)).slice(0, 24);
@@ -446,7 +465,7 @@ export function MasterSet({
               {set?.code ? <Chip>{set.code}</Chip> : null}
               <Chip>{num(stats.cards)} cards</Chip>
               <Chip>{num(stats.slots)} printings</Chip>
-              {promosOn || list.config.split ? <Chip tone="accent">Grandmaster</Chip> : null}
+              {promosOn || classicOn || list.config.split ? <Chip tone="accent">Grandmaster</Chip> : null}
               {supportsCameos(list.kind) && list.config.cameo && cameoCount ? (
                 <Chip tone="accent">{num(cameoCount)} cameos</Chip>
               ) : null}
@@ -670,7 +689,8 @@ export function MasterSet({
             <div className="config-group">
               <h4>Grandmaster</h4>
               <p className="config-note">
-                A grandmaster set adds the set promos and can count every printing on its own row.
+                A grandmaster set adds the set promos and, where a set has one, the Classic Collection.
+                It can count every printing on its own row.
               </p>
               {list.kind === "set" ? (
                 <button
@@ -684,6 +704,20 @@ export function MasterSet({
                   <span className={`switch${promosOn ? " on" : ""}`} />
                   <span>Include set promos</span>
                   <em>{num(promoCount)}</em>
+                </button>
+              ) : null}
+              {list.kind === "set" && classicCount > 0 ? (
+                <button
+                  type="button"
+                  className={`toggle-row${classicOn ? " on" : ""}`}
+                  onClick={() =>
+                    tracked && updateStore((state) => patchListConfig(state, list.id, { classic: !classicOn }))
+                  }
+                  disabled={!tracked}
+                >
+                  <span className={`switch${classicOn ? " on" : ""}`} />
+                  <span>Include Classic Collection</span>
+                  <em>{num(classicCount)}</em>
                 </button>
               ) : null}
               <button

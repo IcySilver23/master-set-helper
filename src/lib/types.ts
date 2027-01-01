@@ -95,6 +95,8 @@ export interface ListConfig {
   accent: string;
   /** Add the set promos (set lists only). */
   promos: boolean;
+  /** Add the set's Classic Collection cards (set lists only). */
+  classic: boolean;
   /** Put every printing on its own row instead of one row per card. */
   split: boolean;
   /** Add secondary cameo cards. On by default for species and trainer lists. */
