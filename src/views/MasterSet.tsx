@@ -7,7 +7,6 @@ import {
   ACCENTS,
   baseVariants,
   classicCollectionCards,
-  classicCollectionSet,
   computeStats,
   listCards,
   setPromoCards,
@@ -128,7 +127,8 @@ export function MasterSet({
   // TCGplayer price files.
   const soldPrices = useSoldPrices();
   const [linksBySet, setLinksBySet] = useState<Record<string, Record<string, number>>>({});
-  const priceSets = useMemo(() => {
+  // Every set the list holds, for its price file and its links file.
+  const listSets = useMemo(() => {
     const ids: string[] = [];
     for (const entry of entries) if (!ids.includes(entry.set.id)) ids.push(entry.set.id);
     return ids;
@@ -137,9 +137,9 @@ export function MasterSet({
   useEffect(() => {
     let alive = true;
     setPrices(null);
-    if (!priceSets.length) return;
+    if (!listSets.length) return;
     void (async () => {
-      const rows = await Promise.all(priceSets.map((id) => loadSetPrices(id)));
+      const rows = await Promise.all(listSets.map((id) => loadSetPrices(id)));
       if (!alive) return;
       const merged: SetPrices = { updated: "", prices: {} };
       for (const row of rows) {
@@ -152,7 +152,7 @@ export function MasterSet({
     return () => {
       alive = false;
     };
-  }, [priceSets]);
+  }, [listSets]);
 
   // What the printings you still need cost at market price, and the whole set.
   const cost = useMemo(() => {
@@ -240,20 +240,16 @@ export function MasterSet({
     return list_;
   }, [entries, filter, query, store]);
 
-  // The sets whose card links this page needs: the one set, or every set on
-  // screen for a list that spans sets.
+  // The sets whose card links this page needs: every set in the list, or every
+  // set on screen for a list that spans sets.
   const linkSets = useMemo(() => {
-    if (list.kind === "set") {
-      if (!list.setId) return [];
-      const classic = classicOn ? classicCollectionSet(catalog, list.setId)?.id : undefined;
-      return classic ? [list.setId, classic] : [list.setId];
-    }
+    if (list.kind === "set") return listSets;
     const ids: string[] = [];
     for (const entry of visible.slice(0, limit)) {
       if (!ids.includes(entry.set.id)) ids.push(entry.set.id);
     }
     return ids;
-  }, [catalog, list.kind, list.setId, classicOn, visible, limit]);
+  }, [list.kind, listSets, visible, limit]);
 
   useEffect(() => {
     const todo = linkSets.filter((id) => !(id in linksBySet)).slice(0, 24);
