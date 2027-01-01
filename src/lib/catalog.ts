@@ -515,6 +515,63 @@ export function setPromoCards(catalog: Catalog, setId: string): Card[] {
   return cards;
 }
 
+// The 27 First Partner Illustration promos of 30th Celebration (MEP 037 to
+// 063) are nine connected 3-card panoramas. A binder page holds three
+// panoramas, so the run starts at the top of a page: other set promos fill the
+// gap in front of it.
+const FIRST_PARTNER_SET = "me55";
+const FIRST_PARTNER_KEYS = new Set(
+  Array.from({ length: 27 }, (_, index) => `mep-${37 + index}`),
+);
+const BINDER_ROW = 3;
+export const BINDER_PAGE = 9;
+
+/**
+ * Move other set promos in front of the First Partner run to start a page.
+ * Split printings add one row for each printing, so count rows per card.
+ */
+function alignFirstPartnerPromos(out: ResolvedCard[], split: boolean): ResolvedCard[] {
+  const rows = (entry: ResolvedCard) => (split ? entry.variants.length : 1);
+  const first = out.findIndex((entry) => FIRST_PARTNER_KEYS.has(entry.card.key));
+  if (first < 0) return out;
+  let last = first;
+  while (last + 1 < out.length && FIRST_PARTNER_KEYS.has(out[last + 1].card.key)) last += 1;
+  // Leave a run alone when another card splits it in two.
+  if (out.slice(last + 1).some((entry) => FIRST_PARTNER_KEYS.has(entry.card.key))) return out;
+
+  const promoKeys = new Set((SET_PROMOS as Record<string, string[]>)[FIRST_PARTNER_SET] ?? []);
+  const others = out
+    .slice(last + 1)
+    .filter((entry) => promoKeys.has(entry.card.key) && !FIRST_PARTNER_KEYS.has(entry.card.key));
+  const rowsBefore = out.slice(0, first).reduce((sum, entry) => sum + rows(entry), 0);
+  if (!others.length || rowsBefore % BINDER_PAGE === 0) return out;
+
+  // Take the earliest other promos that fill the gap exactly. Fall back to a
+  // full row when the other promos cannot fill the gap to a page break.
+  const pick = (need: number): ResolvedCard[] => {
+    const best: (ResolvedCard[] | undefined)[] = Array.from({ length: need + 1 });
+    best[0] = [];
+    for (const entry of others) {
+      const count = rows(entry);
+      for (let sum = need; sum >= count; sum -= 1) {
+        const prev = best[sum - count];
+        if (prev && !best[sum]) best[sum] = [...prev, entry];
+      }
+    }
+    return best[need] ?? [];
+  };
+  const pageGap = BINDER_PAGE - (rowsBefore % BINDER_PAGE);
+  const rowGap = (BINDER_ROW - (rowsBefore % BINDER_ROW)) % BINDER_ROW;
+  const picked = pick(pageGap);
+  const shift = picked.length ? picked : rowGap && rowGap !== pageGap ? pick(rowGap) : [];
+  if (!shift.length) return out;
+
+  const moved = new Set(shift.map((entry) => entry.card.key));
+  const rest = out.filter((entry) => !moved.has(entry.card.key));
+  const at = rest.findIndex((entry) => FIRST_PARTNER_KEYS.has(entry.card.key));
+  return [...rest.slice(0, at), ...shift, ...rest.slice(at)];
+}
+
 // The Classic Collection mini sets, paired with their anniversary set.
 const CLASSIC_COLLECTION: Record<string, string> = {
   cel25: "cel25c",
@@ -767,7 +824,7 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
     cards = cards.filter((card) => series.has(setOf(catalog, card).series));
   }
 
-  const out: ResolvedCard[] = [];
+  let out: ResolvedCard[] = [];
   for (const card of cards) {
     if (excluded.has(card.key)) continue;
     const set = setOf(catalog, card);
@@ -798,6 +855,16 @@ export function listCards(catalog: Catalog, list: MasterList, store?: Store): Re
           a.set.released.localeCompare(b.set.released) ||
           a.card.sort - b.card.sort,
       );
+  }
+
+  if (
+    list.kind === "set" &&
+    list.setId === FIRST_PARTNER_SET &&
+    list.config.promos &&
+    list.config.sort !== "name" &&
+    list.config.sort !== "rarity"
+  ) {
+    out = alignFirstPartnerPromos(out, list.config.split);
   }
 
   if (list.config.split) {

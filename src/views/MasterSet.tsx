@@ -6,6 +6,7 @@ import { accentStyle, Bar, Chip, Empty, Icon, Ring, SearchField, Segmented, SetL
 import {
   ACCENTS,
   baseVariants,
+  BINDER_PAGE,
   classicCollectionCards,
   computeStats,
   listCards,
@@ -46,7 +47,7 @@ import { useSoldPrices } from "../lib/useSoldPrices";
 type Filter = "all" | "missing" | "owned" | "wanted" | "dupes";
 
 // A binder page holds nine pockets: three rows of three.
-const PAGE_SIZE = 9;
+const PAGE_SIZE = BINDER_PAGE;
 
 function isOwnedAny(entry: ResolvedCard, store: Store): boolean {
   const own = store.collection[entry.card.key] ?? {};
