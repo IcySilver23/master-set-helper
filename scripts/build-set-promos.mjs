@@ -6,11 +6,12 @@
 // Celebration Elite Trainer Box" or "Evolving Skies Three Pack Blister"), or
 // puts the expansion name right before a blister or Battle Deck word. This
 // keeps the whole era promo set out of a set list. Event, league, tin and
-// collection box promos without an expansion name, including the First Partner
-// Illustration Collection promos, stay out of every set. When a set has the
-// same name as its series (Sword & Shield, Sun & Moon), series-wide collector
-// products such as the Ultra-Premium Collection, Elite Trainer Box Plus,
-// Figure Collection and Trainer Kit are not counted as its set promos.
+// collection box promos without an expansion name stay out of every set. The
+// 30th First Partner Illustration Collection promos join 30th Celebration.
+// When a set has the same name as its series (Sword & Shield, Sun & Moon),
+// series-wide collector products such as the Ultra-Premium Collection, Elite
+// Trainer Box Plus, Figure Collection and Trainer Kit are not counted as its
+// set promos.
 //
 // The map was spot-checked against CardCorpus promo product lists
 // (pokemon.cardcorpus.com), TCGCharts, pokemon.com product pages and Binderforge.
@@ -58,6 +59,13 @@ const SERIES_WIDE_PRODUCT_WORDS = [
 const EXTRA_SET_IDS = {
   "swshp-SWSH167": ["cel25", "swsh12pt5"],
 };
+
+// The 30th First Partner Illustration Collection promos (MEP 037 to 063) came
+// with the 30th Celebration card sets. Bulbapedia names only the collection
+// series, so add them to 30th Celebration by hand.
+for (let number = 37; number <= 63; number += 1) {
+  EXTRA_SET_IDS[`mep-${number}`] = ["me55"];
+}
 
 const catalog = JSON.parse(await readFile("public/data/catalog.json", "utf8"));
 const setById = new Map(catalog.sets.map((set) => [set.id, set]));
